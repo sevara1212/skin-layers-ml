@@ -1,0 +1,13 @@
+# frontend
+node_modules/
+dist/
+
+# backend
+.venv/
+__pycache__/
+skin.db
+uploads/
+
+# os / editor
+.DS_Store
+*.log

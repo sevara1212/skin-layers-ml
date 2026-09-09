@@ -1,0 +1,232 @@
+import { useCallback, useEffect, useState } from 'react';
+import Nav, { type Tab } from './components/Nav';
+import HomeView from './views/HomeView';
+import ScanView, { type ScanStage } from './views/ScanView';
+import LearnView from './views/LearnView';
+import ReportView from './views/ReportView';
+import { detectFaceLandmarks } from './lib/faceMesh';
+import { capImage, loadImage, sleep } from './lib/image';
+import { REGIONS, buildShapes, hashSeed, type Pt, type RegionId, type ShapeMap } from './lib/regions';
+import {
+  computeZoneStats,
+  loadHistory,
+  saveHistory,
+  skinProfile,
+  type History,
+  type ZoneStats,
+} from './lib/personalization';
+import type { FullFaceResult } from './lib/fullFace';
+
+const API_URL = 'http://localhost:8000';
+
+export default function App() {
+  const [tab, setTab] = useState<Tab>('home');
+
+  const [stage, setStage] = useState<ScanStage>('idle');
+  const [image, setImage] = useState<HTMLImageElement | null>(null);
+  const [shapes, setShapes] = useState<ShapeMap | null>(null);
+  const [landmarks, setLandmarks] = useState<Pt[]>([]);
+  const [zoneStats, setZoneStats] = useState<ZoneStats | null>(null);
+  const [selected, setSelected] = useState<RegionId | null>(null);
+  const [seed, setSeed] = useState(0);
+  const [variants, setVariants] = useState<Record<string, number>>({});
+  const [revealAt, setRevealAt] = useState(0);
+  const [error, setError] = useState('');
+  const [history, setHistory] = useState<History>(() => loadHistory());
+  const [fullFace, setFullFace] = useState<FullFaceResult | null>(null);
+  const [fullFacePending, setFullFacePending] = useState(false);
+  const [fullFaceError, setFullFaceError] = useState('');
+
+  useEffect(() => {
+    saveHistory(history);
+  }, [history]);
+
+  /** Sends the photo to the local ML backend for the full-face reading.
+   * Runs alongside the on-device pipeline; failure is soft (report hidden). */
+  const runFullFace = useCallback(async (url: string) => {
+    setFullFace(null);
+    setFullFacePending(true);
+    setFullFaceError('');
+    try {
+      const blob = await (await fetch(url)).blob();
+      const form = new FormData();
+      form.append('image', blob, 'photo.jpg');
+      const res = await fetch(`${API_URL}/scan`, { method: 'POST', body: form });
+      if (!res.ok) throw new Error(`scan failed: ${res.status}`);
+      const data = await res.json();
+      const row = data.zone_results?.[0];
+      if (!row) throw new Error('no result row');
+      setFullFace({
+        scanId: data.id,
+        skinType: row.predicted_label,
+        confidence: row.confidence,
+        probabilities: {
+          combination: row.prob_combination ?? 0,
+          dry: row.prob_dry ?? 0,
+          normal: row.prob_normal ?? 0,
+          oily: row.prob_oily ?? 0,
+        },
+        attributes: {
+          acne_severity: row.acne_severity ?? 0,
+          excessive_oil: row.excessive_oil ?? 0,
+          redness: row.redness ?? 0,
+          dark_circles: row.dark_circles ?? 0,
+          dehydration: row.dehydration ?? 0,
+        },
+      });
+    } catch {
+      setFullFace(null);
+      setFullFaceError('Full-face analysis is unavailable right now. The zone guide below is still here for you.');
+    } finally {
+      setFullFacePending(false);
+    }
+  }, []);
+
+  const analyze = useCallback(async (url: string, seedStr: string) => {
+    setSelected(null);
+    setError('');
+    setShapes(null);
+    setFullFace(null);
+    void runFullFace(url);
+    try {
+      const img = await loadImage(url);
+      setImage(img);
+      setStage('analyzing');
+      const t0 = performance.now();
+
+      const display = await capImage(img, 1400);
+      const lm = await detectFaceLandmarks(display);
+      if (!lm) {
+        setStage('error');
+        setError('No face detected. Try a clear, front-facing photo with even lighting.');
+        return;
+      }
+      const w = display.width;
+      const h = display.height;
+      const pts: Pt[] = lm.map((p) => ({ x: p.x * w, y: p.y * h }));
+      const s = buildShapes(lm, w, h);
+      const stats = computeZoneStats(s);
+
+      await sleep(Math.max(0, 1700 - (performance.now() - t0)));
+
+      setImage(display);
+      setLandmarks(pts);
+      setShapes(s);
+      setZoneStats(stats);
+      const sd = hashSeed(seedStr);
+      setSeed(sd);
+      const v: Record<string, number> = {};
+      for (const r of REGIONS) v[r.id] = hashSeed(sd + r.id) % r.variants.length;
+      setVariants(v);
+      setRevealAt(performance.now());
+      setStage('results');
+
+      const profile = skinProfile(
+        REGIONS.map((r) => r.variants[v[r.id]].topic),
+      );
+      const record = {
+        id: (hashSeed(String(sd)) % 0xffff).toString(16).toUpperCase().padStart(4, '0'),
+        date: Date.now(),
+        seed: sd,
+        share: stats.share,
+        profile,
+      };
+      setHistory((h) => ({ ...h, scans: [...h.scans, record].slice(-8) }));
+    } catch (e) {
+      setStage('error');
+      setError(
+        e instanceof Error && e.message === 'IMAGE_LOAD'
+          ? 'That file could not be read as an image.'
+          : 'Could not run the scanner, the face-mesh model failed to load.',
+      );
+    }
+  }, []);
+
+  const handleFile = useCallback(
+    (file: File) => {
+      analyze(URL.createObjectURL(file), `${file.name}:${file.size}:${file.lastModified}`);
+    },
+    [analyze],
+  );
+
+  const handleSample = useCallback(() => {
+    analyze('/sample.jpg', `sample-portrait:${Date.now()}`);
+  }, [analyze]);
+
+  const handleSelect = useCallback((id: RegionId | null) => {
+    setSelected(id);
+    if (id) setHistory((h) => ({ ...h, zonesTotal: h.zonesTotal + 1 }));
+  }, []);
+
+  const rescan = useCallback(() => {
+    if (!selected) return;
+    const def = REGIONS.find((r) => r.id === selected)!;
+    setVariants((v) => ({ ...v, [selected]: ((v[selected] ?? 0) + 1) % def.variants.length }));
+  }, [selected]);
+
+  const logFollowUp = useCallback((q: string) => {
+    setHistory((h) => ({ ...h, asked: { ...h.asked, [q]: (h.asked[q] ?? 0) + 1 } }));
+  }, []);
+
+  const logTerm = useCallback((t: string) => {
+    setHistory((h) => ({ ...h, terms: { ...h.terms, [t]: (h.terms[t] ?? 0) + 1 } }));
+  }, []);
+
+  const logRead = useCallback((id: string) => {
+    setHistory((h) => ({ ...h, reads: { ...h.reads, [id]: (h.reads[id] ?? 0) + 1 } }));
+  }, []);
+
+  return (
+    <div className="app">
+      <Nav tab={tab} onTab={setTab} />
+
+      <main>
+        {tab === 'home' && <HomeView onGoScan={() => setTab('scan')} />}
+
+        {tab === 'scan' && (
+          <ScanView
+            stage={stage}
+            image={image}
+            shapes={shapes}
+            landmarks={landmarks}
+            zoneStats={zoneStats}
+            seed={seed}
+            variants={variants}
+            selected={selected}
+            revealAt={revealAt}
+            error={error}
+            fullFace={fullFace}
+            fullFacePending={fullFacePending}
+            fullFaceError={fullFaceError}
+            onFile={handleFile}
+            onSample={handleSample}
+            onReset={() => setStage('idle')}
+            onSelect={handleSelect}
+            onRegenerate={rescan}
+            onAskFollowUp={logFollowUp}
+            onTermLookup={logTerm}
+            onGoLearn={() => setTab('learn')}
+          />
+        )}
+
+        {tab === 'learn' && <LearnView onRead={logRead} />}
+
+        {tab === 'report' && (
+          <ReportView
+            history={history}
+            zoneStats={zoneStats}
+            variants={variants}
+            seed={seed}
+            scanActive={stage === 'results'}
+            onGoScan={() => setTab('scan')}
+          />
+        )}
+      </main>
+
+      <footer className={tab === 'home' ? 'home-footer' : ''}>
+        Educational demo, insights and reports are illustrative, not medical advice. Photos are processed on your own
+        machine, in the browser and on your local server, never sent to the cloud.
+      </footer>
+    </div>
+  );
+}
