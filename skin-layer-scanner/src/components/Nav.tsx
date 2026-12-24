@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react';
 
-export type Tab = 'home' | 'scan' | 'learn' | 'report';
+export type Tab = 'home' | 'scan' | 'learn' | 'research' | 'report';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'home', label: 'Home' },
   { id: 'scan', label: 'Scan' },
   { id: 'learn', label: 'Learn' },
+  { id: 'research', label: 'Research' },
   { id: 'report', label: 'Report' },
 ];
 

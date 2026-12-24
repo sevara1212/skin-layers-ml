@@ -54,10 +54,10 @@ interface Note {
 
 const NOTES: Note[][] = [
   [],
-  [{ text: ['peach', 'fuzz'], from: [-1.2, -0.92], to: [-0.02, -0.3], bend: 0.2 }],
-  [{ text: ['all dead', 'cells'], from: [-1.2, -0.68], to: [-0.4, 0.2], bend: 0.24 }],
+  [{ text: ['peach', 'fuzz'], from: [-1.42, -0.5], to: [-0.02, -0.3], bend: 0.2 }],
+  [{ text: ['all dead', 'cells'], from: [-1.45, -0.55], to: [-0.4, 0.2], bend: 0.24 }],
   [{ text: ['new cells', 'start here'], from: [-1.32, -0.6], to: [-0.56, 0.12], bend: 0.24 }],
-  [{ text: ['collagen'], from: [1.32, 0.76], to: [0.6, 0.12], bend: 0.24 }],
+  [{ text: ['collagen'], from: [1.42, 0.5], to: [0.6, 0.12], bend: 0.24 }],
   [
     { text: ['fat'], from: [-1.3, -0.72], to: [-0.6, -0.1], bend: 0.24 },
     { text: ['blood', 'vessels'], from: [-1.12, 0.86], to: [-0.42, 0.66], bend: -0.22 },
@@ -67,22 +67,25 @@ const NOTES: Note[][] = [
 
 const MID: [number, number] = [960, 540];
 
+// The glass is sized and placed so that its whole handle, down to the cap,
+// clears the edge of the screen, the words and the layer names.
 const WIDE: Shot[] = [
   { zoom: 1.02, focus: MID, at: [0.69, 0.5], glass: [0.4, 1.8], size: 0.46, tilt: 0.6, depth: -330 },
-  { zoom: 1.65, focus: CHEEK, at: [0.66, 0.48], glass: [0.66, 0.45], size: 0.52, tilt: 0.08, depth: -330 },
-  { zoom: 1.85, focus: CHEEK, at: [0.68, 0.48], glass: [0.67, 0.47], size: 0.63, tilt: 0.06, depth: 50 },
-  { zoom: 2.15, focus: CHEEK, at: [0.36, 0.48], glass: [0.33, 0.47], size: 0.66, tilt: 0.12, depth: 150 },
-  { zoom: 2.25, focus: CHEEK, at: [0.67, 0.48], glass: [0.68, 0.47], size: 0.67, tilt: 0.06, depth: 300 },
-  { zoom: 2.15, focus: CHEEK, at: [0.36, 0.48], glass: [0.33, 0.47], size: 0.67, tilt: 0.12, depth: 462 },
+  { zoom: 1.65, focus: CHEEK, at: [0.62, 0.38], glass: [0.62, 0.35], size: 0.46, tilt: -0.17, depth: -330 },
+  { zoom: 1.85, focus: CHEEK, at: [0.62, 0.38], glass: [0.62, 0.35], size: 0.48, tilt: -0.17, depth: 50 },
+  { zoom: 2.15, focus: CHEEK, at: [0.3, 0.38], glass: [0.27, 0.35], size: 0.48, tilt: -0.17, depth: 150 },
+  { zoom: 2.25, focus: CHEEK, at: [0.62, 0.38], glass: [0.62, 0.35], size: 0.48, tilt: -0.17, depth: 300 },
+  { zoom: 2.15, focus: CHEEK, at: [0.3, 0.38], glass: [0.27, 0.35], size: 0.48, tilt: -0.17, depth: 462 },
   { zoom: 1.02, focus: MID, at: [0.69, 0.5], glass: [0.2, 1.9], size: 0.55, tilt: 0.6, depth: 462 },
 ];
 
 const TALL: Shot[] = WIDE.map((s, i) => ({
   ...s,
   zoom: i === 0 || i === 6 ? 1.0 : 1.25,
-  at: [0.5, i === 0 || i === 6 ? 0.5 : 0.36],
-  glass: i === 0 || i === 6 ? [0.2, 1.7] : [0.5, 0.335],
-  size: i === 1 ? 0.7 : 0.82,
+  at: i === 0 || i === 6 ? [0.5, 0.5] : [0.42, 0.27],
+  glass: i === 0 || i === 6 ? [0.2, 1.7] : [0.42, 0.232],
+  size: i === 0 || i === 6 ? 0.82 : 0.59,
+  tilt: i === 0 || i === 6 ? s.tilt : 0.1,
 }));
 
 export const SCENES = WIDE.length;
@@ -154,7 +157,7 @@ function drawNote(
 ) {
   if (k <= 0) return;
   const ink = light ? '#fbf5ee' : '#1c1a27';
-  const size = Math.max(r * 0.17, 20);
+  const size = Math.max(r * 0.215, 20);
   const y0 = cy + n.from[1] * r;
   const x1 = cx + n.to[0] * r;
   const y1 = cy + n.to[1] * r;
@@ -204,7 +207,7 @@ function drawNote(
   g.lineWidth = r * 0.024;
   g.stroke(path);
   g.strokeStyle = ink;
-  g.lineWidth = r * 0.0095;
+  g.lineWidth = r * 0.0115;
   g.stroke(path);
 }
 
@@ -229,7 +232,7 @@ export function drawStory(
   const cx = s.glass[0] * w;
   const cy = s.glass[1] * h;
   // on squarer windows the glass shrinks, so it reaches neither words nor menu
-  const r = (s.size * (tall ? Math.min(w, h * 0.52) : Math.min(h, w * 0.62))) / 2;
+  const r = (s.size * (tall ? Math.min(w, h * 0.45) : Math.min(h, w * 0.62))) / 2;
   const q = r / GLASS.ry;
   const reach = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy)) * open;
 
@@ -274,13 +277,6 @@ export function drawStory(
 
   // --- each room over the face: how far it sinks in, and a wash of plain
   // colour at the bottom for the words there
-  const fade = (room: Room, from: number, to: number, end: string) => {
-    const v = g.createLinearGradient(0, h * from, 0, h * to);
-    v.addColorStop(0, `${room.color}00`);
-    v.addColorStop(1, `${room.color}${end}`);
-    g.fillStyle = v;
-    g.fillRect(0, h * from, w, h * (1 - from));
-  };
   const cover = (room: Room) => {
     if (room.dim) {
       g.globalAlpha = room.dim;
@@ -288,10 +284,15 @@ export function drawStory(
       g.fillRect(0, 0, w, h);
       g.globalAlpha = 1;
     }
-    fade(room, tall ? 0.44 : 0.84, tall ? 0.66 : 0.95, 'f2');
+    const from = tall ? 0.44 : 0.84;
+    const low = g.createLinearGradient(0, h * from, 0, h * (tall ? 0.66 : 0.95));
+    low.addColorStop(0, `${room.color}00`);
+    low.addColorStop(1, `${room.color}f2`);
+    g.fillStyle = low;
+    g.fillRect(0, h * from, w, h * (1 - from));
     // on narrow windows the hair is behind the menu, so the wall also melts
     // over it from the top
-    if (tall) {
+    if (tall || w < 1200) {
       const v = g.createLinearGradient(0, 0, 0, h * 0.17);
       v.addColorStop(0, room.color);
       v.addColorStop(0.4, `${room.color}e6`);
@@ -303,21 +304,21 @@ export function drawStory(
   const outside = new Path2D();
   outside.rect(0, 0, w, h);
   outside.addPath(wall);
-  const washes = (paint: (room: Room) => void) => {
+  const washes = () => {
     if (open < 1) {
       g.save();
       g.clip(outside, 'evenodd');
-      paint(here);
+      cover(here);
       g.restore();
     }
     if (open > 0) {
       g.save();
       g.clip(wall);
-      paint(next);
+      cover(next);
       g.restore();
     }
   };
-  washes(cover);
+  washes();
 
   // --- the glass
   if (im.glass && cy - r * 1.3 < h) {
@@ -367,14 +368,6 @@ export function drawStory(
     g.scale(-1, 1); // the photo has its handle on the left
     g.drawImage(im.glass, -GLASS.cx * q, -GLASS.cy * q, GLASS.w * q, GLASS.h * q);
     g.restore();
-
-    // the handle sinks into the wall before it reaches the words below, but
-    // only while the glass is up; on its way in and out it is drawn whole
-    const up = 1 - smooth(s.glass[1], 0.5, 0.75);
-    if (up > 0) {
-      const end = Math.round(up * 255).toString(16).padStart(2, '0');
-      washes((room) => fade(room, tall ? 0.54 : 0.83, tall ? 0.63 : 0.92, end));
-    }
   }
 
   // --- notes, once the glass has settled; there is no room for them on phones

@@ -4,6 +4,7 @@ import HomeView from './views/HomeView';
 import ScanView, { type ScanStage } from './views/ScanView';
 import LearnView from './views/LearnView';
 import ReportView from './views/ReportView';
+import ResearchView from './views/ResearchView';
 import { detectFaceLandmarks } from './lib/faceMesh';
 import { capImage, loadImage, sleep } from './lib/image';
 import { REGIONS, buildShapes, hashSeed, type Pt, type RegionId, type ShapeMap } from './lib/regions';
@@ -241,6 +242,8 @@ export default function App() {
         )}
 
         {tab === 'learn' && <LearnView onRead={logRead} />}
+
+        {tab === 'research' && <ResearchView />}
 
         {tab === 'report' && (
           <ReportView history={history} onGoScan={() => setTab('scan')} />

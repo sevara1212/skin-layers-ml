@@ -17,6 +17,23 @@ const wedges = (n: number, r: number) =>
     return <path key={i} d={`M${p(r * 0.13, a)}L${p(r, a - half)}Q${p(r * 1.09, a)} ${p(r, a + half)}Z`} strokeWidth="6" strokeLinejoin="round" />;
   });
 
+/** A face from the front. `over` is painted between the skin and the features. */
+const Face = ({ skin, shade, hair, lips = R, over, tired }: { skin: string; shade: string; hair: string; lips?: string; over?: ReactNode; tired?: boolean }) => (
+  <g>
+    <path fill={hair} d="M200 34C96 26 58 104 66 196 70 262 84 310 72 352H328C316 310 330 262 334 196 342 104 304 26 200 34Z" />
+    <path fill={shade} d="M156 300H244V352C262 372 290 380 316 410H84C110 380 138 372 156 352Z" />
+    <path fill={skin} d="M200 74C130 74 98 122 102 194 105 262 146 334 200 334S295 262 298 194C302 122 270 74 200 74Z" />
+    {over}
+    <path fill={hair} d="M94 176C98 112 138 92 202 96 262 90 302 112 306 176 316 96 276 52 200 52S84 96 94 176Z" />
+    <g fill="none" stroke={V} strokeWidth="7" strokeLinecap="round">
+      <path d={tired ? 'M128 160q22-6 44 2M272 160q-22-6-44 2' : 'M126 164q22-16 46-4M274 164q-22-16-46-4'} />
+      <path d={tired ? 'M130 192q20 9 42 0M270 192q-20 9-42 0' : 'M130 190q20 16 42 0M270 190q-20 16-42 0'} />
+    </g>
+    <path fill="none" stroke={shade} strokeWidth="7" strokeLinecap="round" d="M196 196C194 220 182 236 188 246 194 252 206 252 212 246" />
+    <path fill={lips} d="M168 282C182 270 192 268 200 274 208 268 218 270 232 282 220 300 210 304 200 304S180 300 168 282Z" />
+  </g>
+);
+
 const BRICKS = [R, '#a8323f', C, '#c9584f'];
 
 const ART: Record<string, { bg: string; art: ReactNode }> = {
@@ -40,6 +57,29 @@ const ART: Record<string, { bg: string; art: ReactNode }> = {
       </g>
     ),
   },
+  zones: {
+    bg: G,
+    art: (
+      <Face
+        skin={C}
+        shade="#dd8571"
+        hair={V}
+        over={<path fill={Y} d="M112 146C130 110 270 110 288 146 284 176 244 176 226 184 224 214 232 244 224 262 214 276 186 276 176 262 168 244 176 214 174 184 156 176 116 176 112 146ZM172 312C182 304 218 304 228 312 222 326 212 332 200 332S178 326 172 312Z" />}
+      />
+    ),
+  },
+  circles: {
+    bg: Y,
+    art: (
+      <Face
+        skin="#a9633f"
+        shade="#8a4a2c"
+        hair="#1c1a27"
+        tired
+        over={<path fill={R} opacity=".72" d="M124 200C140 212 162 212 178 200 176 224 160 234 148 232 134 230 126 218 124 200ZM276 200C260 212 238 212 222 200 224 224 240 234 252 232 266 230 274 218 276 200Z" />}
+      />
+    ),
+  },
   barrier: {
     bg: L,
     art: (
@@ -58,6 +98,93 @@ const ART: Record<string, { bg: string; art: ReactNode }> = {
           <path d="M238 24c-13 18-18 26-18 35a18 18 0 0 0 36 0c0-9-5-17-18-35Z" />
         </g>
       </g>
+    ),
+  },
+  strip: {
+    bg: R,
+    art: (
+      <>
+        <path fill={C} d="M150-10C152 70 146 130 118 184 92 232 74 262 92 292 108 318 140 312 160 304 174 330 226 330 240 304 260 312 292 318 308 292 326 262 308 232 282 184 254 130 248 70 250-10Z" />
+        <path fill={R} d="M134 288C142 276 160 278 166 292 156 300 142 300 134 288ZM266 288C258 276 240 278 234 292 244 300 258 300 266 288Z" />
+        <path fill={W} d="M96 186C128 158 160 168 200 142 240 168 272 158 304 186 318 208 312 236 296 246 262 244 236 238 200 252 164 238 138 244 104 246 88 236 82 208 96 186Z" />
+        <g fill={L}>
+          {[
+            [128, 204], [154, 194], [180, 184], [206, 176], [232, 186], [258, 196], [282, 210], [142, 224], [170, 214], [200, 206], [230, 216], [260, 226],
+          ].map(([x, y]) => (
+            <circle key={x} cx={x} cy={y} r="5" />
+          ))}
+        </g>
+        <path fill={Y} d="M296 246C312 236 318 208 304 186 328 182 344 200 340 222 336 240 318 250 296 246Z" />
+      </>
+    ),
+  },
+  eye: {
+    bg: C,
+    art: (
+      <>
+        <path fill={W} d="M46 176C108 96 292 96 354 176 292 246 108 246 46 176Z" />
+        <circle cx="200" cy="170" r="58" fill={G} />
+        <circle cx="200" cy="170" r="28" fill="#1c1a27" />
+        <circle cx="222" cy="148" r="11" fill={W} />
+        <path fill={C} d="M40 176C104 70 296 70 360 176 292 112 108 112 40 176Z" />
+        <g fill="none" stroke={V} strokeLinecap="round">
+          <path strokeWidth="11" d="M46 176C108 98 292 98 354 176" />
+          <path strokeWidth="8" d="M84 126 62 100M128 102 114 70M176 90 170 54M224 90 230 54M272 102 286 70M316 126 338 100" />
+        </g>
+        <g fill={W}>
+          <ellipse cx="116" cy="276" rx="17" ry="14" transform="rotate(20 116 276)" />
+          <ellipse cx="170" cy="298" rx="20" ry="15" transform="rotate(8 170 298)" />
+          <ellipse cx="230" cy="298" rx="20" ry="15" transform="rotate(-8 230 298)" />
+          <ellipse cx="284" cy="276" rx="17" ry="14" transform="rotate(-20 284 276)" />
+        </g>
+      </>
+    ),
+  },
+  hydration: {
+    bg: V,
+    art: (
+      <>
+        <path fill={L} d="M112 84 296 88 272 340C258 350 150 350 138 340Z" />
+        <path fill="#7d8fe0" d="M121 170C160 154 200 186 288 166L272 340C258 350 150 350 138 340Z" />
+        <path fill={W} opacity=".85" d="M176 222 226 212 238 260 188 270ZM214 160 254 176 238 214 200 198Z" />
+        <path fill="none" stroke={W} strokeWidth="8" strokeLinecap="round" d="M136 118 142 178M146 206 148 224" />
+        <path fill={Y} d="M252 24 270 30 226 212 212 208Z" />
+        <g fill={C}>
+          <path d="M56 206c-20 28-28 40-28 55a28 28 0 0 0 56 0c0-15-8-27-28-55ZM346 128c-16 22-22 32-22 44a22 22 0 0 0 44 0c0-12-6-22-22-44Z" />
+        </g>
+      </>
+    ),
+  },
+  leaf: {
+    bg: Y,
+    art: (
+      <>
+        <path fill="none" stroke={R} strokeWidth="13" strokeLinecap="round" d="M206 410C196 340 214 290 200 232M200 236C170 250 148 254 122 254M200 236C232 250 252 254 280 250" />
+        <path fill={G} d="M200 238C150 196 142 146 164 110 170 74 190 50 204 24 214 56 236 74 240 112 262 150 250 200 200 238Z" />
+        <path fill="#1d6b57" d="M134 254C112 300 74 316 46 302 34 314 22 312 12 312 18 292 18 280 34 264 40 222 90 212 134 254Z" />
+        <path fill="#1d6b57" d="M268 252C292 300 326 318 356 300 368 312 382 308 392 306 382 290 384 276 368 262 360 218 308 208 268 252Z" />
+        <g fill="none" stroke={Y} strokeWidth="5" strokeLinecap="round">
+          <path d="M200 214C196 160 204 110 203 66M198 172 172 146M200 172 228 144M201 126 184 108M202 126 220 106M118 258C90 268 62 280 38 294M284 256C312 266 340 278 364 290" />
+        </g>
+      </>
+    ),
+  },
+  duo: {
+    bg: R,
+    art: (
+      <>
+        <path fill="#e8793a" d="M66 190C66 170 82 158 100 156V130H164V156C182 158 198 170 198 190L194 344C160 352 104 352 70 344Z" />
+        <path fill={W} d="M96 132 98 104H166L168 132ZM112 104C108 70 116 44 132 42S156 70 152 104Z" />
+        <circle cx="132" cy="256" r="42" fill={W} />
+        <g transform="translate(132 256)" fill={Y} stroke={Y}>
+          {wedges(8, 33)}
+        </g>
+        <path fill={L} d="M222 218C220 204 230 196 242 196H338C350 196 360 204 358 218L352 342C318 352 262 352 228 342Z" />
+        <path fill={V} d="M226 196 230 154C262 146 318 146 350 154L354 196Z" />
+        <g fill="none" stroke={V} strokeWidth="13" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M262 238V308M262 240C292 234 292 270 264 272 300 272 298 312 262 308M312 244C336 236 342 262 322 272 346 278 338 314 310 304" />
+        </g>
+      </>
     ),
   },
   acid: {
@@ -117,6 +244,26 @@ const ART: Record<string, { bg: string; art: ReactNode }> = {
       </>
     ),
   },
+  routine: {
+    bg: L,
+    art: (
+      <>
+        <path fill={R} d="M-10 318C120 310 270 324 410 314V346C280 354 130 342-10 350Z" />
+        <path fill={G} d="M44 120C70 112 104 112 128 120L114 284H58Z" />
+        <path fill={Y} d="M56 284H116L112 318H60Z" />
+        <path fill={W} d="M66 168 108 166 104 226 69 226Z" />
+        <path fill={C} d="M160 236C160 222 172 216 184 216H244C258 216 268 222 268 236L264 316H164Z" />
+        <path fill={V} d="M154 216 158 180C186 174 244 174 270 180L274 216Z" />
+        <path fill={Y} d="M292 286C290 268 304 262 320 262H364C380 262 390 270 388 288 386 308 376 318 360 318H318C302 318 294 306 292 286Z" />
+        <g fill={W}>
+          <circle cx="316" cy="236" r="17" />
+          <circle cx="346" cy="212" r="25" />
+          <circle cx="376" cy="238" r="13" />
+          <circle cx="330" cy="172" r="10" />
+        </g>
+      </>
+    ),
+  },
   ampm: {
     bg: C,
     art: (
@@ -152,6 +299,28 @@ const ART: Record<string, { bg: string; art: ReactNode }> = {
         </g>
         <path fill={R} d="M0 344C120 322 200 356 290 338S370 334 400 340V400H0Z" />
         <path fill={C} d="M184 92c-20-6-28-24-20-36 8 2 13 8 15 16 1-12 5-19 12-24 7 6 10 14 9 24 4-7 10-11 18-11 4 16-10 30-34 31Z" />
+      </>
+    ),
+  },
+  irritation: {
+    bg: V,
+    art: (
+      <>
+        <path fill={C} d="M-10 268C90 238 180 262 262 246S370 236 410 246V410H-10Z" />
+        <g fill={R} opacity=".85">
+          <path d="M96 282C130 268 178 276 190 296 176 322 122 326 98 312 84 302 84 290 96 282ZM236 302C262 288 306 294 316 312 302 336 258 338 238 326 226 318 226 308 236 302ZM132 350C150 342 180 346 186 358 176 374 142 374 132 366 126 360 126 354 132 350Z" />
+        </g>
+        <g transform="rotate(-10 200 160)">
+          <path fill={Y} d="M58 108C62 82 96 70 200 70S338 82 342 108 336 152 318 156H82C64 152 54 134 58 108Z" />
+          <g stroke={W} strokeWidth="17" strokeLinecap="round">
+            {Array.from({ length: 11 }, (_, i) => (
+              <path key={i} d={`M${90 + i * 22} 160V${222 + (i % 3) * 7}`} />
+            ))}
+          </g>
+        </g>
+        <g fill="none" stroke={R} strokeWidth="7" strokeLinecap="round">
+          <path d="M52 262 78 250M340 268 368 262M344 292 372 288" />
+        </g>
       </>
     ),
   },
@@ -208,6 +377,41 @@ const ART: Record<string, { bg: string; art: ReactNode }> = {
         <circle cx="300" cy="86" r="10" fill={W} />
         <path fill="none" stroke={V} strokeWidth="13" strokeLinecap="round" d="M238 38C274 12 320 12 362 30" />
       </>
+    ),
+  },
+  // the three small pictures on the scan page
+  types: {
+    bg: V,
+    art: (
+      <g>
+        {[
+          [128, 132, W],
+          [272, 128, C],
+          [130, 274, Y],
+          [274, 272, L],
+        ].map(([x, y, c], i) => (
+          <g key={i} transform={`translate(${x} ${y}) rotate(${i * 7 - 10})`}>
+            <path fill={String(c)} d="M-4-64C34-64 60-38 60 0S36 62 0 62-60 40-60 2-40-64-4-64Z" />
+            <path fill="none" stroke={V} strokeWidth="8" strokeLinecap="round" d={i === 1 ? 'M-26-10v2M22-10v2M-18 26q18-10 36 0' : 'M-26-10v2M22-10v2M-20 18q20 18 40 0'} />
+          </g>
+        ))}
+      </g>
+    ),
+  },
+  scores: {
+    bg: G,
+    art: (
+      <g>
+        {[
+          [250, C],
+          [150, Y],
+          [206, L],
+          [112, W],
+          [178, '#e8793a'],
+        ].map(([h, c], i) => (
+          <path key={i} fill={String(c)} d={`M${54 + i * 61} ${338 - Number(h)}L${100 + i * 61} ${334 - Number(h)}L${102 + i * 61} 340L${52 + i * 61} 342Z`} />
+        ))}
+      </g>
     ),
   },
 };

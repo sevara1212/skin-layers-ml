@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { REGION_MAP, type RegionId } from '../lib/regions';
 import { computeBadges, type History } from '../lib/personalization';
-import { ATTRIBUTES, scanExplanation, tierFor } from '../lib/fullFace';
-import { FaceMap, ScoreTrends } from '../components/charts';
+import { ATTRIBUTES, scanExplanation } from '../lib/fullFace';
+import { FaceMap, PaperScores, ScoreTrends } from '../components/charts';
+import Field from '../components/Field';
+import PaperArt from '../components/PaperArt';
 import { IconShare, IconCheck } from '../components/icons';
 
 interface Props {
@@ -63,78 +65,70 @@ export default function ReportView({ history, onGoScan }: Props) {
     [mythTotal, 'myths checked'],
   ];
 
-  return (
-    <div className="view report-view">
-      <div className="page-head report-top">
+  if (!latest) {
+    return (
+      <div className="view report-none">
         <div>
           <h1>Your report</h1>
-          <p>Your scans are saved in this browser and nowhere else.</p>
-        </div>
-        {latest && (
-          <button className="primary-btn" onClick={share}>
-            {copied ? <IconCheck size={16} /> : <IconShare size={16} />} {copied ? 'Copied' : 'Share'}
-          </button>
-        )}
-      </div>
-
-      {!latest ? (
-        <div className="report-empty">
-          <p>You haven’t done a scan yet.</p>
+          <p>There’s nothing here yet. Do a scan and your skin type and scores will be waiting for you.</p>
           <button className="primary-btn" onClick={onGoScan}>
             Start a scan
           </button>
         </div>
-      ) : (
-        <div className="report-grid">
-          <section className="my-results wide">
-            {result?.attributes ? (
-              <>
-                <div>
-                  <h2>You have {result.skinType} skin</h2>
-                  <p>{scanExplanation(result.attributes)}</p>
-                  <small>
-                    From your scan on {dateLabel(result.date)}. These are estimates from a photo. They aren’t medical advice.
-                  </small>
-                </div>
-                <dl>
-                  {ATTRIBUTES.map((a) => ({ ...a, score: result.attributes![a.key] ?? 0 }))
-                    .sort((a, b) => b.score - a.score)
-                    .map((a) => (
-                      <div key={a.key}>
-                        <dt>{a.label}</dt>
-                        <dd className="result-score">
-                          {a.score.toFixed(2)} <span>{tierFor(a.score)}</span>
-                        </dd>
-                        <dd>{a.narratives[tierFor(a.score)]}</dd>
-                      </div>
-                    ))}
-                </dl>
-              </>
-            ) : (
-              <div>
-                <h2>No scores yet</h2>
-                <p>Your last scan didn’t come back with scores. When one does, your skin type and results will be here.</p>
-                <button className="primary-btn" onClick={onGoScan}>
-                  Scan again
-                </button>
-              </div>
-            )}
-          </section>
+        <PaperArt kind="scores" className="report-none-art" />
+      </div>
+    );
+  }
 
-          {result && (
-            <section className="chart-card wide">
-              <h2>Your scores over time</h2>
-              <ScoreTrends scans={history.scans} />
-            </section>
-          )}
+  return (
+    <div className="view report-view">
+      <div className="page-head report-top">
+        {result?.attributes ? (
+          <div>
+            <h1>You have {result.skinType} skin</h1>
+            <p>{scanExplanation(result.attributes)}</p>
+          </div>
+        ) : (
+          <div>
+            <h1>No scores yet</h1>
+            <p>Your last scan didn’t come back with scores. When one does, your skin type and results will be here.</p>
+          </div>
+        )}
+        <div className="report-actions">
+          <button className="primary-btn" onClick={share}>
+            {copied ? <IconCheck size={16} /> : <IconShare size={16} />} {copied ? 'Copied' : 'Share'}
+          </button>
+          <button className="sample-btn" onClick={onGoScan}>
+            Scan again
+          </button>
+        </div>
+      </div>
 
-          <section className="chart-card">
+      {result?.attributes && (
+        <>
+          <Field color="var(--green)" light>
+            <h2>Your five scores</h2>
+            <PaperScores attributes={result.attributes} />
+            <p className="field-small">
+              From your scan on {dateLabel(result.date)}, on a scale from 0 to 5. These are estimates from a photo. They
+              aren’t medical advice.
+            </p>
+          </Field>
+          <Field color="var(--lilac)" flip>
+            <h2>How they’ve changed</h2>
+            <ScoreTrends scans={history.scans} />
+          </Field>
+        </>
+      )}
+
+      <Field color="#ffffff">
+        <div className="field-split even">
+          <div>
             <h2>Your face map</h2>
-            <p className="chart-lead">How big each part of your face is, compared with the rest.</p>
+            <p>How big each part of your face is, compared with the rest.</p>
             <FaceMap share={latest.share} />
-          </section>
-
-          <section className="chart-card">
+          </div>
+          <div>
             <h2>Past scans</h2>
             <ul className="scan-history">
               {history.scans
@@ -143,31 +137,26 @@ export default function ReportView({ history, onGoScan }: Props) {
                 .map((s, i) => (
                   <li key={`${s.id}-${s.date}-${i}`}>
                     <b>{dateLabel(s.date)}</b>
-                    <span>{s.skinType ? `${s.skinType} skin` : s.profile[0]}</span>
-                    <small>{timeLabel(s.date)}, largest zone: {REGION_MAP[zonesBySize(s.share)[0][0]].name}</small>
+                    <span>
+                      {s.skinType ? `${s.skinType} skin` : 'No scores'}, {timeLabel(s.date)}
+                    </span>
                   </li>
                 ))}
             </ul>
-            {/* illustrative tags, only while there is no real reading to show */}
-            {!result && (
-              <div className="profile-chips">
-                {latest.profile.map((p) => (
-                  <span key={p}>{p}</span>
-                ))}
-              </div>
-            )}
-          </section>
+          </div>
+        </div>
+      </Field>
 
-          <section className="chart-card wide">
-            <h2>What you’ve explored</h2>
-            <div className="report-stats">
-              {stats.map(([n, label]) => (
-                <div key={label}>
-                  <b>{n}</b>
-                  <span>{label}</span>
-                </div>
-              ))}
+      <Field color="var(--yellow)" flip>
+        <h2>What you’ve explored</h2>
+        <div className="report-stats">
+          {stats.map(([n, label]) => (
+            <div key={label}>
+              <b>{n}</b>
+              <span>{label}</span>
             </div>
+          ))}
+        </div>
             <div className="badges">
               {computeBadges(history).map((b) => {
                 const done = b.have >= b.need;
@@ -195,9 +184,7 @@ export default function ReportView({ history, onGoScan }: Props) {
                 );
               })}
             </div>
-          </section>
-        </div>
-      )}
+      </Field>
     </div>
   );
 }

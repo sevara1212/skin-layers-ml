@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import ScannerCanvas from '../components/ScannerCanvas';
 import FullFaceReport from '../components/FullFaceReport';
+import PaperArt from '../components/PaperArt';
 import { REGIONS, REGION_MAP, type RegionId, type ShapeMap } from '../lib/regions';
 import { TERM_RE, lookupTerm } from '../lib/glossary';
 import type { ZoneStats } from '../lib/personalization';
@@ -54,6 +55,39 @@ function Typed({ text, className }: { text: string; className?: string }) {
       {shown}
       <span className={`caret ${done ? 'caret-off' : ''}`} aria-hidden />
     </p>
+  );
+}
+
+/** A cut-paper mirror with the photo tips written around it. Tapping it picks a photo. */
+function Mirror({ onClick }: { onClick(): void }) {
+  return (
+    <button className="mirror" onClick={onClick} aria-label="Choose a photo">
+      <svg viewBox="0 0 800 820" aria-hidden>
+        <clipPath id="mirror-glass">
+          <path d="M402 62C574 58 676 208 672 412S568 764 398 762 130 612 132 408 238 64 402 62Z" />
+        </clipPath>
+        <path className="mirror-back" d="M400 26C596 20 712 190 708 412S592 800 396 798 92 634 96 408 212 32 400 26Z" />
+        <path fill="var(--yellow)" d="M402 62C574 58 676 208 672 412S568 764 398 762 130 612 132 408 238 64 402 62Z" />
+        <g clipPath="url(#mirror-glass)">
+          <image href="/story/face.webp" x="-291" y="62" width="1386" height="780" />
+          <path fill="none" stroke="#fff" strokeOpacity=".75" strokeWidth="13" strokeLinecap="round" d="M178 300C192 236 218 190 254 152M174 352V338" />
+        </g>
+        <g className="mirror-notes">
+          <text x="84" y="76" transform="rotate(-6 84 76)">window light</text>
+          <text x="96" y="114" transform="rotate(-6 96 114)">is best</text>
+          <text x="722" y="92" transform="rotate(5 722 92)">hair off</text>
+          <text x="716" y="130" transform="rotate(5 716 130)">your face</text>
+          <text x="94" y="746" transform="rotate(-4 94 746)">look straight</text>
+          <text x="86" y="784" transform="rotate(-4 86 784)">ahead</text>
+          {['M108 134C116 176 140 206 188 216M188 216l-18-14M188 216l-21 10', 'M700 150C690 192 650 216 594 218M594 218l19-15M594 218l22 10', 'M150 716C158 668 178 622 232 588M232 588l-24 1M232 588l-9 22'].map((d) => (
+            <g key={d}>
+              <path className="halo" d={d} />
+              <path d={d} />
+            </g>
+          ))}
+        </g>
+      </svg>
+    </button>
   );
 }
 
@@ -122,34 +156,52 @@ export default function ScanView(p: Props) {
           if (f && f.type.startsWith('image/')) p.onFile(f);
         }}
       >
-        <div className="scan-words">
-          <h1>{drag ? 'Drop it here' : 'Let’s see your skin'}</h1>
-          <p>One photo is enough. You’ll get your skin type, five scores, and a guide to each part of your face.</p>
-          <div className="scan-actions">
-            <button className="primary-btn" onClick={() => inputRef.current?.click()}>
-              Choose a photo
-            </button>
-            <button className="sample-btn" onClick={p.onSample}>
-              or try it on a sample portrait
-            </button>
+        <div className="scan-top">
+          <div className="scan-words">
+            <h1>{drag ? 'Drop it here' : 'Let’s see your skin'}</h1>
+            <p>Pick a photo of your face, or drop one anywhere on this page.</p>
+            <div className="scan-actions">
+              <button className="primary-btn" onClick={() => inputRef.current?.click()}>
+                Choose a photo
+              </button>
+              <button className="sample-btn" onClick={p.onSample}>
+                or try it on a sample portrait
+              </button>
+            </div>
+            <input
+              ref={inputRef}
+              type="file"
+              accept="image/*"
+              hidden
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) p.onFile(f);
+              }}
+            />
           </div>
-          <input
-            ref={inputRef}
-            type="file"
-            accept="image/*"
-            hidden
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) p.onFile(f);
-            }}
-          />
+          <Mirror onClick={() => inputRef.current?.click()} />
+        </div>
+
+        <div className="scan-gets">
+          <h2>What you’ll get</h2>
           <ul>
-            <li>Face the camera straight on</li>
-            <li>Use even lighting</li>
-            <li>Pick a sharp, clear photo</li>
+            <li>
+              <PaperArt kind="types" className="get-art" />
+              <h3>Your skin type</h3>
+              <p>Normal, dry, oily or combination, and how sure we are about it.</p>
+            </li>
+            <li>
+              <PaperArt kind="scores" className="get-art" />
+              <h3>Five scores</h3>
+              <p>Breakouts, oiliness, redness, dark circles and dehydration, each from 0 to 5.</p>
+            </li>
+            <li>
+              <PaperArt kind="zones" className="get-art" />
+              <h3>A guide to your face</h3>
+              <p>What’s normal for your forehead, nose, cheeks and chin, and how to look after them.</p>
+            </li>
           </ul>
         </div>
-        <img className="scan-portrait" src="/story/face.webp" alt="A face looking straight at the camera in even light" />
       </div>
     );
   }

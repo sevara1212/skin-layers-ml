@@ -102,6 +102,39 @@ export function ScoreRows({
   );
 }
 
+/* ---------- paper scores: the report's five bars, cut from paper ---------- */
+
+const PAPER: Record<AttributeKey, string> = {
+  acne_severity: '#f4a48f',
+  excessive_oil: '#f3c94b',
+  redness: '#e8793a',
+  dark_circles: '#c9bcec',
+  dehydration: '#fff8ec',
+};
+
+/** The pale column behind each bar is the full 5 points. */
+export function PaperScores({ attributes }: { attributes: Partial<Record<AttributeKey, number>> }) {
+  const rows = ATTRIBUTES.map((a) => ({ ...a, score: attributes[a.key] ?? 0 })).sort((a, b) => b.score - a.score);
+  return (
+    <ul className="paper-scores">
+      {rows.map((a) => (
+        <li key={a.key}>
+          <div className="paper-col">
+            <i style={{ height: `${(a.score / MAX) * 100}%`, background: PAPER[a.key] }} />
+          </div>
+          <div>
+            <b>{a.score.toFixed(2)}</b>
+            <h3>
+              {a.label} <span>{tierFor(a.score)}</span>
+            </h3>
+            <p>{a.narratives[tierFor(a.score)]}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /* ---------- skin type: how the model split its vote ---------- */
 
 export function TypeBars({ probabilities, picked }: { probabilities: Record<string, number>; picked: string }) {
