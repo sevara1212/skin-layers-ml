@@ -1,31 +1,21 @@
 /** Skincare glossary, terms are matched case-insensitively in insight text. */
 export const GLOSSARY: Record<string, string> = {
-  'hyaluronic acid':
-    'A sugar-based molecule that binds up to 1,000× its weight in water. It hydrates rather than seals, apply it to damp skin and lock it in with a cream.',
-  'salicylic acid':
-    'An oil-soluble exfoliant (a BHA) that gets inside pores and clears oil and dead cells. The classic choice for blackheads and congestion.',
-  bha: 'Beta-hydroxy acid, the family salicylic acid belongs to. Oil-soluble, so it exfoliates inside the pore rather than just on the surface.',
-  niacinamide:
-    'Vitamin B3. Calms redness, supports the barrier and moderates oil, one of the best-studied multitaskers in skincare.',
-  centella:
-    'Centella asiatica (“cica”), a calming botanical that supports skin repair and quiets reactive, stressed skin.',
-  spf: 'Sun protection factor, how much UVB a sunscreen filters versus bare skin. Daily SPF prevents the majority of premature aging.',
-  sebum: 'Your skin’s own oil, produced by sebaceous glands. It protects and waterproofs, trouble comes from too much, too little, or trapped sebum.',
-  'sebaceous glands':
-    'Microscopic oil factories attached to hair follicles. Densest on the nose, forehead and chin, the famous T-zone.',
-  collagen:
-    'The structural protein that keeps skin firm. Production slows with age and UV, most “anti-aging” care is really collagen defense.',
-  elastin: 'The springy protein that lets skin snap back into place. Like collagen, it degrades with time and sun exposure.',
-  peptide: 'Short chains of amino acids that signal skin to build repair proteins, including collagen.',
-  retinal:
-    'A vitamin A derivative (one step from prescription retinoic acid) that speeds cell turnover and builds collagen, stronger than retinol, gentler than tretinoin.',
-  barrier:
-    'The stratum corneum plus its lipids, a brick wall that keeps water in and irritants out. Much “sensitive skin” is really an irritated barrier.',
-  'non-comedogenic':
-    'Formulated to avoid clogging pores. The term isn’t strictly regulated, but it flags products made for acne-prone skin.',
-  comedogenic: 'Likely to clog pores and trigger bumps. Heavier oils and some waxes are common culprits.',
-  'post-inflammatory erythema':
-    'The flat pink mark left after a spot heals, dilated capillaries, not a scar. It fades with time and sun protection.',
+  'hyaluronic acid': 'Holds on to water, so it makes skin feel less dry. Put it on damp skin and use a cream on top.',
+  'salicylic acid': 'An acid that dissolves in oil, so it can clean inside your pores. Good for blackheads.',
+  bha: 'Short for beta hydroxy acid. In skincare that nearly always means salicylic acid.',
+  niacinamide: 'Vitamin B3. It calms redness, helps your skin barrier and can cut down oil.',
+  centella: 'A plant extract, also sold as “cica”, that’s used to calm irritated skin.',
+  spf: 'How well a sunscreen protects you from the rays that burn. Wear it every day, even when it’s cloudy.',
+  sebum: 'The oil your skin makes. You need some of it to keep your skin from drying out.',
+  'sebaceous glands': 'The tiny glands that make your skin’s oil. You have the most on your nose, forehead and chin.',
+  collagen: 'The protein that keeps skin firm. You make less of it as you get older, and sun breaks it down.',
+  elastin: 'The protein that lets skin spring back when you stretch it.',
+  peptide: 'A short chain of amino acids. Some are added to creams to help skin make collagen.',
+  retinal: 'A form of vitamin A, a bit stronger than retinol and milder than prescription tretinoin.',
+  barrier: 'The outer layer of your skin and the fats that hold it together. It keeps water in and irritating things out.',
+  'non-comedogenic': 'Made so it’s less likely to clog your pores. There’s no strict test behind the word, though.',
+  comedogenic: 'Likely to clog your pores. Some heavy oils and waxes are.',
+  'post-inflammatory erythema': 'The pink mark a spot leaves behind. It isn’t a scar and it does fade.',
 };
 
 const TERM_RE = new RegExp(

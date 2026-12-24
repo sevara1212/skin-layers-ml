@@ -151,7 +151,7 @@ export function FaceMap({ share }: { share: Record<RegionId, number> }) {
             ))}
           </g>
         </svg>
-        <figcaption>Shown on a model, using your numbers.</figcaption>
+        <figcaption>That’s not you, but the numbers are yours.</figcaption>
       </figure>
       <ul>
         {rows.map((r) => (
@@ -186,7 +186,7 @@ export function ScoreTrends({ scans }: { scans: ScanRecord[] }) {
       <p className="trend-when">
         {hover === null ? 'Latest scan' : `Scan ${at + 1} of ${rows.length}`}, {when}
         . Each chart runs from 0 to 5.
-        {rows.length === 1 && ' Scan again to see what changes.'}
+        {rows.length === 1 && ' Scan again another day to see if anything changes.'}
       </p>
       <div className="trends">
         {ATTRIBUTES.map((a) => {

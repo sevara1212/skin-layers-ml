@@ -43,60 +43,60 @@ export const ATTRIBUTES: AttributeMeta[] = [
     key: 'acne_severity',
     label: 'Breakouts',
     short: 'Breakouts',
-    learn: 'Breakouts begin in the dermis, where oil glands root.',
+    learn: 'Breakouts start in the dermis, where your oil glands are.',
     narratives: {
-      low: 'Clear skin with little to no visible breakouts.',
-      mild: 'Occasional blemishes, the kind a consistent routine usually settles.',
-      elevated: 'Active breakouts are likely; gentle beats aggressive here.',
-      high: 'Significant inflammation; a dermatologist will do more than any product.',
+      low: 'Your skin looks clear, with few or no spots.',
+      mild: 'A spot here and there. A simple, regular routine usually takes care of it.',
+      elevated: 'You probably have some active spots. Stay gentle, because harsh products tend to make it worse.',
+      high: 'This looks like a lot of inflammation. It’s worth seeing a dermatologist, who can do more than a product from the shop.',
     },
   },
   {
     key: 'excessive_oil',
     label: 'Oiliness',
     short: 'Oil',
-    learn: 'Oil flow runs highest across the forehead and nose.',
+    learn: 'Your forehead and nose make the most oil.',
     narratives: {
-      low: 'Balanced oil production; your barrier is likely holding water well.',
-      mild: 'Slight shine in the t-zone by midday, which is normal for most skin.',
-      elevated: 'Noticeable oiliness; clay masks and gel moisturizers help without stripping.',
-      high: 'Persistent shine and probable congestion; hydration still matters more than drying products.',
+      low: 'Your oil looks balanced.',
+      mild: 'A bit of shine on your forehead and nose by midday, which is normal.',
+      elevated: 'You’re on the oily side. A gel moisturizer and a clay mask now and then should help.',
+      high: 'Your skin looks very oily. Keep moisturizing anyway, since drying it out just irritates it.',
     },
   },
   {
     key: 'redness',
     label: 'Redness',
     short: 'Redness',
-    learn: 'Redness shows most in the cheeks and nose, where skin is thinnest.',
+    learn: 'Redness shows up most on your cheeks and around your nose.',
     narratives: {
-      low: 'Even tone with minimal visible redness.',
-      mild: 'A little flushing, often just weather or temperature.',
-      elevated: 'Visible redness, likely in the cheeks and nose where skin is thinnest.',
-      high: 'Strong redness patterns; fragrance-free, barrier-first products are the safest bet.',
+      low: 'Your skin tone looks even.',
+      mild: 'Slightly pink in places. Often that’s just the weather.',
+      elevated: 'You can see some redness, probably on your cheeks and nose.',
+      high: 'There’s quite a lot of redness. Use fragrance-free products, and see a dermatologist if it doesn’t go away.',
     },
   },
   {
     key: 'dark_circles',
     label: 'Under-eyes',
     short: 'Under-eyes',
-    learn: 'The under-eye skin is the thinnest on your face, so it shows everything.',
+    learn: 'The skin under your eyes is the thinnest on your face, so everything shows through.',
     narratives: {
-      low: 'Well-rested looking under-eyes.',
-      mild: 'Slight shadowing, often sleep or screen related.',
-      elevated: 'Noticeable dark circles; this skin is the thinnest on your face.',
-      high: 'Pronounced dark circles; sleep and hydration move this more than any cream.',
+      low: 'Your under-eyes look rested.',
+      mild: 'A little dark under the eyes. Could be sleep, could be too much screen time.',
+      elevated: 'You’ve got noticeable dark circles.',
+      high: 'Your dark circles are quite strong. Sleep and allergy treatment often help more than eye cream.',
     },
   },
   {
     key: 'dehydration',
     label: 'Dehydration',
     short: 'Dehydration',
-    learn: 'Hydration lives in the stratum corneum, the barrier\'s top rows.',
+    learn: 'Your top layer of skin is what holds water in.',
     narratives: {
-      low: 'Well hydrated surface; cells are holding water as they should.',
-      mild: 'Mild tightness possible; a humidifier at night helps more than most expect.',
-      elevated: 'A dehydrated surface; layer a hydrating serum under your moisturizer.',
-      high: 'Significant dryness; the barrier\'s lipid glue needs rebuilding with ceramides.',
+      low: 'Your skin looks well hydrated.',
+      mild: 'Your skin may feel a little tight. A humidifier at night can help.',
+      elevated: 'Your skin looks short of water. Try a hydrating serum under your moisturizer.',
+      high: 'Your skin looks very dry. Use a cream with ceramides and go easy on cleansers for a while.',
     },
   },
 ];
@@ -107,27 +107,27 @@ export const ATTRIBUTES: AttributeMeta[] = [
 export const ZONE_INTERPRETATIONS: Record<string, { attribute: AttributeKey; text: string }> = {
   forehead: {
     attribute: 'excessive_oil',
-    text: 'Your overall oiliness score may be more noticeable through the T-zone.',
+    text: 'If you’re oily, you’ll usually notice it on your forehead first.',
   },
   nose: {
     attribute: 'excessive_oil',
-    text: 'The T-zone commonly shows more visible sebum.',
+    text: 'Your nose makes more oil than almost anywhere else on your face.',
   },
   underEyes: {
     attribute: 'dark_circles',
-    text: 'Your dark-circle score suggests this is an area worth paying attention to.',
+    text: 'This is where tiredness and allergies tend to show.',
   },
   leftCheek: {
     attribute: 'redness',
-    text: 'Cheeks often show redness first; your redness score puts this in context.',
+    text: 'Redness often shows on the cheeks first.',
   },
   rightCheek: {
     attribute: 'redness',
-    text: 'Redness tends to sit unevenly across the cheeks.',
+    text: 'One cheek can be redder than the other, and that’s normal.',
   },
   chin: {
     attribute: 'acne_severity',
-    text: 'Breakouts often land on the chin first; your breakout score says how much to watch it.',
+    text: 'A lot of people break out here before anywhere else.',
   },
 };
 
@@ -139,12 +139,12 @@ export function scanExplanation(attributes: FullFaceResult['attributes']): strin
   const top = ranked[0];
   const second = ranked[1];
   if (!top || top.score < 1.5) {
-    return 'Your scores sit on the calmer end of the scale across the board.';
+    return 'All five of your scores are low, so there’s nothing here that stands out.';
   }
   if (second && second.score >= 1.5) {
-    return `${top.label} is your most notable reading at ${top.score.toFixed(2)} of 5, with ${second.label.toLowerCase()} close behind at ${second.score.toFixed(2)}.`;
+    return `Your highest score is ${top.label.toLowerCase()}, at ${top.score.toFixed(2)} out of 5. Next is ${second.label.toLowerCase()}, at ${second.score.toFixed(2)}.`;
   }
-  return `${top.label} stands out at ${top.score.toFixed(2)} of 5; the rest of your readings sit lower.`;
+  return `Your highest score is ${top.label.toLowerCase()}, at ${top.score.toFixed(2)} out of 5. The others are all low.`;
 }
 
 /** Honest framing: high confidence is stated plainly, low confidence becomes
@@ -160,18 +160,18 @@ export function confidenceFraming(
 
   if (confidence >= 0.75) {
     return {
-      headline: `This reads clearly as ${skinType} skin.`,
+      headline: `The model is fairly sure you have ${skinType} skin.`,
       note: `${pct}% model confidence.`,
     };
   }
   if (confidence >= 0.5) {
     return {
-      headline: `This reads most like ${skinType} skin, with some ${second} traits.`,
+      headline: `Most likely ${skinType}, but it could also be ${second}.`,
       note: `${pct}% confidence, ${second} close behind.`,
     };
   }
   return {
-    headline: `This could be ${skinType} or ${second} skin.`,
+    headline: `It’s a close call between ${skinType} and ${second}.`,
     note: 'Watch your t-zone through the day: shine there by afternoon usually points to combination.',
   };
 }

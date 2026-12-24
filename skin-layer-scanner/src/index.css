@@ -411,90 +411,119 @@ footer {
 /* ---------- home: layers ---------- */
 
 .layers {
-  padding-top: 128px;
+  margin: 0 calc(-1 * var(--gutter)) -88px;
+  padding-top: 112px;
 }
 
 .layers h2 {
-  max-width: 12em;
+  margin: 0 6vw 88px;
   font-size: clamp(40px, 6vw, 88px);
 }
 
-.layers-body {
-  display: grid;
-  grid-template-columns: 1fr 1.1fr;
-  gap: 64px;
-  align-items: center;
-  margin-top: 56px;
+/* four bands stacked like a slice of skin; the open one swells */
+.band {
+  position: relative;
+  padding: 0 6vw 34px;
+  background: var(--band);
+  color: var(--cream);
 }
 
-/* tall enough for the longest description, so the photo never shifts */
-.layer-list {
-  min-height: 480px;
+.band.corneum {
+  --band: var(--lilac);
+  color: var(--ink);
 }
 
-.layer-row {
-  border-top: 2px solid var(--ink);
+.band.epidermis {
+  --band: #12493c;
 }
 
-.layer-row-head {
+.band.dermis {
+  --band: #7a1428;
+}
+
+.band.hypodermis {
+  --band: #2c2459;
+  padding-bottom: 56px;
+}
+
+.band > svg {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% - 1px);
+  width: 100%;
+  height: 40px;
+  fill: var(--band);
+  pointer-events: none;
+}
+
+.band h3 {
+  margin: 0;
+  font-weight: 400;
+}
+
+.band h3 button {
   width: 100%;
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
+  gap: 0 24px;
   padding: 18px 0;
   background: none;
   border: none;
   text-align: left;
-  cursor: pointer;
-  color: var(--ink-2);
-}
-
-.layer-row-head b {
   font-family: var(--font-display);
-  font-size: clamp(26px, 2.6vw, 36px);
-  font-weight: 400;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
+  font-size: clamp(32px, 4.6vw, 68px);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  cursor: pointer;
+  transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-.layer-row-head span {
-  font-size: 14px;
+.band:not(.open) h3 button:hover {
+  transform: translateX(14px);
 }
 
-.layer-row-head:hover b,
-.layer-row.open b {
-  color: var(--ink);
+.band h3 span {
+  font-family: 'Reenie Beanie', cursive;
+  font-size: clamp(26px, 2.5vw, 36px);
+  letter-spacing: 0;
 }
 
-.layer-row p {
-  padding-bottom: 24px;
-  font-size: 16px;
-  color: var(--ink-2);
-  animation: rise 0.35s ease-out both;
-}
-
-.layer-photo {
-  position: relative;
-  aspect-ratio: 5 / 4;
-  border-radius: var(--radius);
-  overflow: hidden;
-  background: var(--mist);
-}
-
-.layer-photo img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 54% 0;
+.band-more {
+  display: grid;
+  grid-template-rows: 0fr;
   opacity: 0;
-  transition: opacity 0.45s;
+  transition: grid-template-rows 0.7s cubic-bezier(0.3, 0.7, 0.1, 1), opacity 0.5s;
 }
 
-.layer-photo img.on {
+.band.open .band-more {
+  grid-template-rows: 1fr;
   opacity: 1;
+}
+
+.band-more > div {
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 56px;
+  align-items: center;
+}
+
+.band-more p {
+  max-width: 24em;
+  font-size: clamp(18px, 1.6vw, 23px);
+  line-height: 1.5;
+}
+
+/* the picture was shot on this same colour, so it needs no frame */
+.band-more img {
+  width: 100%;
+  aspect-ratio: 5 / 4;
+  max-height: 560px;
+  object-fit: cover;
+  mask: linear-gradient(90deg, transparent, #000 14%, #000 90%, transparent),
+    linear-gradient(transparent, #000 16%, #000 86%, transparent);
+  mask-composite: intersect;
 }
 
 /* ---------- scan: start ---------- */
@@ -1751,7 +1780,7 @@ footer {
 /* ---------- responsive ---------- */
 
 @media (max-width: 900px) {
-  .layers-body,
+  .band-more > div,
   .my-results,
   .scan-results,
   .report-grid,
@@ -1760,16 +1789,8 @@ footer {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .layers-body {
-    gap: 24px;
-  }
-
-  .layer-photo {
-    order: -1;
-  }
-
-  .layer-list {
-    min-height: 0;
+  .band-more > div {
+    gap: 20px;
   }
 
   .scan-results {
@@ -1813,7 +1834,7 @@ footer {
   }
 
   .layers {
-    padding-top: 80px;
+    padding-top: 72px;
   }
 }
 
@@ -1830,6 +1851,19 @@ footer {
 
   .story {
     margin-top: calc(-1 * (var(--nav-h) + 28px));
+  }
+
+  .layers {
+    margin-bottom: -56px;
+  }
+
+  .band,
+  .band.hypodermis {
+    padding-inline: var(--gutter);
+  }
+
+  .layers h2 {
+    margin-inline: var(--gutter);
   }
 
   .topbar {

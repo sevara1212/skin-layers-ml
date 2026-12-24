@@ -2,18 +2,18 @@ import { useEffect, useRef } from 'react';
 import { LAYER_NAMES, SCENES, drawStory, roomAt, textAt, type Headline, type StoryImages } from '../lib/story';
 
 const STEPS: { side: 'left' | 'right'; name?: string; title: string[]; text: string; cta?: boolean }[] = [
-  { side: 'left', title: ['Learn', 'your skin,', 'layer by layer'], text: 'Keep scrolling. We go all the way down.', cta: true },
+  { side: 'left', title: ['Learn', 'your skin,', 'layer by layer'], text: 'Scroll down to look inside.', cta: true },
   {
     side: 'left',
     name: 'Surface',
     title: ['This is the', 'bit you touch'],
-    text: 'Pores, tiny hairs, fine folds. When people talk about skin texture, they mean light landing on all of that.',
+    text: 'You’ve got pores, tiny hairs and fine lines here. That’s what people mean when they talk about skin texture.',
   },
   {
     side: 'left',
     name: 'Stratum corneum',
     title: ['The top is', 'already dead'],
-    text: 'It’s called the stratum corneum: fifteen to twenty rows of dead cells, and the place your cleanser and moisturizer do their work.',
+    text: 'This is the stratum corneum, about fifteen to twenty rows of dead cells. It’s also where your moisturizer does its work.',
   },
   {
     side: 'right',
@@ -25,13 +25,13 @@ const STEPS: { side: 'left' | 'right'; name?: string; title: string[]; text: str
     side: 'left',
     name: 'Dermis',
     title: ['This keeps', 'you firm'],
-    text: 'The dermis is full of collagen. Sun breaks it down, which is why everyone nags you about sunscreen.',
+    text: 'The dermis is full of collagen. Sun breaks it down, so that’s why everyone keeps telling you to wear sunscreen.',
   },
   {
     side: 'right',
     name: 'Hypodermis',
     title: ['Then there’s', 'the fat'],
-    text: 'The hypodermis cushions your face and feeds everything above it. No cream gets this far.',
+    text: 'It’s called the hypodermis and it cushions your face. No cream gets this far.',
   },
   {
     side: 'left',

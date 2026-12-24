@@ -31,7 +31,7 @@ export default function ReportView({ history, onGoScan }: Props) {
   const share = async () => {
     if (!latest) return;
     const text = [
-      'My skin report, Skin Layers (educational demo)',
+      'My Skin Layers report',
       ...(result?.attributes
         ? [
             `Skin type: ${result.skinType}`,
@@ -43,7 +43,7 @@ export default function ReportView({ history, onGoScan }: Props) {
         .map(([id, pct]) => `${REGION_MAP[id].name} ${pct}%`)
         .join(' · ')}`,
       `Learning: ${mythTotal} myths tested · ${termTotal} terms defined · ${articlesRead} articles read`,
-      'Educational only, not medical advice.',
+      'Estimates from a photo. Not medical advice.',
     ].join('\n');
     try {
       await navigator.clipboard.writeText(text);
@@ -56,11 +56,11 @@ export default function ReportView({ history, onGoScan }: Props) {
 
   const stats: [number, string][] = [
     [history.scans.length, 'scans'],
-    [history.zonesTotal, 'zone visits'],
-    [articlesRead, 'articles'],
-    [termTotal, 'terms'],
-    [askedTotal, 'questions'],
-    [mythTotal, 'myths tested'],
+    [history.zonesTotal, 'face guides opened'],
+    [articlesRead, 'articles read'],
+    [termTotal, 'words looked up'],
+    [askedTotal, 'questions asked'],
+    [mythTotal, 'myths checked'],
   ];
 
   return (
@@ -68,7 +68,7 @@ export default function ReportView({ history, onGoScan }: Props) {
       <div className="page-head report-top">
         <div>
           <h1>Your report</h1>
-          <p>Everything from your scans so far, stored only in this browser.</p>
+          <p>Your scans are saved in this browser and nowhere else.</p>
         </div>
         {latest && (
           <button className="primary-btn" onClick={share}>
@@ -79,7 +79,7 @@ export default function ReportView({ history, onGoScan }: Props) {
 
       {!latest ? (
         <div className="report-empty">
-          <p>Nothing here yet, your first scan will start your history.</p>
+          <p>You haven’t done a scan yet.</p>
           <button className="primary-btn" onClick={onGoScan}>
             Start a scan
           </button>
@@ -90,10 +90,10 @@ export default function ReportView({ history, onGoScan }: Props) {
             {result?.attributes ? (
               <>
                 <div>
-                  <h2>Your skin reads as {result.skinType}</h2>
+                  <h2>You have {result.skinType} skin</h2>
                   <p>{scanExplanation(result.attributes)}</p>
                   <small>
-                    From your scan on {dateLabel(result.date)}. These are estimates from a photo, not medical advice.
+                    From your scan on {dateLabel(result.date)}. These are estimates from a photo. They aren’t medical advice.
                   </small>
                 </div>
                 <dl>
@@ -113,7 +113,7 @@ export default function ReportView({ history, onGoScan }: Props) {
             ) : (
               <div>
                 <h2>No scores yet</h2>
-                <p>Your skin type and five scores will show up here after a scan that reaches the skin model.</p>
+                <p>Your last scan didn’t come back with scores. When one does, your skin type and results will be here.</p>
                 <button className="primary-btn" onClick={onGoScan}>
                   Scan again
                 </button>
@@ -129,13 +129,13 @@ export default function ReportView({ history, onGoScan }: Props) {
           )}
 
           <section className="chart-card">
-            <h2>Your face, by zone</h2>
-            <p className="chart-lead">How much of the mapped area each zone covers.</p>
+            <h2>Your face map</h2>
+            <p className="chart-lead">How big each part of your face is, compared with the rest.</p>
             <FaceMap share={latest.share} />
           </section>
 
           <section className="chart-card">
-            <h2>Scan history</h2>
+            <h2>Past scans</h2>
             <ul className="scan-history">
               {history.scans
                 .slice(-5)
@@ -159,7 +159,7 @@ export default function ReportView({ history, onGoScan }: Props) {
           </section>
 
           <section className="chart-card wide">
-            <h2>Learning progress</h2>
+            <h2>What you’ve explored</h2>
             <div className="report-stats">
               {stats.map(([n, label]) => (
                 <div key={label}>

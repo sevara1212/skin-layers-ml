@@ -166,12 +166,12 @@ export function computeBadges(h: History): Badge[] {
   const terms = Object.keys(h.terms).length;
   const articles = Object.keys(h.reads).length;
   return [
-    { id: 'first-scan', label: 'First scan', hint: 'Complete your first zone scan', have: h.scans.length, need: 1 },
-    { id: 'zone-tour', label: 'Zone tour', hint: 'Open six zone guides', have: h.zonesTotal, need: 6 },
-    { id: 'myth-buster', label: 'Myth buster', hint: 'Test three skin myths', have: myths, need: 3 },
-    { id: 'word-collector', label: 'Word collector', hint: 'Look up five glossary terms', have: terms, need: 5 },
+    { id: 'first-scan', label: 'First scan', hint: 'Do your first scan', have: h.scans.length, need: 1 },
+    { id: 'zone-tour', label: 'All over', hint: 'Open six face guides', have: h.zonesTotal, need: 6 },
+    { id: 'myth-buster', label: 'Myth buster', hint: 'Check three skin myths', have: myths, need: 3 },
+    { id: 'word-collector', label: 'Word collector', hint: 'Look up five words', have: terms, need: 5 },
     { id: 'reader', label: 'Reader', hint: 'Read three articles', have: articles, need: 3 },
-    { id: 'regular', label: 'Regular', hint: 'Complete three scans', have: h.scans.length, need: 3 },
+    { id: 'regular', label: 'Regular', hint: 'Do three scans', have: h.scans.length, need: 3 },
   ];
 }
 

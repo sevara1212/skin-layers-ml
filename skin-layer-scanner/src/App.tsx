@@ -21,6 +21,12 @@ import type { FullFaceResult } from './lib/fullFace';
 // VITE_API_URL; without one it never calls out to the visitor's localhost.
 const isLocal = ['localhost', '127.0.0.1'].includes(window.location.hostname);
 const API_URL: string | undefined = import.meta.env.VITE_API_URL ?? (isLocal ? 'http://localhost:8000' : undefined);
+/** Say what really happens to a photo in this build. */
+const PHOTO_NOTE = !API_URL
+  ? 'Your photo stays in your browser.'
+  : /\/\/(localhost|127\.0\.0\.1)\b/.test(API_URL)
+    ? 'Your photo stays on this computer.'
+    : 'Your photo is sent to our server to work out your scores.';
 
 export default function App() {
   const [tab, setTab] = useState<Tab>('home');
@@ -90,7 +96,7 @@ export default function App() {
     } catch {
       if (mine !== readingNo.current) return;
       setFullFace(null);
-      setFullFaceError('Full-face analysis is unavailable right now. The zone guide below is still here for you.');
+      setFullFaceError('We couldn’t get your scores this time. You can still read about each part of your face below.');
     } finally {
       if (mine === readingNo.current) setFullFacePending(false);
     }
@@ -112,7 +118,7 @@ export default function App() {
       const lm = await detectFaceLandmarks(display);
       if (!lm) {
         setStage('error');
-        setError('No face detected. Try a clear, front-facing photo with even lighting.');
+        setError('We couldn’t find a face in that photo. Try one where you’re facing the camera in good light.');
         return;
       }
       const w = display.width;
@@ -150,8 +156,8 @@ export default function App() {
       setStage('error');
       setError(
         e instanceof Error && e.message === 'IMAGE_LOAD'
-          ? 'That file could not be read as an image.'
-          : 'Could not run the scanner, the face-mesh model failed to load.',
+          ? 'We couldn’t open that file. Try a JPG or PNG.'
+          : 'The scanner didn’t load. Refresh the page and try again.',
       );
     }
   }, []);
@@ -242,8 +248,7 @@ export default function App() {
       </main>
 
       <footer>
-        Educational demo, insights and reports are illustrative, not medical advice. Photos are processed on your own
-        machine, in the browser and on your local server, never sent to the cloud.
+        Skin Layers is for learning and isn’t medical advice. {PHOTO_NOTE}
       </footer>
     </div>
   );

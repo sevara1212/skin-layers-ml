@@ -10,9 +10,9 @@ export default function FullFaceReport({ result, pending }: { result: FullFaceRe
   if (pending && !result) {
     return (
       <section className="chart-card">
-        <h2>Skin scores</h2>
+        <h2>Your scores</h2>
         <p className="sr-pending">
-          <span className="spinner" /> reading your skin…
+          <span className="spinner" /> Working out your scores…
         </p>
       </section>
     );
@@ -29,7 +29,7 @@ export default function FullFaceReport({ result, pending }: { result: FullFaceRe
   return (
     <>
       <section className="chart-card">
-        <h2>Skin scores</h2>
+        <h2>Your scores</h2>
         <div className="score-top">
           <ScoreDial label={current.label} score={current.score} />
           <div aria-live="polite">
@@ -38,12 +38,12 @@ export default function FullFaceReport({ result, pending }: { result: FullFaceRe
           </div>
         </div>
         <ScoreRows scores={scores} selected={current.key} onSelect={setPicked} />
-        <p className="chart-note">Model estimates for educational purposes only, not medical advice.</p>
+        <p className="chart-note">These are estimates from one photo. They aren’t medical advice.</p>
       </section>
 
       {total > 0 && (
         <section className="chart-card">
-          <h2>How sure the model is</h2>
+          <h2>How sure is it?</h2>
           <p className="chart-lead">{confidenceFraming(result.skinType, result.confidence, result.probabilities).headline}</p>
           <TypeBars probabilities={result.probabilities} picked={result.skinType} />
         </section>

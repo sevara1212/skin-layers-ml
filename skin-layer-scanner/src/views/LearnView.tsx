@@ -42,7 +42,7 @@ export default function LearnView({ onRead }: Props) {
               {para}
             </p>
           ))}
-          <p className="article-basis">General skincare education, not medical advice.</p>
+          <p className="article-basis">This is general information. For anything that worries you, see a dermatologist.</p>
         </article>
       </div>
     );
@@ -56,7 +56,7 @@ export default function LearnView({ onRead }: Props) {
     <div className="view learn-view">
       <div className="page-head">
         <h1>Learn</h1>
-        <p>Short, plain-language reads on the science behind your zones.</p>
+        <p>Short articles about how skin works and what’s worth putting on it.</p>
       </div>
 
       <div className="filters" role="group" aria-label="Filter articles by topic">

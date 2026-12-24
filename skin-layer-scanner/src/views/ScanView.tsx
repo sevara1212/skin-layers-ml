@@ -5,7 +5,7 @@ import { REGIONS, REGION_MAP, type RegionId, type ShapeMap } from '../lib/region
 import { TERM_RE, lookupTerm } from '../lib/glossary';
 import type { ZoneStats } from '../lib/personalization';
 import { ATTRIBUTES, ZONE_INTERPRETATIONS, scanExplanation, type FullFaceResult } from '../lib/fullFace';
-import { IconChevron, IconChat, IconArrow } from '../components/icons';
+import { IconChevron, IconChat } from '../components/icons';
 
 export type ScanStage = 'idle' | 'analyzing' | 'error' | 'results';
 
@@ -163,7 +163,7 @@ export default function ScanView(p: Props) {
         </div>
         <div className="scan-status">
           <span className="spinner" />
-          Mapping 478 facial landmarks, on-device…
+          Finding your face…
         </div>
       </div>
     );
@@ -184,7 +184,7 @@ export default function ScanView(p: Props) {
 
   const explanation = p.fullFace
     ? scanExplanation(p.fullFace.attributes)
-    : 'Tap any numbered zone to open its guide.';
+    : 'Tap a number on your photo to read about that part of your face.';
 
   return (
     <div className="view scan-results">
@@ -206,15 +206,15 @@ export default function ScanView(p: Props) {
 
       <div className="sr-reading">
         <section className="sr-verdict">
-          <span className="sr-kicker">Based on your facial scan</span>
+          <span className="sr-kicker">From your photo</span>
           <h1 className="sr-title">
-            {p.fullFace ? `Your skin reads as ${p.fullFace.skinType}.` : 'Your skin, mapped.'}
+            {p.fullFace ? `You have ${p.fullFace.skinType} skin` : 'Here’s your face map'}
           </h1>
           <p className="sr-explain">{explanation}</p>
 
           {p.fullFacePending && (
             <p className="sr-pending">
-              <span className="spinner" /> reading your skin…
+              <span className="spinner" /> Working out your scores…
             </p>
           )}
           {p.fullFaceError && !p.fullFacePending && <p className="sr-error">{p.fullFaceError}</p>}
@@ -223,7 +223,7 @@ export default function ScanView(p: Props) {
             className="primary-btn"
             onClick={() => document.getElementById('zone-report')?.scrollIntoView({ behavior: 'smooth' })}
           >
-            See it zone by zone <IconArrow size={15} />
+            Go to each part of your face
           </button>
         </section>
 
@@ -233,12 +233,12 @@ export default function ScanView(p: Props) {
         {/* Zone guide: interpretation layer over the whole-face predictions */}
         <section className="zone-report" id="zone-report">
           <div className="zone-report-head">
-            <h2>Your skin, zone by zone</h2>
+            <h2>Around your face</h2>
             <button className="text-btn" onClick={p.onGoLearn}>
-              Read the science
+              Read the articles
             </button>
           </div>
-          <p className="zone-intro">The model reads your whole face, not zones separately. Each area below connects that overall reading to where it usually shows up first.</p>
+          <p className="zone-intro">Your scores are for your whole face. We’ve put each one next to the spot where people usually notice it first.</p>
 
           <div className="zone-grid">
             {REGIONS.map((r, i) => {
@@ -272,7 +272,7 @@ export default function ScanView(p: Props) {
                   {isOpen && (
                     <div className="zr-body">
                       <div className="zr-block">
-                        <span>About this area</span>
+                        <span>About this spot</span>
                         <p className="zr-text">{def.about}</p>
                       </div>
 
@@ -284,12 +284,12 @@ export default function ScanView(p: Props) {
                       {expanded && (
                         <div className="zr-more">
                           <div className="zr-block">
-                            <span>Why it matters</span>
+                            <span>Looking after it</span>
                             <p className="zr-text">{withTerms(def.education)}</p>
                           </div>
 
                           <button className="zr-ask-toggle" onClick={() => setAsking(asking === null ? -1 : null)}>
-                            <IconChat size={13} /> Ask more
+                            <IconChat size={13} /> Common questions
                             <IconChevron size={12} className={`chev ${asking !== null ? 'up' : ''}`} />
                           </button>
 
@@ -312,14 +312,14 @@ export default function ScanView(p: Props) {
                               {asking >= 0 && def.followUps[asking] && (
                                 <div className="fu-answer" key={`${r.id}:${asking}`}>
                                   <div className="fu-myth">
-                                    <b>myth</b>“{def.followUps[asking].myth}”, answered below.
+                                    <b>Myth</b> {def.followUps[asking].myth}
                                   </div>
                                   <Typed text={def.followUps[asking].a} className="zr-text" />
                                 </div>
                               )}
                             </div>
                           )}
-                          <p className="zr-basis">General dermatological education, not a diagnosis.</p>
+                          <p className="zr-basis">This is general information and can’t diagnose anything.</p>
                         </div>
                       )}
 
@@ -343,19 +343,19 @@ export default function ScanView(p: Props) {
 
       {/* How the pipeline actually works */}
       <section className="how-works">
-        <h2>How your scan works</h2>
+        <h2>How we get your results</h2>
         <div className="how-grid">
           <div className="how-step">
-            <span>01 · Skin type</span>
-            <p>Your photo is classified as normal, dry, oily, or combination using a fine-tuned image classification model.</p>
+            <span>Skin type</span>
+            <p>A model trained on photos of faces sorts yours into normal, dry, oily or combination.</p>
           </div>
           <div className="how-step">
-            <span>02 · Skin attributes</span>
-            <p>A separate model estimates acne, oiliness, redness, dark circles and dehydration on a 0-5 scale.</p>
+            <span>Scores</span>
+            <p>A second model rates breakouts, oiliness, redness, dark circles and dehydration from 0 to 5.</p>
           </div>
           <div className="how-step">
-            <span>03 · Your results</span>
-            <p>These estimates are translated into easy-to-understand skin insights.</p>
+            <span>Keep in mind</span>
+            <p>Lighting and makeup can change your scores, and a photo can’t replace a dermatologist.</p>
           </div>
         </div>
       </section>
