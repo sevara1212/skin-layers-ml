@@ -70,8 +70,8 @@ export default function HomeView({ onGoScan }: { onGoScan(): void }) {
                   <span className="band-name">
                     {l.name} <small>{l.sub}</small>
                   </span>
-                  <svg className="band-arrow" viewBox="0 0 48 48" aria-hidden>
-                    <path d="M24 6C22 17 26 28 24 41M10 28C15 32 20 36 24 42 28 36 33 31 38 27" />
+                  <svg className="band-arrow" viewBox="0 0 40 60" aria-hidden>
+                    <path d="M22 4C13 16 29 27 19 53M19 53C17 45 13 40 7 36M19 53C23 46 28 42 34 40" />
                   </svg>
                 </button>
               </h3>

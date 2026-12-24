@@ -185,14 +185,15 @@ footer {
   transition: color 0.4s;
 }
 
-/* no strip and no edge: the colour under the bar simply fades out below it */
+/* no strip and no edge: nothing at all until the page is scrolled, and then the
+   colour under the bar fades out slowly below it */
 .topbar::before {
   content: '';
   position: absolute;
-  inset: 0 0 -22px;
+  inset: 0 0 -34px;
   z-index: -1;
   background: var(--under, #fff);
-  mask: linear-gradient(#000 62%, transparent);
+  mask: linear-gradient(#000 45%, rgb(0 0 0 / 0.75) 62%, rgb(0 0 0 / 0.25) 82%, transparent);
   pointer-events: none;
   transition: background-color 0.3s, opacity 0.3s;
 }
@@ -206,11 +207,20 @@ footer {
   color: var(--ink);
 }
 
+.topbar.at-top::before,
 .topbar.over-hero::before {
   opacity: 0;
 }
 
-.story-dark .topbar.over-hero {
+.topbar i {
+  font-style: normal;
+  color: var(--ink);
+  white-space: pre;
+  transition: color 0.25s;
+}
+
+.topbar.on-dark:not(.over-hero) i,
+.topbar.over-hero .light {
   color: var(--cream);
 }
 
@@ -558,19 +568,17 @@ footer {
   transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-/* a drawn arrow on every band: down to open, up once it is open */
+/* a little pen arrow on every band: down to open, up once it is open */
 .band-arrow {
   flex-shrink: 0;
-  width: clamp(52px, 5vw, 72px);
-  padding: 11px;
-  border-radius: 50%;
-  background: currentColor;
+  width: clamp(26px, 2.2vw, 32px);
+  margin-right: 10px;
+  overflow: visible;
   transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .band-arrow path {
-  stroke: var(--band);
-  stroke-width: 4;
+  stroke-width: 3;
 }
 
 .band.open .band-arrow {
