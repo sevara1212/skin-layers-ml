@@ -1,28 +1,20 @@
-/** Article thumbnails: one curated local image per article, square-cropped
- * full-bleed by CSS (public/learn). Component-focused reference photos. */
+import PaperArt from './PaperArt';
 
-const THUMBS: Record<string, string> = {
-  layers: '/learn/photo-layers.jpg',
+/** Real photos where we have a good one; everything else is a cut-paper picture. */
+const PHOTOS: Record<string, string> = {
   zones: '/learn/zones.jpg',
   circles: '/learn/circles.jpg',
-  barrier: '/learn/barrier.jpg',
   strip: '/learn/strip.jpg',
   eye: '/learn/eye.jpg',
   hydration: '/learn/hydration.jpg',
   leaf: '/learn/leaf.jpg',
   duo: '/learn/duo.jpg',
-  acid: '/learn/photo-acid.jpg',
-  retinoids: '/learn/retinoids.jpg',
-  sebum: '/learn/photo-sebum.jpg',
   routine: '/learn/routine.jpg',
-  ampm: '/learn/photo-ampm.jpg',
-  climate: '/learn/photo-climate.jpg',
   irritation: '/learn/irritation.jpg',
-  chin: '/learn/photo-chin.jpg',
-  asym: '/learn/photo-asym.jpg',
-  nose: '/learn/photo-nose.jpg',
 };
 
 export default function ArticleThumb({ kind, className = '' }: { kind: string; className?: string }) {
-  return <img className={`art-thumb ${className}`} src={THUMBS[kind] ?? THUMBS.routine} alt="" loading="lazy" draggable={false} />;
+  const photo = PHOTOS[kind];
+  if (!photo) return <PaperArt kind={kind} className={`art-thumb ${className}`} />;
+  return <img className={`art-thumb ${kind} ${className}`} src={photo} alt="" loading="lazy" draggable={false} />;
 }

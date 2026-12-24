@@ -1438,6 +1438,11 @@ footer {
   background: var(--lilac-soft);
 }
 
+/* keeps the word printed on this photo out of the crop */
+.art-thumb.duo {
+  object-position: 50% 100%;
+}
+
 .article-lead-card,
 .article-card {
   padding: 0;

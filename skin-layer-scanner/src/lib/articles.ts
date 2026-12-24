@@ -3,7 +3,6 @@ export interface Article {
   category: string;
   title: string;
   teaser: string;
-  minutes: number;
   thumb: string;
   paragraphs: string[];
 }
@@ -14,7 +13,6 @@ export const ARTICLES: Article[] = [
     category: 'Skin Science Basics',
     title: 'What each layer of your skin does',
     teaser: 'A quick trip from the part you can touch down to the part no cream can reach.',
-    minutes: 1,
     thumb: 'layers',
     paragraphs: [
       'Skin is four layers, and once you know which is which, the back of a moisturizer bottle starts to make a lot more sense.',
@@ -30,7 +28,6 @@ export const ARTICLES: Article[] = [
     category: 'Skin Science Basics',
     title: 'Why your T-zone is oilier than your cheeks',
     teaser: 'You were born with more oil glands there. That’s most of it.',
-    minutes: 1,
     thumb: 'zones',
     paragraphs: [
       'Your oil glands aren’t spread out evenly. There are loads of them across the forehead, down the nose and on the chin, and far fewer on the cheeks and jaw.',
@@ -45,7 +42,6 @@ export const ARTICLES: Article[] = [
     category: 'Skin Science Basics',
     title: 'What causes dark circles',
     teaser: 'There are three kinds, and a cream only helps with some of them.',
-    minutes: 1,
     thumb: 'circles',
     paragraphs: [
       'People buy a lot of eye cream for dark circles without checking which kind they have. There are three main ones, and you can usually work out yours in a mirror.',
@@ -60,7 +56,6 @@ export const ARTICLES: Article[] = [
     category: 'Skin Science Basics',
     title: 'What people mean by your “skin barrier”',
     teaser: 'It’s your outermost layer, and it’s easier to wreck than you’d think.',
-    minutes: 1,
     thumb: 'barrier',
     paragraphs: [
       'The skin barrier is the very top layer of your skin plus the fats that hold its cells together. People compare it to a brick wall, with dead cells as the bricks and fats as the mortar, and that’s pretty accurate.',
@@ -75,7 +70,6 @@ export const ARTICLES: Article[] = [
     category: 'Myth-Busting',
     title: 'Do pore strips shrink your pores?',
     teaser: 'No, but it’s easy to see why people think so.',
-    minutes: 1,
     thumb: 'strip',
     paragraphs: [
       'There’s something very satisfying about pulling off a pore strip and looking at what came out. It looks like proof that it worked.',
@@ -90,7 +84,6 @@ export const ARTICLES: Article[] = [
     category: 'Myth-Busting',
     title: 'Do you need a separate eye cream?',
     teaser: 'Probably not. Try your normal moisturizer first.',
-    minutes: 1,
     thumb: 'eye',
     paragraphs: [
       'The skin around your eyes is thinner than the rest of your face, so it seems obvious that it needs its own cream. Most of the time it doesn’t.',
@@ -105,7 +98,6 @@ export const ARTICLES: Article[] = [
     category: 'Myth-Busting',
     title: 'Will drinking more water fix dry skin?',
     teaser: 'Drink your water, but put on moisturizer too.',
-    minutes: 1,
     thumb: 'hydration',
     paragraphs: [
       'Someone has definitely told you to drink more water for your skin. They meant well.',
@@ -119,7 +111,6 @@ export const ARTICLES: Article[] = [
     category: 'Myth-Busting',
     title: 'Is natural skincare better?',
     teaser: 'Poison ivy is natural too.',
-    minutes: 1,
     thumb: 'leaf',
     paragraphs: [
       '“Natural” sounds gentle, but plenty of plants are rough on skin. Poison ivy and stinging nettles are the obvious ones.',
@@ -134,7 +125,6 @@ export const ARTICLES: Article[] = [
     category: 'Ingredients Explained',
     title: 'Niacinamide or vitamin C?',
     teaser: 'They both help with uneven tone. Here’s how to choose.',
-    minutes: 1,
     thumb: 'duo',
     paragraphs: [
       'These two come up together so often that it’s easy to think they do the same thing. They overlap a bit, mostly on evening out your skin tone.',
@@ -149,7 +139,6 @@ export const ARTICLES: Article[] = [
     category: 'Ingredients Explained',
     title: 'BHA and AHA, explained',
     teaser: 'Two kinds of acid, and which one suits your skin.',
-    minutes: 1,
     thumb: 'acid',
     paragraphs: [
       'Putting acid on your face sounds alarming, but these are mild. They loosen whatever is holding dead skin cells together so the cells come off more easily.',
@@ -164,7 +153,6 @@ export const ARTICLES: Article[] = [
     category: 'Ingredients Explained',
     title: 'How to start using retinol',
     teaser: 'Go slowly. Slower than you want to.',
-    minutes: 1,
     thumb: 'retinoids',
     paragraphs: [
       'Retinol is a form of vitamin A. Your skin turns it into retinoic acid, which gets cells to renew faster and helps build collagen. It’s been studied for decades, and it’s one of the few ingredients with really solid evidence behind it.',
@@ -179,7 +167,6 @@ export const ARTICLES: Article[] = [
     category: 'Ingredients Explained',
     title: 'What your skin oil is for',
     teaser: 'You need more of it than you think.',
-    minutes: 1,
     thumb: 'sebum',
     paragraphs: [
       'Sebum is the oil your skin makes. It gets blamed for shine and clogged pores, but your face would feel awful without it.',
@@ -194,7 +181,6 @@ export const ARTICLES: Article[] = [
     category: 'Practical / Routine',
     title: 'A routine for combination skin',
     teaser: 'Oily in the middle, dry at the sides, and what to do about it.',
-    minutes: 1,
     thumb: 'routine',
     paragraphs: [
       'Combination skin is annoying to shop for, because your forehead and your cheeks want completely different things.',
@@ -210,7 +196,6 @@ export const ARTICLES: Article[] = [
     category: 'Practical / Routine',
     title: 'What to use in the morning and what to leave for night',
     teaser: 'If you only do one thing in the morning, make it sunscreen.',
-    minutes: 1,
     thumb: 'ampm',
     paragraphs: [
       'You don’t need two long routines. Most of what matters is when you use a few key things.',
@@ -225,7 +210,6 @@ export const ARTICLES: Article[] = [
     category: 'Practical / Routine',
     title: 'Why your skin changes when you move or the seasons do',
     teaser: 'Same face, same products, different air.',
-    minutes: 1,
     thumb: 'climate',
     paragraphs: [
       'If your skin goes strange after a move or when the weather turns, it’s probably the air. It can take a few weeks to settle down.',
@@ -240,7 +224,6 @@ export const ARTICLES: Article[] = [
     category: 'Practical / Routine',
     title: 'Signs you’re exfoliating too much',
     teaser: 'If plain moisturizer stings, stop the acids.',
-    minutes: 1,
     thumb: 'irritation',
     paragraphs: [
       'It’s easy to overdo exfoliating, because at first your skin looks great and you want more of that.',
@@ -255,7 +238,6 @@ export const ARTICLES: Article[] = [
     category: 'Zone Deep Dives',
     title: 'Why chin spots and forehead spots are different',
     teaser: 'Where you break out can tell you why.',
-    minutes: 1,
     thumb: 'chin',
     paragraphs: [
       'Forehead spots are usually small, close to the surface and near the hairline. They often come from sweat, hair products or conditioner that didn’t get rinsed off.',
@@ -270,7 +252,6 @@ export const ARTICLES: Article[] = [
     category: 'Zone Deep Dives',
     title: 'Are your cheeks supposed to match?',
     teaser: 'Nobody’s do.',
-    minutes: 1,
     thumb: 'asym',
     paragraphs: [
       'Take a selfie, flip it, and put the two next to each other. It’s weird, isn’t it? Everybody’s face is a bit lopsided.',
@@ -285,7 +266,6 @@ export const ARTICLES: Article[] = [
     category: 'Zone Deep Dives',
     title: 'What’s going on with your nose',
     teaser: 'Those dots probably aren’t blackheads.',
-    minutes: 1,
     thumb: 'nose',
     paragraphs: [
       'Your nose has some of the biggest and busiest oil glands on your face, so it’s shinier than everywhere else and the pores are easier to see.',

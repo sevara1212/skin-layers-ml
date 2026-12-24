@@ -34,7 +34,7 @@ export default function LearnView({ onRead }: Props) {
         <ArticleThumb kind={open.thumb} className="article-photo" />
         <article className="article">
           <span className="article-meta">
-            {open.category} · {open.minutes} min read
+            {open.category}
           </span>
           <h1>{open.title}</h1>
           {open.paragraphs.map((para, i) => (
@@ -72,7 +72,7 @@ export default function LearnView({ onRead }: Props) {
           <ArticleThumb kind={lead.thumb} />
           <div>
             <span className="article-meta">
-              {lead.category} · {lead.minutes} min read
+              {lead.category}
             </span>
             <h2>{lead.title}</h2>
             <p>{lead.teaser}</p>
@@ -85,7 +85,7 @@ export default function LearnView({ onRead }: Props) {
           <button key={a.id} className="article-card" onClick={() => show(a)}>
             <ArticleThumb kind={a.thumb} />
             <span className="article-meta">
-              {a.category} · {a.minutes} min read
+              {a.category}
             </span>
             <h3>{a.title}</h3>
             <p>{a.teaser}</p>
