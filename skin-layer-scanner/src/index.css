@@ -166,13 +166,32 @@ footer {
   display: flex;
   align-items: center;
   gap: 40px;
-  background: var(--page);
+  transition: color 0.4s;
+}
+
+/* no strip and no edge: the colour under the bar simply fades out below it */
+.topbar::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -22px;
+  z-index: -1;
+  background: var(--under, #fff);
+  mask: linear-gradient(#000 62%, transparent);
+  pointer-events: none;
+  transition: background-color 0.3s, opacity 0.3s;
+}
+
+.topbar.on-dark {
+  color: var(--cream);
 }
 
 /* over the scroll story the bar is only its text, in the scene's own ink */
 .topbar.over-hero {
-  background: none;
-  transition: color 0.4s;
+  color: var(--ink);
+}
+
+.topbar.over-hero::before {
+  opacity: 0;
 }
 
 .story-dark .topbar.over-hero {
@@ -1883,12 +1902,6 @@ footer {
   .tab {
     padding: 0 9px;
     font-size: 15px;
-  }
-
-  /* dark hair sits under the bar on narrow screens */
-  .topbar.over-hero {
-    background: var(--wall, var(--page));
-    transition: background 0.4s, color 0.4s;
   }
 
   .scan-idle {

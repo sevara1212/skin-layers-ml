@@ -60,7 +60,7 @@ const NOTES: Note[][] = [
   [{ text: ['collagen'], from: [1.32, 0.76], to: [0.6, 0.12], bend: 0.24 }],
   [
     { text: ['fat'], from: [-1.3, -0.72], to: [-0.6, -0.1], bend: 0.24 },
-    { text: ['blood', 'vessels'], from: [1.02, 1.0], to: [0.42, 0.66], bend: 0.3 },
+    { text: ['blood', 'vessels'], from: [-1.12, 0.86], to: [-0.42, 0.66], bend: -0.22 },
   ],
   [],
 ];
@@ -68,20 +68,20 @@ const NOTES: Note[][] = [
 const MID: [number, number] = [960, 540];
 
 const WIDE: Shot[] = [
-  { zoom: 1.02, focus: MID, at: [0.69, 0.5], glass: [0.4, 1.8], size: 0.46, tilt: -0.6, depth: -330 },
-  { zoom: 1.65, focus: CHEEK, at: [0.66, 0.48], glass: [0.66, 0.4], size: 0.52, tilt: -0.3, depth: -330 },
-  { zoom: 1.85, focus: CHEEK, at: [0.68, 0.48], glass: [0.67, 0.42], size: 0.63, tilt: -0.26, depth: 50 },
-  { zoom: 2.15, focus: CHEEK, at: [0.36, 0.48], glass: [0.33, 0.43], size: 0.66, tilt: -0.34, depth: 150 },
-  { zoom: 2.25, focus: CHEEK, at: [0.67, 0.48], glass: [0.68, 0.43], size: 0.67, tilt: -0.26, depth: 300 },
-  { zoom: 2.15, focus: CHEEK, at: [0.36, 0.48], glass: [0.33, 0.43], size: 0.67, tilt: -0.33, depth: 462 },
-  { zoom: 1.02, focus: MID, at: [0.69, 0.5], glass: [0.2, 1.9], size: 0.55, tilt: -0.6, depth: 462 },
+  { zoom: 1.02, focus: MID, at: [0.69, 0.5], glass: [0.4, 1.8], size: 0.46, tilt: 0.6, depth: -330 },
+  { zoom: 1.65, focus: CHEEK, at: [0.66, 0.48], glass: [0.66, 0.45], size: 0.52, tilt: 0.08, depth: -330 },
+  { zoom: 1.85, focus: CHEEK, at: [0.68, 0.48], glass: [0.67, 0.47], size: 0.63, tilt: 0.06, depth: 50 },
+  { zoom: 2.15, focus: CHEEK, at: [0.36, 0.48], glass: [0.33, 0.47], size: 0.66, tilt: 0.12, depth: 150 },
+  { zoom: 2.25, focus: CHEEK, at: [0.67, 0.48], glass: [0.68, 0.47], size: 0.67, tilt: 0.06, depth: 300 },
+  { zoom: 2.15, focus: CHEEK, at: [0.36, 0.48], glass: [0.33, 0.47], size: 0.67, tilt: 0.12, depth: 462 },
+  { zoom: 1.02, focus: MID, at: [0.69, 0.5], glass: [0.2, 1.9], size: 0.55, tilt: 0.6, depth: 462 },
 ];
 
 const TALL: Shot[] = WIDE.map((s, i) => ({
   ...s,
   zoom: i === 0 || i === 6 ? 1.0 : 1.25,
   at: [0.5, i === 0 || i === 6 ? 0.5 : 0.36],
-  glass: i === 0 || i === 6 ? [0.2, 1.7] : [0.52, 0.31],
+  glass: i === 0 || i === 6 ? [0.2, 1.7] : [0.5, 0.335],
   size: i === 1 ? 0.7 : 0.82,
 }));
 
@@ -228,8 +228,8 @@ export function drawStory(
 
   const cx = s.glass[0] * w;
   const cy = s.glass[1] * h;
-  // on squarer windows the glass shrinks, so it never reaches the words
-  const r = (s.size * (tall ? w : Math.min(h, w * 0.62))) / 2;
+  // on squarer windows the glass shrinks, so it reaches neither words nor menu
+  const r = (s.size * (tall ? Math.min(w, h * 0.52) : Math.min(h, w * 0.62))) / 2;
   const q = r / GLASS.ry;
   const reach = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy)) * open;
 
@@ -289,6 +289,16 @@ export function drawStory(
       g.globalAlpha = 1;
     }
     fade(room, tall ? 0.44 : 0.84, tall ? 0.66 : 0.95, 'f2');
+    // on narrow windows the hair is behind the menu, so the wall also melts
+    // over it from the top
+    if (tall) {
+      const v = g.createLinearGradient(0, 0, 0, h * 0.17);
+      v.addColorStop(0, room.color);
+      v.addColorStop(0.4, `${room.color}e6`);
+      v.addColorStop(1, `${room.color}00`);
+      g.fillStyle = v;
+      g.fillRect(0, 0, w, h * 0.17);
+    }
   };
   const outside = new Path2D();
   outside.rect(0, 0, w, h);
@@ -354,6 +364,7 @@ export function drawStory(
     g.save();
     g.translate(cx, cy);
     g.rotate(s.tilt);
+    g.scale(-1, 1); // the photo has its handle on the left
     g.drawImage(im.glass, -GLASS.cx * q, -GLASS.cy * q, GLASS.w * q, GLASS.h * q);
     g.restore();
 
@@ -362,7 +373,7 @@ export function drawStory(
     const up = 1 - smooth(s.glass[1], 0.5, 0.75);
     if (up > 0) {
       const end = Math.round(up * 255).toString(16).padStart(2, '0');
-      washes((room) => fade(room, tall ? 0.51 : 0.83, tall ? 0.61 : 0.92, end));
+      washes((room) => fade(room, tall ? 0.54 : 0.83, tall ? 0.63 : 0.92, end));
     }
   }
 
