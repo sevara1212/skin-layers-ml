@@ -1,4 +1,5 @@
 import { REGIONS, REGION_MAP, type RegionId, type ShapeMap } from './regions';
+import type { AttributeKey } from './fullFace';
 
 /** Real measurements derived from the user's own face-mesh scan. */
 export interface ZoneStats {
@@ -78,6 +79,9 @@ export interface ScanRecord {
   seed: number;
   share: Record<RegionId, number>;
   profile: string[];
+  /** Model scores; absent when the backend was offline, and on older scans. */
+  attributes?: Record<AttributeKey, number>;
+  skinType?: string;
 }
 
 export interface History {
@@ -153,20 +157,21 @@ export interface Badge {
   id: string;
   label: string;
   hint: string;
-  earned: boolean;
+  have: number;
+  need: number;
 }
 
-export function computeBadges(h: History, zonesThisSession: number): Badge[] {
+export function computeBadges(h: History): Badge[] {
   const myths = Object.keys(h.asked).length;
   const terms = Object.keys(h.terms).length;
   const articles = Object.keys(h.reads).length;
   return [
-    { id: 'first-scan', label: 'First scan', hint: 'Complete your first zone scan', earned: h.scans.length >= 1 },
-    { id: 'zone-tour', label: 'Zone tour', hint: 'Explore all six zones in one tour', earned: zonesThisSession >= 6 },
-    { id: 'myth-buster', label: 'Myth buster', hint: 'Test three skin myths', earned: myths >= 3 },
-    { id: 'word-collector', label: 'Word collector', hint: 'Look up five glossary terms', earned: terms >= 5 },
-    { id: 'reader', label: 'Reader', hint: 'Read three articles', earned: articles >= 3 },
-    { id: 'regular', label: 'Regular', hint: 'Complete three scans', earned: h.scans.length >= 3 },
+    { id: 'first-scan', label: 'First scan', hint: 'Complete your first zone scan', have: h.scans.length, need: 1 },
+    { id: 'zone-tour', label: 'Zone tour', hint: 'Open six zone guides', have: h.zonesTotal, need: 6 },
+    { id: 'myth-buster', label: 'Myth buster', hint: 'Test three skin myths', have: myths, need: 3 },
+    { id: 'word-collector', label: 'Word collector', hint: 'Look up five glossary terms', have: terms, need: 5 },
+    { id: 'reader', label: 'Reader', hint: 'Read three articles', have: articles, need: 3 },
+    { id: 'regular', label: 'Regular', hint: 'Complete three scans', have: h.scans.length, need: 3 },
   ];
 }
 

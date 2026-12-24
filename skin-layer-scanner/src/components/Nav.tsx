@@ -14,7 +14,7 @@ export default function Nav({ tab, onTab }: { tab: Tab; onTab(t: Tab): void }) {
   const [overHero, setOverHero] = useState(tab === 'home');
   useEffect(() => {
     const check = () => {
-      const hero = document.querySelector('.seq-hero');
+      const hero = document.querySelector('.story');
       setOverHero(!!hero && hero.getBoundingClientRect().bottom > 64);
     };
     check();

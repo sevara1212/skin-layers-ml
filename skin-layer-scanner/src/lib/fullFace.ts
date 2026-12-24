@@ -30,13 +30,6 @@ export function tierFor(score: number): Tier {
   return 'high';
 }
 
-export const TIER_COLORS: Record<Tier, string> = {
-  low: '#7c9a72',
-  mild: '#9db48f',
-  elevated: '#c99a94',
-  high: '#b0736b',
-};
-
 interface AttributeMeta {
   key: AttributeKey;
   label: string;

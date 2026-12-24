@@ -1,50 +1,44 @@
-import { useMemo, useState } from 'react';
-import { REGIONS, REGION_MAP, hashSeed, type RegionId } from '../lib/regions';
-import { computeBadges, skinProfile, type History, type ZoneStats } from '../lib/personalization';
+import { useState } from 'react';
+import { REGION_MAP, type RegionId } from '../lib/regions';
+import { computeBadges, type History } from '../lib/personalization';
+import { FaceMap, ScoreTrends } from '../components/charts';
 import { IconShare, IconCheck } from '../components/icons';
 
 interface Props {
   history: History;
-  zoneStats: ZoneStats | null;
-  variants: Record<string, number>;
-  seed: number;
-  scanActive: boolean;
   onGoScan(): void;
 }
 
-export default function ReportView({ history, zoneStats, variants, seed, scanActive, onGoScan }: Props) {
+const dateLabel = (t: number) =>
+  new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+const timeLabel = (t: number) => new Date(t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+
+const RING = 2 * Math.PI * 20;
+
+export default function ReportView({ history, onGoScan }: Props) {
   const [copied, setCopied] = useState(false);
 
-  const latest = scanActive && zoneStats ? {
-    id: (hashSeed(String(seed)) % 0xffff).toString(16).toUpperCase().padStart(4, '0'),
-    date: Date.now(),
-    share: zoneStats.share,
-    profile: skinProfile(REGIONS.map((r) => REGION_MAP[r.id].variants[(variants[r.id] ?? 0) % REGION_MAP[r.id].variants.length].topic)),
-  } : history.scans[history.scans.length - 1] ?? null;
-
+  const latest = history.scans[history.scans.length - 1] ?? null;
+  const scored = history.scans.some((s) => s.attributes);
   const mythTotal = Object.keys(history.asked).length;
   const askedTotal = Object.values(history.asked).reduce((a, b) => a + b, 0);
   const termTotal = Object.keys(history.terms).length;
   const articlesRead = Object.keys(history.reads).length;
-  const badges = useMemo(() => computeBadges(history, history.zonesTotal >= 6 ? 6 : 0), [history]);
+  const zonesBySize = (share: Record<RegionId, number>) =>
+    (Object.entries(share) as [RegionId, number][]).sort((a, b) => b[1] - a[1]);
 
   const share = async () => {
-    const top = latest
-      ? Object.entries(latest.share)
-          .sort((a, b) => b[1] - a[1])
-          .slice(0, 3)
-          .map(([id, pct]) => `${REGION_MAP[id as RegionId].name} ${pct}%`)
-          .join(' · ')
-      : '';
+    if (!latest) return;
     const text = [
       'My skin zone report, Skin Layers (educational demo)',
-      latest ? `Profile: ${latest.profile.join(' + ')}` : 'Profile: not scanned yet',
-      latest ? `Biggest zones: ${top}` : '',
+      `Profile: ${latest.profile.join(' + ')}`,
+      `Biggest zones: ${zonesBySize(latest.share)
+        .slice(0, 3)
+        .map(([id, pct]) => `${REGION_MAP[id].name} ${pct}%`)
+        .join(' · ')}`,
       `Learning: ${mythTotal} myths tested · ${termTotal} terms defined · ${articlesRead} articles read`,
       'Educational only, not medical advice.',
-    ]
-      .filter(Boolean)
-      .join('\n');
+    ].join('\n');
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
@@ -54,10 +48,14 @@ export default function ReportView({ history, zoneStats, variants, seed, scanAct
     }
   };
 
-  const dateLabel = (t: number) =>
-    new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-
-  const maxShare = latest ? Math.max(...Object.values(latest.share)) : 1;
+  const stats: [number, string][] = [
+    [history.scans.length, 'scans'],
+    [history.zonesTotal, 'zone visits'],
+    [articlesRead, 'articles'],
+    [termTotal, 'terms'],
+    [askedTotal, 'questions'],
+    [mythTotal, 'myths tested'],
+  ];
 
   return (
     <div className="view report-view">
@@ -66,17 +64,11 @@ export default function ReportView({ history, zoneStats, variants, seed, scanAct
           <h1>Your report</h1>
           <p>Scan history, zone chart, and learning progress, stored only in this browser.</p>
         </div>
-        {latest && <button className="primary-btn" onClick={share}>
-          {copied ? (
-            <>
-              <IconCheck size={14} /> Copied
-            </>
-          ) : (
-            <>
-              <IconShare size={14} /> Share
-            </>
-          )}
-        </button>}
+        {latest && (
+          <button className="primary-btn" onClick={share}>
+            {copied ? <IconCheck size={16} /> : <IconShare size={16} />} {copied ? 'Copied' : 'Share'}
+          </button>
+        )}
       </div>
 
       {!latest ? (
@@ -87,100 +79,80 @@ export default function ReportView({ history, zoneStats, variants, seed, scanAct
           </button>
         </div>
       ) : (
-        <>
-          <section className="report-card">
-            <div className="report-card-head">
-              <h2>Latest zone chart</h2>
-              <span>
-                scan {latest.id} · {dateLabel(latest.date)}
-              </span>
-            </div>
-            <div className="zone-bars">
-              {[...REGIONS]
-                .sort((a, b) => latest.share[b.id] - latest.share[a.id])
-                .map((r) => (
-                  <div className="zone-bar" key={r.id}>
-                    <span className="zone-bar-name">{r.name}</span>
-                    <span className="zone-bar-track">
-                      <i style={{ width: `${Math.max(4, (latest.share[r.id] / maxShare) * 100)}%`, background: r.color }} />
-                    </span>
-                    <span className="zone-bar-val">{latest.share[r.id]}%</span>
-                  </div>
+        <div className="report-grid">
+          {scored && (
+            <section className="chart-card wide">
+              <h2>Your scores over time</h2>
+              <ScoreTrends scans={history.scans} />
+            </section>
+          )}
+
+          <section className="chart-card">
+            <h2>Your face, by zone</h2>
+            <p className="chart-lead">How much of the mapped area each zone covers.</p>
+            <FaceMap share={latest.share} />
+          </section>
+
+          <section className="chart-card">
+            <h2>Scan history</h2>
+            <ul className="scan-history">
+              {history.scans
+                .slice(-5)
+                .reverse()
+                .map((s, i) => (
+                  <li key={`${s.id}-${s.date}-${i}`}>
+                    <b>{dateLabel(s.date)}</b>
+                    <span>{s.skinType ? `${s.skinType} skin` : s.profile[0]}</span>
+                    <small>{timeLabel(s.date)}, largest zone: {REGION_MAP[zonesBySize(s.share)[0][0]].name}</small>
+                  </li>
                 ))}
-            </div>
+            </ul>
             <div className="profile-chips">
-              {latest.profile.map((p2) => (
-                <span key={p2}>{p2}</span>
+              {latest.profile.map((p) => (
+                <span key={p}>{p}</span>
               ))}
             </div>
           </section>
 
-          <div className="report-grid">
-            <section className="report-card">
-              <h2>Scan history</h2>
-              <ul className="scan-history">
-                {[...(scanActive && zoneStats ? [] : history.scans), ...(scanActive && zoneStats ? [latest] : [])]
-                  .slice(-5)
-                  .reverse()
-                  .map((s, i) => (
-                    <li key={`${s.id}-${i}`}>
-                      <span className="scan-history-date">{dateLabel(s.date)}</span>
-                      <span className="scan-history-profile">{s.profile[0] ?? '·'}</span>
-                      <span className="scan-history-share">
-                        top: {REGION_MAP[Object.entries(s.share).sort((a, b) => b[1] - a[1])[0][0] as RegionId].name}
-                      </span>
-                    </li>
-                  ))}
-                {history.scans.length === 0 && !(scanActive && zoneStats) && <li className="scan-history-empty">·</li>}
-              </ul>
-            </section>
-
-            <section className="report-card">
-              <h2>Learning progress</h2>
-              <div className="report-stats">
-                <div>
-                  <b>{history.scans.length + (scanActive && zoneStats && history.scans.every((s) => s.seed !== seed) ? 1 : 0)}</b>
-                  <span>scans</span>
+          <section className="chart-card wide">
+            <h2>Learning progress</h2>
+            <div className="report-stats">
+              {stats.map(([n, label]) => (
+                <div key={label}>
+                  <b>{n}</b>
+                  <span>{label}</span>
                 </div>
-                <div>
-                  <b>{mythTotal}</b>
-                  <span>myths tested</span>
-                </div>
-                <div>
-                  <b>{askedTotal}</b>
-                  <span>questions</span>
-                </div>
-                <div>
-                  <b>{termTotal}</b>
-                  <span>terms</span>
-                </div>
-                <div>
-                  <b>{articlesRead}</b>
-                  <span>articles</span>
-                </div>
-                <div>
-                  <b>{history.zonesTotal}</b>
-                  <span>zone visits</span>
-                </div>
-              </div>
-            </section>
-          </div>
-
-          <section className="report-card">
-            <h2>Badges</h2>
+              ))}
+            </div>
             <div className="badges">
-              {badges.map((b) => (
-                <div key={b.id} className={`badge ${b.earned ? 'earned' : ''}`} title={b.hint}>
-                  <i>{b.earned && <IconCheck size={15} />}</i>
-                  <div>
-                    <b>{b.label}</b>
-                    <span>{b.hint}</span>
+              {computeBadges(history).map((b) => {
+                const done = b.have >= b.need;
+                const part = Math.min(1, b.have / b.need);
+                return (
+                  <div key={b.id} className={`badge ${done ? 'earned' : ''}`}>
+                    <svg viewBox="0 0 48 48" role="img" aria-label={`${Math.min(b.have, b.need)} of ${b.need}`}>
+                      <circle cx="24" cy="24" r="20" className="ring-track" />
+                      {part > 0 && (
+                        <circle cx="24" cy="24" r="20" className="ring-fill" strokeDasharray={`${RING * part} ${RING}`} />
+                      )}
+                      {done ? (
+                        <path d="M16 24.5l5.5 5.5L32.5 19" className="ring-check" />
+                      ) : (
+                        <text x="24" y="28.5" textAnchor="middle">
+                          {b.have}/{b.need}
+                        </text>
+                      )}
+                    </svg>
+                    <div>
+                      <b>{b.label}</b>
+                      <span>{b.hint}</span>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </section>
-        </>
+        </div>
       )}
     </div>
   );

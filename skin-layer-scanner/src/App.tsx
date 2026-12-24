@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Nav, { type Tab } from './components/Nav';
 import HomeView from './views/HomeView';
 import ScanView, { type ScanStage } from './views/ScanView';
@@ -51,7 +51,10 @@ export default function App() {
 
   /** Sends the photo to the local ML backend for the full-face reading.
    * Runs alongside the on-device pipeline; failure is soft (report hidden). */
+  const readingNo = useRef(0);
   const runFullFace = useCallback(async (url: string) => {
+    // a slow answer for an earlier photo must not land on this one
+    const mine = ++readingNo.current;
     setFullFace(null);
     setFullFacePending(true);
     setFullFaceError('');
@@ -65,6 +68,7 @@ export default function App() {
       const data = await res.json();
       const row = data.zone_results?.[0];
       if (!row) throw new Error('no result row');
+      if (mine !== readingNo.current) return;
       setFullFace({
         scanId: data.id,
         skinType: row.predicted_label,
@@ -84,10 +88,11 @@ export default function App() {
         },
       });
     } catch {
+      if (mine !== readingNo.current) return;
       setFullFace(null);
       setFullFaceError('Full-face analysis is unavailable right now. The zone guide below is still here for you.');
     } finally {
-      setFullFacePending(false);
+      if (mine === readingNo.current) setFullFacePending(false);
     }
   }, []);
 
@@ -150,6 +155,17 @@ export default function App() {
       );
     }
   }, []);
+
+  // The scores arrive on their own time; keep them with the scan they belong to
+  useEffect(() => {
+    if (stage !== 'results' || !fullFace) return;
+    setHistory((h) => {
+      const last = h.scans[h.scans.length - 1];
+      if (!last || last.attributes) return h;
+      const scored = { ...last, attributes: fullFace.attributes, skinType: fullFace.skinType };
+      return { ...h, scans: [...h.scans.slice(0, -1), scored] };
+    });
+  }, [stage, fullFace]);
 
   const handleFile = useCallback(
     (file: File) => {
@@ -221,14 +237,7 @@ export default function App() {
         {tab === 'learn' && <LearnView onRead={logRead} />}
 
         {tab === 'report' && (
-          <ReportView
-            history={history}
-            zoneStats={zoneStats}
-            variants={variants}
-            seed={seed}
-            scanActive={stage === 'results'}
-            onGoScan={() => setTab('scan')}
-          />
+          <ReportView history={history} onGoScan={() => setTab('scan')} />
         )}
       </main>
 

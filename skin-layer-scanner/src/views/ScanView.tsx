@@ -256,7 +256,7 @@ export default function ScanView(p: Props) {
               return (
                 <div key={r.id} ref={(el) => { rowRefs.current[r.id] = el; }} className={`zr-card ${isOpen ? 'open' : ''}`}>
                   <button className="zr-head" aria-expanded={isOpen} onClick={() => p.onSelect(isOpen ? null : r.id)}>
-                    <span className="zr-num" style={{ borderColor: def.color }}>
+                    <span className="zr-num">
                       {i + 1}
                     </span>
                     <b>{def.name}</b>
