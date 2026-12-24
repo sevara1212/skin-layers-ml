@@ -202,7 +202,7 @@ export default function App() {
   }, []);
 
   return (
-    <div className="app">
+    <div className="app" data-tab={tab}>
       <Nav tab={tab} onTab={setTab} />
 
       <main>

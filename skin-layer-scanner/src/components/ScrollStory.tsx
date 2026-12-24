@@ -1,46 +1,48 @@
 import { useEffect, useRef } from 'react';
-import { IconArrow } from './icons';
-import { LAYER_NAMES, SCENES, darkAt, drawStory, textAt, type StoryImages } from '../lib/story';
+import { LAYER_NAMES, SCENES, drawStory, roomAt, textAt, type Headline, type StoryImages } from '../lib/story';
 
 const STEPS: { side: 'left' | 'right'; name?: string; title: string[]; text: string; cta?: boolean }[] = [
-  { side: 'left', title: ['Learn', 'your skin,', 'layer by layer'], text: 'Scroll, and look closer.', cta: true },
+  { side: 'left', title: ['Learn', 'your skin,', 'layer by layer'], text: 'Keep scrolling. We go all the way down.', cta: true },
   {
     side: 'left',
     name: 'Surface',
-    title: ['Start at', 'the surface.'],
-    text: 'What you call texture is dead cells, pores and fine folds, each catching light differently.',
+    title: ['This is the', 'bit you touch'],
+    text: 'Pores, tiny hairs, fine folds. When people talk about skin texture, they mean light landing on all of that.',
   },
   {
     side: 'left',
     name: 'Stratum corneum',
-    title: ['First,', 'a wall.'],
-    text: 'The stratum corneum is fifteen to twenty rows of dead cells. Every cleanser and moisturizer you own works right here.',
+    title: ['The top is', 'already dead'],
+    text: 'It’s called the stratum corneum: fifteen to twenty rows of dead cells, and the place your cleanser and moisturizer do their work.',
   },
   {
     side: 'right',
     name: 'Epidermis',
-    title: ['Then,', 'a factory.'],
-    text: 'The epidermis grows new cells at its base and pushes them up over about 28 days.',
+    title: ['New skin', 'grows here'],
+    text: 'Fresh cells form at the bottom of the epidermis and take about 28 days to reach the top.',
   },
   {
     side: 'left',
     name: 'Dermis',
-    title: ['Below it,', 'the frame.'],
-    text: 'The dermis holds the collagen and elastin that keep skin firm. Sun breaks the collagen, and sunscreen protects it.',
+    title: ['This keeps', 'you firm'],
+    text: 'The dermis is full of collagen. Sun breaks it down, which is why everyone nags you about sunscreen.',
   },
   {
     side: 'right',
     name: 'Hypodermis',
-    title: ['Last,', 'a cushion.'],
-    text: 'The hypodermis is fat and blood vessels. No skincare ingredient reaches it.',
+    title: ['Then there’s', 'the fat'],
+    text: 'The hypodermis cushions your face and feeds everything above it. No cream gets this far.',
   },
   {
     side: 'left',
-    title: ['Now scan', 'your own.'],
-    text: 'One photo gives you a skin type, five scores, and a guide to each zone of your face.',
+    title: ['Want to', 'see yours?'],
+    text: 'Add one photo and you’ll get your skin type, five scores and a guide to each part of your face.',
     cta: true,
   },
 ];
+
+/** Scenes whose headline is painted on the wall, behind the head. */
+const BEHIND = [0, SCENES - 1];
 
 /** Scroll position drives one canvas and the text over it. State lives in refs
  * so a scroll frame never re-renders React. */
@@ -62,9 +64,10 @@ export default function ScrollStory({ onGoScan }: { onGoScan(): void }) {
     for (const name of LAYER_NAMES) {
       const im = new Image();
       im.src = `/story/${name}.webp`;
+      // a bitmap is ready to paint, so its first frame does not stutter
       im.decode().then(
-        () => {
-          images[name] = im;
+        async () => {
+          images[name] = await createImageBitmap(im).catch(() => im);
           dirty = true;
         },
         () => undefined, // a missing layer is simply not drawn
@@ -73,16 +76,44 @@ export default function ScrollStory({ onGoScan }: { onGoScan(): void }) {
 
     const still = window.matchMedia('(prefers-reduced-motion: reduce)');
     let current = -1;
+    let speed = 0;
+    let painted: { i: number; lines: Headline[] }[] = [];
     let before = 0;
     let raf = 0;
 
     const size = () => {
-      const d = Math.min(2, window.devicePixelRatio || 1);
+      // sharp, but never more pixels than a laptop can repaint every frame
+      const area = cv.clientWidth * cv.clientHeight;
+      const d = Math.min(2, window.devicePixelRatio || 1, Math.max(1, Math.sqrt(3.6e6 / area)));
       const w = Math.round(cv.clientWidth * d);
       const h = Math.round(cv.clientHeight * d);
       if (cv.width !== w || cv.height !== h) {
         cv.width = w;
         cv.height = h;
+      }
+      // Wide screens: the canvas paints these headlines so the face can stand in
+      // front of them. The real text keeps its place, unseen, for everyone else.
+      painted = [];
+      const wide = cv.clientWidth >= cv.clientHeight;
+      for (const i of BEHIND) {
+        const box = texts.current[i];
+        const title = box?.querySelector<HTMLElement>('h1, h2');
+        if (!box || !title) continue;
+        title.classList.toggle('painted', wide);
+        if (!wide) continue;
+        const px = parseFloat(getComputedStyle(title).fontSize);
+        painted.push({
+          i,
+          lines: [...title.children].map((c) => {
+            const line = c as HTMLElement;
+            return {
+              text: (line.textContent ?? '').trim(),
+              x: (box.offsetLeft + line.offsetLeft) * d,
+              y: (box.offsetTop + line.offsetTop + line.offsetHeight / 2 + px * 0.34) * d,
+              size: px * d,
+            };
+          }),
+        });
       }
       dirty = true;
     };
@@ -91,19 +122,40 @@ export default function ScrollStory({ onGoScan }: { onGoScan(): void }) {
       if (!alive) return;
       const range = el.offsetHeight - cv.clientHeight;
       const target = (Math.min(1, Math.max(0, -el.getBoundingClientRect().top / range)) || 0) * (SCENES - 1);
-      const dt = Math.min(100, now - before);
+      const dt = Math.min(0.05, (now - before) / 1000);
       before = now;
-      const next =
-        current < 0 || still.matches || Math.abs(target - current) < 0.0008
-          ? target
-          : current + (target - current) * (1 - Math.exp(-dt / 110));
+      let next = target;
+      if (current >= 0 && !still.matches && (Math.abs(target - current) > 0.0004 || Math.abs(speed) > 0.002)) {
+        // A critically damped spring: it gathers speed and settles with no
+        // overshoot, so single wheel clicks blend into one movement.
+        const pull = 8.5;
+        const gap = current - target;
+        const push = (speed + pull * gap) * dt;
+        const fade = Math.exp(-pull * dt);
+        speed = (speed - pull * push) * fade;
+        next = Math.min(SCENES - 1, Math.max(0, target + (gap + push) * fade));
+      } else {
+        speed = 0;
+      }
       if (dirty || next !== current) {
         dirty = false;
         current = next;
-        drawStory(g, cv.width, cv.height, current, images);
-        const dark = darkAt(current, cv.height > cv.width) > 0.5;
-        el.classList.toggle('dark', dark);
-        document.body.classList.toggle('story-dark', dark);
+        const d = cv.width / cv.clientWidth;
+        drawStory(
+          g,
+          cv.width,
+          cv.height,
+          current,
+          images,
+          painted.map(({ i, lines }) => {
+            const { opacity, y } = textAt(current, i);
+            return { lines, opacity, y: still.matches ? 0 : y * d };
+          }),
+        );
+        const { light = false, color } = roomAt(current);
+        document.body.style.setProperty('--wall', color);
+        el.classList.toggle('dark', light);
+        document.body.classList.toggle('story-dark', light);
         texts.current.forEach((t, i) => {
           if (!t) return;
           const { opacity, y } = textAt(current, i);
@@ -125,11 +177,17 @@ export default function ScrollStory({ onGoScan }: { onGoScan(): void }) {
     size();
     window.addEventListener('resize', size);
     raf = requestAnimationFrame(tick);
+    // canvas text needs its fonts loaded by name
+    Promise.all(['40px "Young Serif"', '40px "Reenie Beanie"'].map((f) => document.fonts.load(f))).then(
+      () => alive && size(),
+      () => undefined,
+    );
     return () => {
       alive = false;
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', size);
       document.body.classList.remove('story-dark');
+      document.body.style.removeProperty('--wall');
     };
   }, []);
 
@@ -163,7 +221,7 @@ export default function ScrollStory({ onGoScan }: { onGoScan(): void }) {
               <p>{s.text}</p>
               {s.cta && (
                 <button className="primary-btn" onClick={onGoScan}>
-                  Start a scan <IconArrow size={16} />
+                  Start a scan
                 </button>
               )}
             </div>

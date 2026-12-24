@@ -7,28 +7,28 @@ const LAYERS = [
     sub: 'the surface shield',
     line: 'Fifteen to twenty rows of dead cells glued together by lipids, thinner than a sheet of paper. Every cleanser and moisturizer you own works right here.',
     more: 'Tight skin after washing means the glue has been stripped, not that you are clean.',
-    src: '/hero/frame-7.jpg',
+    src: '/story/layer-1.jpg',
   },
   {
     name: 'Epidermis',
     sub: 'the living factory',
     line: 'Grows new cells at its base and pushes them up over about 28 days. Melanocytes here set your pigment, and retinoids speed the conveyor.',
     more: 'The climb slows with age, so give retinoids six to twelve weeks before judging results.',
-    src: '/hero/frame-8.jpg',
+    src: '/story/layer-2.jpg',
   },
   {
     name: 'Dermis',
     sub: 'the structural floor',
     line: 'Collagen, elastin, oil glands, and follicles, about twenty times thicker than the epidermis. Sun breaks the collagen here, which sunscreen prevents and no cream repairs.',
     more: 'Oil glands root here, which is why acne forms this deep.',
-    src: '/hero/frame-9.jpg',
+    src: '/story/layer-3.jpg',
   },
   {
     name: 'Hypodermis',
     sub: 'the cushion',
     line: 'Fat and vessels that cushion the face and feed every layer above. No bottle reaches it; sleep, food, and circulation do.',
     more: '',
-    src: '/hero/frame-10.jpg',
+    src: '/story/layer-4.jpg',
   },
 ];
 

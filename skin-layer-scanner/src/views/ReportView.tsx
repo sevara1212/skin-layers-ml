@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { REGION_MAP, type RegionId } from '../lib/regions';
 import { computeBadges, type History } from '../lib/personalization';
+import { ATTRIBUTES, scanExplanation, tierFor } from '../lib/fullFace';
 import { FaceMap, ScoreTrends } from '../components/charts';
 import { IconShare, IconCheck } from '../components/icons';
 
@@ -19,7 +20,7 @@ export default function ReportView({ history, onGoScan }: Props) {
   const [copied, setCopied] = useState(false);
 
   const latest = history.scans[history.scans.length - 1] ?? null;
-  const scored = history.scans.some((s) => s.attributes);
+  const result = [...history.scans].reverse().find((s) => s.attributes);
   const mythTotal = Object.keys(history.asked).length;
   const askedTotal = Object.values(history.asked).reduce((a, b) => a + b, 0);
   const termTotal = Object.keys(history.terms).length;
@@ -30,8 +31,13 @@ export default function ReportView({ history, onGoScan }: Props) {
   const share = async () => {
     if (!latest) return;
     const text = [
-      'My skin zone report, Skin Layers (educational demo)',
-      `Profile: ${latest.profile.join(' + ')}`,
+      'My skin report, Skin Layers (educational demo)',
+      ...(result?.attributes
+        ? [
+            `Skin type: ${result.skinType}`,
+            `Scores out of 5: ${ATTRIBUTES.map((a) => `${a.label} ${result.attributes![a.key].toFixed(2)}`).join(' · ')}`,
+          ]
+        : [`Profile: ${latest.profile.join(' + ')}`]),
       `Biggest zones: ${zonesBySize(latest.share)
         .slice(0, 3)
         .map(([id, pct]) => `${REGION_MAP[id].name} ${pct}%`)
@@ -59,10 +65,10 @@ export default function ReportView({ history, onGoScan }: Props) {
 
   return (
     <div className="view report-view">
-      <div className="report-top">
-        <div className="page-head">
+      <div className="page-head report-top">
+        <div>
           <h1>Your report</h1>
-          <p>Scan history, zone chart, and learning progress, stored only in this browser.</p>
+          <p>Everything from your scans so far, stored only in this browser.</p>
         </div>
         {latest && (
           <button className="primary-btn" onClick={share}>
@@ -80,7 +86,42 @@ export default function ReportView({ history, onGoScan }: Props) {
         </div>
       ) : (
         <div className="report-grid">
-          {scored && (
+          <section className="my-results wide">
+            {result?.attributes ? (
+              <>
+                <div>
+                  <h2>Your skin reads as {result.skinType}</h2>
+                  <p>{scanExplanation(result.attributes)}</p>
+                  <small>
+                    From your scan on {dateLabel(result.date)}. These are estimates from a photo, not medical advice.
+                  </small>
+                </div>
+                <dl>
+                  {ATTRIBUTES.map((a) => ({ ...a, score: result.attributes![a.key] ?? 0 }))
+                    .sort((a, b) => b.score - a.score)
+                    .map((a) => (
+                      <div key={a.key}>
+                        <dt>{a.label}</dt>
+                        <dd className="result-score">
+                          {a.score.toFixed(2)} <span>{tierFor(a.score)}</span>
+                        </dd>
+                        <dd>{a.narratives[tierFor(a.score)]}</dd>
+                      </div>
+                    ))}
+                </dl>
+              </>
+            ) : (
+              <div>
+                <h2>No scores yet</h2>
+                <p>Your skin type and five scores will show up here after a scan that reaches the skin model.</p>
+                <button className="primary-btn" onClick={onGoScan}>
+                  Scan again
+                </button>
+              </div>
+            )}
+          </section>
+
+          {result && (
             <section className="chart-card wide">
               <h2>Your scores over time</h2>
               <ScoreTrends scans={history.scans} />
@@ -107,11 +148,14 @@ export default function ReportView({ history, onGoScan }: Props) {
                   </li>
                 ))}
             </ul>
-            <div className="profile-chips">
-              {latest.profile.map((p) => (
-                <span key={p}>{p}</span>
-              ))}
-            </div>
+            {/* illustrative tags, only while there is no real reading to show */}
+            {!result && (
+              <div className="profile-chips">
+                {latest.profile.map((p) => (
+                  <span key={p}>{p}</span>
+                ))}
+              </div>
+            )}
           </section>
 
           <section className="chart-card wide">

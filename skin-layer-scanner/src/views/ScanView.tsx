@@ -5,7 +5,7 @@ import { REGIONS, REGION_MAP, type RegionId, type ShapeMap } from '../lib/region
 import { TERM_RE, lookupTerm } from '../lib/glossary';
 import type { ZoneStats } from '../lib/personalization';
 import { ATTRIBUTES, ZONE_INTERPRETATIONS, scanExplanation, type FullFaceResult } from '../lib/fullFace';
-import { IconChevron, IconChat, IconCheck, IconScan, IconArrow } from '../components/icons';
+import { IconChevron, IconChat, IconArrow } from '../components/icons';
 
 export type ScanStage = 'idle' | 'analyzing' | 'error' | 'results';
 
@@ -106,55 +106,50 @@ export default function ScanView(p: Props) {
 
   if (p.stage === 'idle') {
     return (
-      <div className="view scan-idle">
-        <div className="page-head">
-          <h1>Scan your face</h1>
-          <p>Get your skin type, five skin scores, and a guide to each zone.</p>
-        </div>
-        <div className="scan-start">
-          <div
-            className={`dropzone ${drag ? 'drag' : ''}`}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDrag(true);
-            }}
-            onDragLeave={() => setDrag(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setDrag(false);
-              const f = e.dataTransfer.files?.[0];
-              if (f && f.type.startsWith('image/')) p.onFile(f);
-            }}
-            onClick={() => inputRef.current?.click()}
-          >
-            <IconScan size={34} className="drop-icon" />
-            <h2>Drop a face photo</h2>
-            {/* the click bubbles to the dropzone, which opens the picker */}
-            <button className="primary-btn">Choose a photo</button>
-            <p>Processed on your own machine</p>
-          </div>
-          <input ref={inputRef} type="file" accept="image/*" hidden onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) p.onFile(f);
-          }} />
-
-          <aside className="scan-side">
-            <h2>For a clear reading</h2>
-            <ul>
-              <li><IconCheck size={16} /> Face the camera straight on</li>
-              <li><IconCheck size={16} /> Use even lighting</li>
-              <li><IconCheck size={16} /> Pick a sharp, clear photo</li>
-            </ul>
-            <button className="sample-btn" onClick={p.onSample}>
-              <img src="/sample.jpg" alt="" />
-              <span>
-                <b>No photo handy?</b>
-                Try the sample portrait
-              </span>
-              <IconArrow size={16} />
+      <div
+        className={`view scan-idle ${drag ? 'drag' : ''}`}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDrag(true);
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDrag(false);
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDrag(false);
+          const f = e.dataTransfer.files?.[0];
+          if (f && f.type.startsWith('image/')) p.onFile(f);
+        }}
+      >
+        <div className="scan-words">
+          <h1>{drag ? 'Drop it here' : 'Let’s see your skin'}</h1>
+          <p>One photo is enough. You’ll get your skin type, five scores, and a guide to each part of your face.</p>
+          <div className="scan-actions">
+            <button className="primary-btn" onClick={() => inputRef.current?.click()}>
+              Choose a photo
             </button>
-          </aside>
+            <button className="sample-btn" onClick={p.onSample}>
+              or try it on a sample portrait
+            </button>
+          </div>
+          <input
+            ref={inputRef}
+            type="file"
+            accept="image/*"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) p.onFile(f);
+            }}
+          />
+          <ul>
+            <li>Face the camera straight on</li>
+            <li>Use even lighting</li>
+            <li>Pick a sharp, clear photo</li>
+          </ul>
         </div>
+        <img className="scan-portrait" src="/story/face.webp" alt="A face looking straight at the camera in even light" />
       </div>
     );
   }
@@ -188,7 +183,7 @@ export default function ScanView(p: Props) {
   if (p.stage !== 'results' || !p.image || !p.shapes) return null;
 
   const explanation = p.fullFace
-    ? scanExplanation(p.fullFace)
+    ? scanExplanation(p.fullFace.attributes)
     : 'Tap any numbered zone to open its guide.';
 
   return (

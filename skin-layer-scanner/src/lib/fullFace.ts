@@ -132,8 +132,8 @@ export const ZONE_INTERPRETATIONS: Record<string, { attribute: AttributeKey; tex
 };
 
 /** Short explanation under the verdict, built only from real predictions. */
-export function scanExplanation(result: FullFaceResult): string {
-  const ranked = ATTRIBUTES.map((a) => ({ label: a.label, score: result.attributes[a.key] ?? 0 })).sort(
+export function scanExplanation(attributes: FullFaceResult['attributes']): string {
+  const ranked = ATTRIBUTES.map((a) => ({ label: a.label, score: attributes[a.key] ?? 0 })).sort(
     (x, y) => y.score - x.score,
   );
   const top = ranked[0];

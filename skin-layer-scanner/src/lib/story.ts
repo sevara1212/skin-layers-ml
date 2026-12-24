@@ -10,7 +10,7 @@ const COLUMN = { w: 500, h: 724 };
 const CHEEK: [number, number] = [780, 626];
 
 export const LAYER_NAMES = ['face', 'close', 'glass', 'surface', 'column'] as const;
-export type StoryImages = Partial<Record<(typeof LAYER_NAMES)[number], HTMLImageElement>>;
+export type StoryImages = Partial<Record<(typeof LAYER_NAMES)[number], ImageBitmap | HTMLImageElement>>;
 
 interface Shot {
   zoom: number;
@@ -23,19 +23,58 @@ interface Shot {
   tilt: number;
   /** row of the skin column at the middle of the glass */
   depth: number;
-  dark: number;
 }
+
+/** Each scene has its own wall colour. `dim` is how far the face sinks into it,
+ * `light` whether the words on it are cream. */
+interface Room {
+  color: string;
+  dim: number;
+  light?: boolean;
+}
+
+const ROOMS: Room[] = [
+  { color: '#f3c94b', dim: 0 },
+  { color: '#f4a48f', dim: 0 },
+  { color: '#c9bcec', dim: 0 },
+  { color: '#12493c', dim: 0.86, light: true },
+  { color: '#7a1428', dim: 0.88, light: true },
+  { color: '#2c2459', dim: 0.88, light: true },
+  { color: '#f3c94b', dim: 0 },
+];
+
+/** Handwritten notes beside the glass. `from` and `to` are measured from the
+ * middle of the glass, in glass radii; `bend` curves the arrow. */
+interface Note {
+  text: string[];
+  from: [number, number];
+  to: [number, number];
+  bend: number;
+}
+
+const NOTES: Note[][] = [
+  [],
+  [{ text: ['peach', 'fuzz'], from: [-1.2, -0.92], to: [-0.02, -0.3], bend: 0.2 }],
+  [{ text: ['all dead', 'cells'], from: [-1.14, -0.94], to: [-0.4, 0.2], bend: 0.24 }],
+  [{ text: ['new cells', 'start here'], from: [-1.32, -0.74], to: [-0.56, 0.12], bend: 0.24 }],
+  [{ text: ['collagen'], from: [1.32, 0.76], to: [0.6, 0.12], bend: 0.24 }],
+  [
+    { text: ['fat'], from: [-1.3, -0.72], to: [-0.6, -0.1], bend: 0.24 },
+    { text: ['blood', 'vessels'], from: [1.02, 1.0], to: [0.42, 0.66], bend: 0.3 },
+  ],
+  [],
+];
 
 const MID: [number, number] = [960, 540];
 
 const WIDE: Shot[] = [
-  { zoom: 1.02, focus: MID, at: [0.68, 0.5], glass: [0.34, 1.75], size: 0.5, tilt: -0.5, depth: -330, dark: 0 },
-  { zoom: 1.7, focus: CHEEK, at: [0.68, 0.48], glass: [0.68, 0.44], size: 0.52, tilt: 0, depth: -330, dark: 0 },
-  { zoom: 1.95, focus: CHEEK, at: [0.7, 0.48], glass: [0.69, 0.46], size: 0.68, tilt: 0.03, depth: 50, dark: 0 },
-  { zoom: 2.25, focus: CHEEK, at: [0.32, 0.48], glass: [0.3, 0.46], size: 0.74, tilt: -0.05, depth: 150, dark: 1 },
-  { zoom: 2.35, focus: CHEEK, at: [0.68, 0.48], glass: [0.7, 0.46], size: 0.78, tilt: 0.04, depth: 305, dark: 1 },
-  { zoom: 2.25, focus: CHEEK, at: [0.32, 0.48], glass: [0.3, 0.46], size: 0.78, tilt: -0.04, depth: 468, dark: 1 },
-  { zoom: 1.02, focus: MID, at: [0.68, 0.5], glass: [0.2, 1.9], size: 0.6, tilt: -0.5, depth: 468, dark: 0 },
+  { zoom: 1.02, focus: MID, at: [0.69, 0.5], glass: [0.4, 1.8], size: 0.46, tilt: -0.6, depth: -330 },
+  { zoom: 1.65, focus: CHEEK, at: [0.66, 0.48], glass: [0.66, 0.46], size: 0.52, tilt: 0, depth: -330 },
+  { zoom: 1.85, focus: CHEEK, at: [0.68, 0.48], glass: [0.67, 0.47], size: 0.64, tilt: 0.03, depth: 50 },
+  { zoom: 2.15, focus: CHEEK, at: [0.36, 0.48], glass: [0.33, 0.47], size: 0.68, tilt: -0.05, depth: 150 },
+  { zoom: 2.25, focus: CHEEK, at: [0.67, 0.48], glass: [0.68, 0.47], size: 0.7, tilt: 0.04, depth: 300 },
+  { zoom: 2.15, focus: CHEEK, at: [0.36, 0.48], glass: [0.33, 0.47], size: 0.7, tilt: -0.04, depth: 462 },
+  { zoom: 1.02, focus: MID, at: [0.69, 0.5], glass: [0.2, 1.9], size: 0.55, tilt: -0.6, depth: 462 },
 ];
 
 const TALL: Shot[] = WIDE.map((s, i) => ({
@@ -53,7 +92,8 @@ const smooth = (t: number, a: number, b: number) => {
   const x = clamp((t - a) / (b - a));
   return x * x * (3 - 2 * x);
 };
-const easeInOut = (x: number) => (x < 0.5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2);
+/** No jolt at either end: speed and acceleration both start and stop at zero. */
+const glide = (x: number) => x * x * x * (x * (6 * x - 15) + 10);
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 
 function shotAt(p: number, tall: boolean): Shot {
@@ -61,75 +101,217 @@ function shotAt(p: number, tall: boolean): Shot {
   const i = Math.min(SCENES - 2, Math.floor(p));
   const a = shots[i];
   const b = shots[i + 1];
-  const k = easeInOut(clamp((p - i - 0.16) / 0.68));
+  // Mostly a glide between two scenes, with a little plain travel mixed in so
+  // the picture always answers the scroll and never stands still.
+  const t = p - i;
+  const k = 0.88 * glide(clamp((t - 0.06) / 0.88)) + 0.12 * t;
   const m2 = (x: [number, number], y: [number, number]): [number, number] => [mix(x[0], y[0], k), mix(x[1], y[1], k)];
-  // a slow creep on top, so nothing ever stands dead still while scrolling
-  const creep = p - i - k;
   return {
-    zoom: mix(a.zoom, b.zoom, k) * (1 + 0.02 * creep),
+    zoom: a.zoom * (b.zoom / a.zoom) ** k,
     focus: m2(a.focus, b.focus),
     at: m2(a.at, b.at),
     glass: m2(a.glass, b.glass),
-    size: mix(a.size, b.size, k) * (1 + 0.03 * creep),
+    size: mix(a.size, b.size, k),
     tilt: mix(a.tilt, b.tilt, k),
-    depth: mix(a.depth, b.depth, k) + 26 * creep,
-    dark: mix(a.dark, b.dark, k),
+    depth: mix(a.depth, b.depth, k),
   };
 }
 
 /** Opacity of scene i's text, and how far through its entrance and exit it is. */
 export function textAt(p: number, i: number) {
-  const enter = i === 0 ? 1 : smooth(p, i - 0.32, i - 0.08);
-  const leave = i === SCENES - 1 ? 0 : smooth(p, i + 0.16, i + 0.34);
-  return { opacity: enter * (1 - leave), y: (1 - enter) * 44 - leave * 56 };
+  const enter = i === 0 ? 1 : smooth(p, i - 0.36, i - 0.06);
+  const leave = i === SCENES - 1 ? 0 : smooth(p, i + 0.12, i + 0.36);
+  return { opacity: enter * (1 - leave), y: (1 - enter) * 60 - leave * 70 };
 }
 
-export const darkAt = (p: number, tall: boolean) => shotAt(p, tall).dark;
+/** The next scene's colour opens like an iris from the glass. */
+const irisAt = (p: number) => {
+  const i = Math.min(SCENES - 2, Math.floor(p));
+  return { i, open: glide(clamp((p - i - 0.28) / 0.5)) };
+};
 
-export function drawStory(g: CanvasRenderingContext2D, w: number, h: number, p: number, im: StoryImages) {
-  if (!im.face) return;
+/** The room the words on screen are in: the next one once the iris is past them. */
+export const roomAt = (p: number) => {
+  const { i, open } = irisAt(p);
+  return ROOMS[open > 0.5 ? i + 1 : i];
+};
+
+export interface Headline {
+  text: string;
+  x: number;
+  y: number;
+  size: number;
+}
+
+function drawNote(
+  g: CanvasRenderingContext2D,
+  n: Note,
+  cx: number,
+  cy: number,
+  r: number,
+  k: number,
+  light: boolean,
+) {
+  if (k <= 0) return;
+  const ink = light ? '#fbf5ee' : '#1c1a27';
+  const size = Math.max(r * 0.17, 20);
+  const y0 = cy + n.from[1] * r;
+  const x1 = cx + n.to[0] * r;
+  const y1 = cy + n.to[1] * r;
+  const dir = Math.sign(n.from[0]);
+  const up = Math.sign(n.from[1]);
+
+  g.save();
+  g.font = `${size}px "Reenie Beanie", cursive`;
+  // keep the whole word on screen
+  const half = Math.max(...n.text.map((l) => g.measureText(l).width)) / 2 + size * 0.4;
+  const x0 = Math.min(g.canvas.width - half, Math.max(half, cx + n.from[0] * r));
+  g.globalAlpha = Math.min(1, k * 2);
+  g.fillStyle = ink;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.translate(x0, y0);
+  g.rotate(-0.07);
+  const lead = size * 0.78;
+  n.text.forEach((l, i) => g.fillText(l, 0, up > 0 ? (i + 0.6) * lead : (i - n.text.length + 0.4) * lead));
+  g.restore();
+
+  // the arrow is drawn on, tail first, like a pen would
+  const sx = x0 - dir * size * 0.1;
+  const sy = y0 - up * size * 0.15;
+  const mx = (sx + x1) / 2 + (y1 - sy) * n.bend * dir * up;
+  const my = (sy + y1) / 2 - (x1 - sx) * n.bend * dir * up;
+  const at = (t: number): [number, number] => [
+    (1 - t) ** 2 * sx + 2 * t * (1 - t) * mx + t * t * x1,
+    (1 - t) ** 2 * sy + 2 * t * (1 - t) * my + t * t * y1,
+  ];
+  const end = clamp(k * 1.25);
+  const path = new Path2D();
+  path.moveTo(sx, sy);
+  for (let t = 0.04; t <= end; t += 0.04) {
+    const [x, y] = at(t);
+    path.lineTo(x + Math.sin(t * 21) * r * 0.004, y + Math.cos(t * 17) * r * 0.004);
+  }
+  if (k > 0.8) {
+    const a = Math.atan2(y1 - my, x1 - mx);
+    const s = size * 0.42 * clamp((k - 0.8) * 5);
+    path.moveTo(x1 - s * Math.cos(a - 0.55), y1 - s * Math.sin(a - 0.55));
+    path.lineTo(x1, y1);
+    path.lineTo(x1 - s * 1.1 * Math.cos(a + 0.45), y1 - s * 1.1 * Math.sin(a + 0.45));
+  }
+  g.lineCap = g.lineJoin = 'round';
+  g.strokeStyle = light ? 'rgba(40,14,24,.55)' : 'rgba(255,255,255,.6)';
+  g.lineWidth = r * 0.024;
+  g.stroke(path);
+  g.strokeStyle = ink;
+  g.lineWidth = r * 0.0095;
+  g.stroke(path);
+}
+
+export function drawStory(
+  g: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  p: number,
+  im: StoryImages,
+  /** headlines set behind the face, with the opacity and shift of their scene */
+  behind: { lines: Headline[]; opacity: number; y: number }[] = [],
+) {
   const tall = h > w;
   const s = shotAt(p, tall);
+  const { i, open } = irisAt(p);
+  const here = ROOMS[i];
+  const next = ROOMS[i + 1];
   g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalAlpha = 1;
   g.imageSmoothingQuality = 'high';
-
-  // --- the face, never showing an edge above or below
-  const k = Math.max(w / FACE.w, h / FACE.h) * s.zoom;
-  const x = s.at[0] * w - s.focus[0] * k;
-  const y = Math.min(0, Math.max(h - FACE.h * k, s.at[1] * h - s.focus[1] * k));
-  const fw = FACE.w * k;
-  const fh = FACE.h * k;
-  // the photo's side edges are plain wall: stretch them to fill any gap
-  if (x > 0) g.drawImage(im.face, 0, 0, 6, FACE.h, 0, y, x + 1, fh);
-  if (x + fw < w) g.drawImage(im.face, FACE.w - 6, 0, 6, FACE.h, x + fw - 1, y, w - x - fw + 1, fh);
-  g.drawImage(im.face, x, y, fw, fh);
-  if (im.close) {
-    g.globalAlpha = smooth(s.zoom, 1.05, 1.5);
-    g.drawImage(im.close, x + CLOSE.x * k, y + CLOSE.y * k, FACE.w * CLOSE.k * k, FACE.h * CLOSE.k * k);
-    g.globalAlpha = 1;
-  }
 
   const cx = s.glass[0] * w;
   const cy = s.glass[1] * h;
   // on squarer windows the glass shrinks, so it never reaches the words
   const r = (s.size * (tall ? w : Math.min(h, w * 0.62))) / 2;
   const q = r / GLASS.ry;
+  const reach = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy)) * open;
 
-  // --- the room goes dark, with the light left around the glass
-  if (s.dark > 0.003) {
-    const d = g.createRadialGradient(cx, cy, r * 0.7, cx, cy, Math.max(w, h) * 0.75);
-    d.addColorStop(0, `rgba(22,17,28,${0.7 * s.dark})`);
-    d.addColorStop(0.45, `rgba(17,14,24,${0.92 * s.dark})`);
-    d.addColorStop(1, `rgba(13,11,19,${0.97 * s.dark})`);
-    g.fillStyle = d;
-    g.fillRect(0, 0, w, h);
+  const wall = new Path2D();
+  wall.arc(cx, cy, reach, 0, Math.PI * 2);
+
+  // --- the wall
+  g.fillStyle = here.color;
+  g.fillRect(0, 0, w, h);
+  if (open > 0) {
+    g.fillStyle = next.color;
+    g.fill(wall);
   }
+
+  // --- opening and closing headlines, on the wall behind the head
+  for (const b of behind) {
+    if (b.opacity < 0.01) continue;
+    g.globalAlpha = b.opacity;
+    g.fillStyle = '#1c1a27';
+    g.textBaseline = 'alphabetic';
+    for (const l of b.lines) {
+      g.font = `${l.size}px "Young Serif", serif`;
+      g.letterSpacing = `${-0.035 * l.size}px`;
+      g.fillText(l.text, l.x, l.y + b.y);
+    }
+    g.letterSpacing = '0px';
+    g.globalAlpha = 1;
+  }
+
+  // --- the face, never showing an edge above or below
+  if (im.face) {
+    const k = Math.max(w / FACE.w, h / FACE.h) * s.zoom;
+    const x = s.at[0] * w - s.focus[0] * k;
+    const y = Math.min(0, Math.max(h - FACE.h * k, s.at[1] * h - s.focus[1] * k));
+    g.drawImage(im.face, x, y, FACE.w * k, FACE.h * k);
+    if (im.close && s.zoom > 1.05) {
+      g.globalAlpha = smooth(s.zoom, 1.05, 1.5);
+      g.drawImage(im.close, x + CLOSE.x * k, y + CLOSE.y * k, FACE.w * CLOSE.k * k, FACE.h * CLOSE.k * k);
+      g.globalAlpha = 1;
+    }
+  }
+
+  // --- each room over the face: how far it sinks in, and a wash of plain
+  // colour at the bottom for the words there
+  const cover = (room: Room) => {
+    if (room.dim) {
+      g.globalAlpha = room.dim;
+      g.fillStyle = room.color;
+      g.fillRect(0, 0, w, h);
+      g.globalAlpha = 1;
+    }
+    const from = tall ? 0.44 : 0.84;
+    const v = g.createLinearGradient(0, h * from, 0, h * (tall ? 0.66 : 0.95));
+    v.addColorStop(0, `${room.color}00`);
+    v.addColorStop(1, `${room.color}f2`);
+    g.fillStyle = v;
+    g.fillRect(0, h * from, w, h * (1 - from));
+  };
+  const outside = new Path2D();
+  outside.rect(0, 0, w, h);
+  outside.addPath(wall);
+  const washes = () => {
+    if (open < 1) {
+      g.save();
+      g.clip(outside, 'evenodd');
+      cover(here);
+      g.restore();
+    }
+    if (open > 0) {
+      g.save();
+      g.clip(wall);
+      cover(next);
+      g.restore();
+    }
+  };
+  washes();
 
   // --- the glass
   if (im.glass && cy - r * 1.3 < h) {
     const sh = g.createRadialGradient(cx + r * 0.1, cy + r * 0.16, r * 0.8, cx + r * 0.1, cy + r * 0.16, r * 1.4);
-    sh.addColorStop(0, `rgba(30,26,40,${0.34 * (1 - s.dark)})`);
-    sh.addColorStop(1, 'rgba(30,26,40,0)');
+    sh.addColorStop(0, 'rgba(50,16,30,.34)');
+    sh.addColorStop(1, 'rgba(50,16,30,0)');
     g.fillStyle = sh;
     g.fillRect(cx - r * 1.5, cy - r * 1.5, r * 3, r * 3.2);
 
@@ -138,6 +320,8 @@ export function drawStory(g: CanvasRenderingContext2D, w: number, h: number, p: 
     g.ellipse(cx, cy, (GLASS.rx + 4) * q, (GLASS.ry + 4) * q, s.tilt, 0, Math.PI * 2);
     g.clip();
     const R = r * 1.03;
+    g.fillStyle = open > 0.02 ? next.color : here.color;
+    g.fillRect(cx - R, cy - R, R * 2, R * 2);
     if (im.surface) g.drawImage(im.surface, cx - R, cy - R, R * 2, R * 2);
     if (im.column) {
       const c = (R * 2) / COLUMN.w;
@@ -172,16 +356,10 @@ export function drawStory(g: CanvasRenderingContext2D, w: number, h: number, p: 
     g.restore();
   }
 
-  // --- a wash at the bottom: under the layer names, and on narrow screens
-  // under all the text
-  {
-    const from = tall ? 0.44 : 0.84;
-    const to = tall ? 0.66 : 0.95;
-    const c = [mix(203, 14, s.dark), mix(214, 12, s.dark), mix(222, 20, s.dark)].map(Math.round).join(',');
-    const v = g.createLinearGradient(0, h * from, 0, h * to);
-    v.addColorStop(0, `rgba(${c},0)`);
-    v.addColorStop(1, `rgba(${c},.95)`);
-    g.fillStyle = v;
-    g.fillRect(0, h * from, w, h * (1 - from));
+  // --- notes, once the glass has settled; there is no room for them on phones
+  if (!tall) {
+    const n = Math.round(p);
+    const k = Math.min(smooth(p, n - 0.2, n + 0.04), 1 - smooth(p, n + 0.12, n + 0.3));
+    for (const note of NOTES[n]) drawNote(g, note, cx, cy, r, k, !!ROOMS[n].light);
   }
 }

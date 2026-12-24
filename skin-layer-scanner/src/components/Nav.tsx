@@ -31,7 +31,7 @@ export default function Nav({ tab, onTab }: { tab: Tab; onTab(t: Tab): void }) {
       <button className="wordmark" onClick={() => onTab('home')} aria-label="Skin Layers, home">
         <svg width="26" height="26" viewBox="0 0 40 40" fill="none" aria-hidden>
           <path d="M20 6c8 0 13 6.5 13 14.5S26 34 20 34 7 28.5 7 20.5 12 6 20 6z" stroke="currentColor" strokeWidth="2.4" />
-          <path d="M11 24c3-4 6-5.5 9-5.5s6 1.5 9 5.5" stroke="#c99a94" strokeWidth="2.4" strokeLinecap="round" />
+          <path d="M11 24c3-4 6-5.5 9-5.5s6 1.5 9 5.5" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
         </svg>
         <span>Skin Layers</span>
       </button>
