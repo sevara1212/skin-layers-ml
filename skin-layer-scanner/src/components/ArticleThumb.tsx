@@ -2,7 +2,7 @@
  * full-bleed by CSS (public/learn). Component-focused reference photos. */
 
 const THUMBS: Record<string, string> = {
-  layers: '/learn/layers.jpg',
+  layers: '/learn/photo-layers.jpg',
   zones: '/learn/zones.jpg',
   circles: '/learn/circles.jpg',
   barrier: '/learn/barrier.jpg',
@@ -11,18 +11,18 @@ const THUMBS: Record<string, string> = {
   hydration: '/learn/hydration.jpg',
   leaf: '/learn/leaf.jpg',
   duo: '/learn/duo.jpg',
-  acid: '/learn/acid.jpg',
+  acid: '/learn/photo-acid.jpg',
   retinoids: '/learn/retinoids.jpg',
-  sebum: '/learn/sebum.jpg',
+  sebum: '/learn/photo-sebum.jpg',
   routine: '/learn/routine.jpg',
-  ampm: '/learn/ampm.jpg',
-  climate: '/learn/climate.jpg',
+  ampm: '/learn/photo-ampm.jpg',
+  climate: '/learn/photo-climate.jpg',
   irritation: '/learn/irritation.jpg',
-  chin: '/learn/chin.jpg',
-  asym: '/learn/asym.jpg',
-  nose: '/learn/nose.jpg',
+  chin: '/learn/photo-chin.jpg',
+  asym: '/learn/photo-asym.jpg',
+  nose: '/learn/photo-nose.jpg',
 };
 
-export default function ArticleThumb({ kind }: { kind: string }) {
-  return <img className="art-thumb" src={THUMBS[kind] ?? THUMBS.routine} alt="" loading="lazy" draggable={false} />;
+export default function ArticleThumb({ kind, className = '' }: { kind: string; className?: string }) {
+  return <img className={`art-thumb ${className}`} src={THUMBS[kind] ?? THUMBS.routine} alt="" loading="lazy" draggable={false} />;
 }

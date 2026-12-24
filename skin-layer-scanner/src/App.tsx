@@ -17,7 +17,10 @@ import {
 } from './lib/personalization';
 import type { FullFaceResult } from './lib/fullFace';
 
-const API_URL = 'http://localhost:8000';
+// The backend runs locally by default. A hosted build must name its own with
+// VITE_API_URL; without one it never calls out to the visitor's localhost.
+const isLocal = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+const API_URL: string | undefined = import.meta.env.VITE_API_URL ?? (isLocal ? 'http://localhost:8000' : undefined);
 
 export default function App() {
   const [tab, setTab] = useState<Tab>('home');
@@ -37,6 +40,11 @@ export default function App() {
   const [fullFacePending, setFullFacePending] = useState(false);
   const [fullFaceError, setFullFaceError] = useState('');
 
+  // each tab is its own page, so it opens from the top
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [tab]);
+
   useEffect(() => {
     saveHistory(history);
   }, [history]);
@@ -48,6 +56,7 @@ export default function App() {
     setFullFacePending(true);
     setFullFaceError('');
     try {
+      if (!API_URL) throw new Error('no backend configured');
       const blob = await (await fetch(url)).blob();
       const form = new FormData();
       form.append('image', blob, 'photo.jpg');
@@ -223,7 +232,7 @@ export default function App() {
         )}
       </main>
 
-      <footer className={tab === 'home' ? 'home-footer' : ''}>
+      <footer>
         Educational demo, insights and reports are illustrative, not medical advice. Photos are processed on your own
         machine, in the browser and on your local server, never sent to the cloud.
       </footer>

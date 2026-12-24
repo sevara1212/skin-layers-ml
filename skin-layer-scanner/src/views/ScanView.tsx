@@ -5,7 +5,7 @@ import { REGIONS, REGION_MAP, type RegionId, type ShapeMap } from '../lib/region
 import { TERM_RE, lookupTerm } from '../lib/glossary';
 import type { ZoneStats } from '../lib/personalization';
 import { ATTRIBUTES, ZONE_INTERPRETATIONS, scanExplanation, type FullFaceResult } from '../lib/fullFace';
-import { IconChevron, IconChat, IconScan, IconArrow } from '../components/icons';
+import { IconChevron, IconChat, IconCheck, IconScan, IconArrow } from '../components/icons';
 
 export type ScanStage = 'idle' | 'analyzing' | 'error' | 'results';
 
@@ -107,32 +107,54 @@ export default function ScanView(p: Props) {
   if (p.stage === 'idle') {
     return (
       <div className="view scan-idle">
-        <div
-          className={`dropzone ${drag ? 'drag' : ''}`}
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDrag(true);
-          }}
-          onDragLeave={() => setDrag(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setDrag(false);
-            const f = e.dataTransfer.files?.[0];
-            if (f && f.type.startsWith('image/')) p.onFile(f);
-          }}
-          onClick={() => inputRef.current?.click()}
-        >
-          <IconScan size={30} className="drop-icon" />
-          <h2>Drop a face photo</h2>
-          <p>front-facing works best · processed on your own machine</p>
+        <div className="page-head">
+          <h1>Scan your face</h1>
+          <p>Get your skin type, five skin scores, and a guide to each zone.</p>
+        </div>
+        <div className="scan-start">
+          <div
+            className={`dropzone ${drag ? 'drag' : ''}`}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDrag(true);
+            }}
+            onDragLeave={() => setDrag(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDrag(false);
+              const f = e.dataTransfer.files?.[0];
+              if (f && f.type.startsWith('image/')) p.onFile(f);
+            }}
+            onClick={() => inputRef.current?.click()}
+          >
+            <IconScan size={34} className="drop-icon" />
+            <h2>Drop a face photo</h2>
+            {/* the click bubbles to the dropzone, which opens the picker */}
+            <button className="primary-btn">Choose a photo</button>
+            <p>Processed on your own machine</p>
+          </div>
           <input ref={inputRef} type="file" accept="image/*" hidden onChange={(e) => {
             const f = e.target.files?.[0];
             if (f) p.onFile(f);
           }} />
+
+          <aside className="scan-side">
+            <h2>For a clear reading</h2>
+            <ul>
+              <li><IconCheck size={16} /> Face the camera straight on</li>
+              <li><IconCheck size={16} /> Use even lighting</li>
+              <li><IconCheck size={16} /> Pick a sharp, clear photo</li>
+            </ul>
+            <button className="sample-btn" onClick={p.onSample}>
+              <img src="/sample.jpg" alt="" />
+              <span>
+                <b>No photo handy?</b>
+                Try the sample portrait
+              </span>
+              <IconArrow size={16} />
+            </button>
+          </aside>
         </div>
-        <button className="text-btn" onClick={p.onSample}>
-          or try the sample portrait
-        </button>
       </div>
     );
   }
@@ -165,47 +187,36 @@ export default function ScanView(p: Props) {
 
   if (p.stage !== 'results' || !p.image || !p.shapes) return null;
 
-  const topMetric = p.fullFace
-    ? ATTRIBUTES.map((a) => ({ label: a.label, score: p.fullFace!.attributes[a.key] ?? 0 }))
-        .sort((x, y) => y.score - x.score)[0]
-    : null;
   const explanation = p.fullFace
     ? scanExplanation(p.fullFace)
     : 'Tap any numbered zone to open its guide.';
 
   return (
     <div className="view scan-results">
-      {/* Hero: the scan card and the verdict it produced */}
-      <section className="sr-hero">
-        <div className="sr-scan">
-          <ScannerCanvas
-            image={p.image}
-            shapes={p.shapes}
-            landmarks={p.landmarks}
-            selected={p.selected}
-            onSelect={p.onSelect}
-            revealAt={p.revealAt}
-          />
-          <button className="text-btn" onClick={p.onReset}>
-            scan a different photo
-          </button>
-        </div>
+      {/* The photo stays beside the reading, so tapping a zone and seeing its
+          guide open happen in one view */}
+      <div className="sr-scan">
+        <ScannerCanvas
+          image={p.image}
+          shapes={p.shapes}
+          landmarks={p.landmarks}
+          selected={p.selected}
+          onSelect={p.onSelect}
+          revealAt={p.revealAt}
+        />
+        <button className="text-btn" onClick={p.onReset}>
+          Scan a different photo
+        </button>
+      </div>
 
-        <div className="sr-verdict">
+      <div className="sr-reading">
+        <section className="sr-verdict">
           <span className="sr-kicker">Based on your facial scan</span>
           <h1 className="sr-title">
             {p.fullFace ? `Your skin reads as ${p.fullFace.skinType}.` : 'Your skin, mapped.'}
           </h1>
           <p className="sr-explain">{explanation}</p>
 
-          {p.fullFace && topMetric && (
-            <div className="sr-summary">
-              <span>
-                {topMetric.label} · model estimate
-              </span>
-              <b>{topMetric.score.toFixed(2)}</b>
-            </div>
-          )}
           {p.fullFacePending && (
             <p className="sr-pending">
               <span className="spinner" /> reading your skin…
@@ -217,13 +228,123 @@ export default function ScanView(p: Props) {
             className="primary-btn"
             onClick={() => document.getElementById('zone-report')?.scrollIntoView({ behavior: 'smooth' })}
           >
-            View your routine <IconArrow size={15} />
+            See it zone by zone <IconArrow size={15} />
           </button>
-        </div>
-      </section>
+        </section>
 
-      {/* Skin metrics: the full-face reading as calm horizontal bars */}
-      <FullFaceReport result={p.fullFace} pending={p.fullFacePending} />
+        {/* Skin metrics: the full-face reading as calm horizontal bars */}
+        <FullFaceReport result={p.fullFace} pending={p.fullFacePending} />
+
+        {/* Zone guide: interpretation layer over the whole-face predictions */}
+        <section className="zone-report" id="zone-report">
+          <div className="zone-report-head">
+            <h2>Your skin, zone by zone</h2>
+            <button className="text-btn" onClick={p.onGoLearn}>
+              Read the science
+            </button>
+          </div>
+          <p className="zone-intro">The model reads your whole face, not zones separately. Each area below connects that overall reading to where it usually shows up first.</p>
+
+          <div className="zone-grid">
+            {REGIONS.map((r, i) => {
+              const def = REGION_MAP[r.id];
+              const interp = ZONE_INTERPRETATIONS[r.id];
+              const attr = interp ? ATTRIBUTES.find((a) => a.key === interp.attribute) : null;
+              const score = interp && p.fullFace ? p.fullFace.attributes[interp.attribute] ?? 0 : null;
+              const isOpen = p.selected === r.id;
+              const expanded = isOpen && readMore === r.id;
+              return (
+                <div key={r.id} ref={(el) => { rowRefs.current[r.id] = el; }} className={`zr-card ${isOpen ? 'open' : ''}`}>
+                  <button className="zr-head" aria-expanded={isOpen} onClick={() => p.onSelect(isOpen ? null : r.id)}>
+                    <span className="zr-num" style={{ borderColor: def.color }}>
+                      {i + 1}
+                    </span>
+                    <b>{def.name}</b>
+                    {attr && (
+                      <span className="zr-attr">
+                        {attr.label}
+                        {score !== null && (
+                          <>
+                            {' '}
+                            <b>{score.toFixed(2)}</b> / 5
+                          </>
+                        )}
+                      </span>
+                    )}
+                    <IconChevron size={14} className={`chev ${isOpen ? 'up' : ''}`} />
+                  </button>
+                  {interp && <p className="zr-finding">{interp.text}</p>}
+                  {isOpen && (
+                    <div className="zr-body">
+                      <div className="zr-block">
+                        <span>About this area</span>
+                        <p className="zr-text">{def.about}</p>
+                      </div>
+
+                      <button className="zr-readmore" onClick={() => setReadMore(expanded ? null : r.id)}>
+                        {expanded ? 'Show less' : 'Read more'}
+                        <IconChevron size={12} className={`chev ${expanded ? 'up' : ''}`} />
+                      </button>
+
+                      {expanded && (
+                        <div className="zr-more">
+                          <div className="zr-block">
+                            <span>Why it matters</span>
+                            <p className="zr-text">{withTerms(def.education)}</p>
+                          </div>
+
+                          <button className="zr-ask-toggle" onClick={() => setAsking(asking === null ? -1 : null)}>
+                            <IconChat size={13} /> Ask more
+                            <IconChevron size={12} className={`chev ${asking !== null ? 'up' : ''}`} />
+                          </button>
+
+                          {asking !== null && (
+                            <div className="zr-ask">
+                              <div className="followup-chips">
+                                {def.followUps.map((f, j) => (
+                                  <button
+                                    key={j}
+                                    className={`fu-chip ${asking === j ? 'active' : ''}`}
+                                    onClick={() => {
+                                      if (asking !== j) p.onAskFollowUp(f.q);
+                                      setAsking(asking === j ? -1 : j);
+                                    }}
+                                  >
+                                    {f.q}
+                                  </button>
+                                ))}
+                              </div>
+                              {asking >= 0 && def.followUps[asking] && (
+                                <div className="fu-answer" key={`${r.id}:${asking}`}>
+                                  <div className="fu-myth">
+                                    <b>myth</b>“{def.followUps[asking].myth}”, answered below.
+                                  </div>
+                                  <Typed text={def.followUps[asking].a} className="zr-text" />
+                                </div>
+                              )}
+                            </div>
+                          )}
+                          <p className="zr-basis">General dermatological education, not a diagnosis.</p>
+                        </div>
+                      )}
+
+                      {term && lookupTerm(term) && (
+                        <div className="glossary-pop">
+                          <b>{term}</b>
+                          <p>{lookupTerm(term)}</p>
+                          <button className="glossary-close" onClick={() => setTerm(null)} aria-label="Close definition">
+                            ×
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      </div>
 
       {/* How the pipeline actually works */}
       <section className="how-works">
@@ -241,112 +362,6 @@ export default function ScanView(p: Props) {
             <span>03 · Your results</span>
             <p>These estimates are translated into easy-to-understand skin insights.</p>
           </div>
-        </div>
-      </section>
-
-      {/* Zone guide: interpretation layer over the whole-face predictions */}
-      <section className="zone-report" id="zone-report">
-        <div className="zone-report-head">
-          <h2>Your skin, zone by zone</h2>
-          <button className="text-btn" onClick={p.onGoLearn}>
-            read the science
-          </button>
-        </div>
-        <p className="zone-intro">The model reads your whole face, not zones separately. Each area below connects that overall reading to where it usually shows up first.</p>
-
-        <div className="zone-grid">
-          {REGIONS.map((r, i) => {
-            const def = REGION_MAP[r.id];
-            const interp = ZONE_INTERPRETATIONS[r.id];
-            const attr = interp ? ATTRIBUTES.find((a) => a.key === interp.attribute) : null;
-            const score = interp && p.fullFace ? p.fullFace.attributes[interp.attribute] ?? 0 : null;
-            const isOpen = p.selected === r.id;
-            const expanded = isOpen && readMore === r.id;
-            return (
-              <div key={r.id} ref={(el) => { rowRefs.current[r.id] = el; }} className={`zr-card ${isOpen ? 'open' : ''}`}>
-                <button className="zr-head" onClick={() => p.onSelect(isOpen ? null : r.id)}>
-                  <span className="zr-num" style={{ color: def.color }}>
-                    {i + 1}
-                  </span>
-                  <b>{def.name}</b>
-                  {attr && <span className="zr-attr">{attr.label}</span>}
-                  <IconChevron size={14} className={`chev ${isOpen ? 'up' : ''}`} />
-                </button>
-                {interp && <p className="zr-finding">{interp.text}</p>}
-                {score !== null && (
-                  <p className="zr-score">
-                    model estimate <b>{score.toFixed(2)}</b> / 5
-                  </p>
-                )}
-
-                {isOpen && (
-                  <div className="zr-body">
-                    <div className="zr-block">
-                      <span>About this area</span>
-                      <p className="zr-text">{def.about}</p>
-                    </div>
-
-                    <button className="zr-readmore" onClick={() => setReadMore(expanded ? null : r.id)}>
-                      {expanded ? 'Show less' : 'Read more'}
-                      <IconChevron size={12} className={`chev ${expanded ? 'up' : ''}`} />
-                    </button>
-
-                    {expanded && (
-                      <div className="zr-more">
-                        <div className="zr-block">
-                          <span>Why it matters</span>
-                          <p className="zr-text">{withTerms(def.education)}</p>
-                        </div>
-
-                        <button className="zr-ask-toggle" onClick={() => setAsking(asking === null ? -1 : null)}>
-                          <IconChat size={13} /> Ask more
-                          <IconChevron size={12} className={`chev ${asking !== null ? 'up' : ''}`} />
-                        </button>
-
-                        {asking !== null && (
-                          <div className="zr-ask">
-                            <div className="followup-chips">
-                              {def.followUps.map((f, j) => (
-                                <button
-                                  key={j}
-                                  className={`fu-chip ${asking === j ? 'active' : ''}`}
-                                  onClick={() => {
-                                    if (asking !== j) p.onAskFollowUp(f.q);
-                                    setAsking(asking === j ? -1 : j);
-                                  }}
-                                >
-                                  {f.q}
-                                </button>
-                              ))}
-                            </div>
-                            {asking >= 0 && def.followUps[asking] && (
-                              <div className="fu-answer" key={`${r.id}:${asking}`}>
-                                <div className="fu-myth">
-                                  <b>myth</b>“{def.followUps[asking].myth}”, answered below.
-                                </div>
-                                <Typed text={def.followUps[asking].a} className="zr-text" />
-                              </div>
-                            )}
-                          </div>
-                        )}
-                        <p className="zr-basis">General dermatological education, not a diagnosis.</p>
-                      </div>
-                    )}
-
-                    {term && lookupTerm(term) && (
-                      <div className="glossary-pop">
-                        <b>{term}</b>
-                        <p>{lookupTerm(term)}</p>
-                        <button className="glossary-close" onClick={() => setTerm(null)} aria-label="Close definition">
-                          ×
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })}
         </div>
       </section>
     </div>

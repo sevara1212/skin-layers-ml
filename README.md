@@ -46,7 +46,7 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:5173. The scan feature calls the backend at http://localhost:8000, so run both together. Without the backend, everything else still works and the full-face reading simply does not appear.
+Then open http://localhost:5173. The scan feature calls the backend at http://localhost:8000, so run both together. A hosted build takes its backend address from `VITE_API_URL` at build time. Without the backend, everything else still works and the full-face reading simply does not appear.
 
 ## Project structure
 

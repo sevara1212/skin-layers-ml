@@ -62,11 +62,11 @@ export default function ReportView({ history, zoneStats, variants, seed, scanAct
   return (
     <div className="view report-view">
       <div className="report-top">
-        <div>
-          <h2>Your report</h2>
+        <div className="page-head">
+          <h1>Your report</h1>
           <p>Scan history, zone chart, and learning progress, stored only in this browser.</p>
         </div>
-        <button className="primary-btn" onClick={share}>
+        {latest && <button className="primary-btn" onClick={share}>
           {copied ? (
             <>
               <IconCheck size={14} /> Copied
@@ -76,7 +76,7 @@ export default function ReportView({ history, zoneStats, variants, seed, scanAct
               <IconShare size={14} /> Share
             </>
           )}
-        </button>
+        </button>}
       </div>
 
       {!latest ? (
@@ -89,7 +89,12 @@ export default function ReportView({ history, zoneStats, variants, seed, scanAct
       ) : (
         <>
           <section className="report-card">
-            <span className="report-label">Latest zone chart · scan·{latest.id} · {dateLabel(latest.date)}</span>
+            <div className="report-card-head">
+              <h2>Latest zone chart</h2>
+              <span>
+                scan {latest.id} · {dateLabel(latest.date)}
+              </span>
+            </div>
             <div className="zone-bars">
               {[...REGIONS]
                 .sort((a, b) => latest.share[b.id] - latest.share[a.id])
@@ -112,7 +117,7 @@ export default function ReportView({ history, zoneStats, variants, seed, scanAct
 
           <div className="report-grid">
             <section className="report-card">
-              <span className="report-label">Scan history</span>
+              <h2>Scan history</h2>
               <ul className="scan-history">
                 {[...(scanActive && zoneStats ? [] : history.scans), ...(scanActive && zoneStats ? [latest] : [])]
                   .slice(-5)
@@ -131,7 +136,7 @@ export default function ReportView({ history, zoneStats, variants, seed, scanAct
             </section>
 
             <section className="report-card">
-              <span className="report-label">Learning progress</span>
+              <h2>Learning progress</h2>
               <div className="report-stats">
                 <div>
                   <b>{history.scans.length + (scanActive && zoneStats && history.scans.every((s) => s.seed !== seed) ? 1 : 0)}</b>
@@ -162,13 +167,15 @@ export default function ReportView({ history, zoneStats, variants, seed, scanAct
           </div>
 
           <section className="report-card">
-            <span className="report-label">Badges</span>
+            <h2>Badges</h2>
             <div className="badges">
               {badges.map((b) => (
                 <div key={b.id} className={`badge ${b.earned ? 'earned' : ''}`} title={b.hint}>
-                  <i />
-                  <b>{b.label}</b>
-                  <span>{b.hint}</span>
+                  <i>{b.earned && <IconCheck size={15} />}</i>
+                  <div>
+                    <b>{b.label}</b>
+                    <span>{b.hint}</span>
+                  </div>
                 </div>
               ))}
             </div>

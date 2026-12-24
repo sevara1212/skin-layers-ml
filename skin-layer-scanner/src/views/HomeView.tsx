@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, useMotionValue, useMotionValueEvent, useScroll, useSpring, useTransform } from 'framer-motion';
 import type { MotionValue } from 'framer-motion';
-import { IconArrow, IconChevron } from '../components/icons';
+import { IconArrow } from '../components/icons';
 
 /** Frames 3 to 10 of the scan sequence. Each caption: layer title plus two
  * plain paragraphs, key words marked with ** for bold. */
@@ -79,25 +79,25 @@ const CARDS = [
     name: 'Stratum corneum',
     sub: 'the surface shield',
     line: 'Fifteen to twenty rows of dead cells glued together by lipids, thinner than a sheet of paper. Every cleanser and moisturizer you own works right here.',
-    color: '#a8a196',
+    src: '/hero/frame-7.jpg',
   },
   {
     name: 'Epidermis',
     sub: 'the living factory',
     line: 'Grows new cells at its base and pushes them up over about 28 days. Melanocytes here set your pigment, and retinoids speed the conveyor.',
-    color: '#d8a7a4',
+    src: '/hero/frame-8.jpg',
   },
   {
     name: 'Dermis',
     sub: 'the structural floor',
     line: 'Collagen, elastin, oil glands, and follicles, about twenty times thicker than the epidermis. Sun breaks the collagen here, which sunscreen prevents and no cream repairs.',
-    color: '#9db48f',
+    src: '/hero/frame-9.jpg',
   },
   {
     name: 'Hypodermis',
     sub: 'the cushion',
     line: 'Fat and vessels that cushion the face and feed every layer above. No bottle reaches it; sleep, food, and circulation do.',
-    color: '#a5948c',
+    src: '/hero/frame-10.jpg',
   },
 ];
 
@@ -142,19 +142,24 @@ function SeqFrame({
   );
 }
 
-/** Intro sits above the face on the first screen and hands over to the
- * captions: it fades away through the first transition, gated off after. */
-function SeqIntro({ t }: { t: MotionValue<number> }) {
-  const opacity = useTransform(t, (v) => 1 - Math.min(1, (v * (N - 1)) / 1.1));
-  const y = useTransform(t, (v) => -Math.min(1, (v * (N - 1)) / 1.1) * 30);
+/** Intro shares the captions' slot on the first screen and hands over to
+ * them: it is gone before the first caption reaches full strength. */
+function SeqIntro({ t, onGoScan }: { t: MotionValue<number>; onGoScan(): void }) {
+  const opacity = useTransform(t, (v) => 1 - Math.min(1, (v * (N - 1)) / 0.25));
+  const y = useTransform(t, (v) => -Math.min(1, (v * (N - 1)) / 0.25) * 24);
+  // once faded, the button must not stay clickable or focusable
+  const visibility = useTransform(opacity, (o) => (o < 0.05 ? 'hidden' : 'visible'));
   return (
-    <div className="seq-intro-slot">
-      <motion.div className="seq-intro" style={{ opacity, y }}>
+    <div className="seq-slot">
+      <motion.div className="seq-intro" style={{ opacity, y, visibility }}>
         <h1>
           Learn your skin,
           <br />
           layer by layer
         </h1>
+        <button className="primary-btn light" onClick={onGoScan}>
+          Start a scan <IconArrow size={15} />
+        </button>
       </motion.div>
     </div>
   );
@@ -193,10 +198,10 @@ function SeqCaption({
   active: boolean;
 }) {
   const opacity = useTransform(t, (v) => {
-    // held back while the intro headline is still on screen
-    const gate = Math.min(1, (v * (N - 1)) / 1);
-    const x = Math.max(0, 1 - Math.min(1, Math.abs(v * (N - 1) - i) * 1.5));
-    return smoothstep(x) * gate;
+    // the first caption waits for the intro headline to clear the same slot
+    const pos = v * (N - 1);
+    const d = i === 0 ? Math.abs(pos - 0.42) * 3 : Math.abs(pos - i) * 1.5;
+    return smoothstep(Math.max(0, 1 - Math.min(1, d)));
   });
   const y = useTransform(t, (v) => Math.min(1, Math.abs(v * (N - 1) - i) * 1.2) * 18);
   return (
@@ -301,7 +306,7 @@ export default function HomeView({ onGoScan }: { onGoScan(): void }) {
 
           <div className="seq-scrim" />
 
-          <SeqIntro t={pe} />
+          <SeqIntro t={pe} onGoScan={onGoScan} />
 
           <SeqCue t={pe} />
 
@@ -313,28 +318,38 @@ export default function HomeView({ onGoScan }: { onGoScan(): void }) {
         </div>
       </section>
 
-      <div className="home-rest">
-        <div className="view">
-          <section className="hero-cta">
-            <button className="primary-btn" onClick={onGoScan}>
-              Start a scan <IconArrow size={15} />
-            </button>
-          </section>
+      <div className="view home-rest">
+        <section className="layers">
+          <h2>Four layers, four very different jobs</h2>
+          <div className="layers-body">
+            <div className="layer-list">
+              {CARDS.map((l, i) => (
+                <div key={l.name} className={`layer-row ${open === i ? 'open' : ''}`}>
+                  <button className="layer-row-head" aria-expanded={open === i} onClick={() => setOpen(i)}>
+                    <b>{l.name}</b>
+                    <span>{l.sub}</span>
+                  </button>
+                  {open === i && <p>{l.line}</p>}
+                </div>
+              ))}
+            </div>
+            <div className="layer-photo">
+              {CARDS.map((l, i) => (
+                <img key={l.name} src={l.src} alt={open === i ? `${l.name} under a magnifying glass` : ''} className={open === i ? 'on' : ''} />
+              ))}
+            </div>
+          </div>
+        </section>
 
-          <section className="layer-list">
-            {CARDS.map((l, i) => (
-              <div key={l.name} className={`layer-row ${open === i ? 'open' : ''}`}>
-                <button className="layer-row-head" onClick={() => setOpen(open === i ? -1 : i)}>
-                  <i style={{ background: l.color }} />
-                  <b>{l.name}</b>
-                  <span className="layer-row-sub">{l.sub}</span>
-                  <IconChevron size={14} className={`chev ${open === i ? 'up' : ''}`} />
-                </button>
-                {open === i && <p>{l.line}</p>}
-              </div>
-            ))}
-          </section>
-        </div>
+        <section className="scan-band">
+          <div>
+            <h2>Now see your own</h2>
+            <p>One photo gives you a skin type, five scores, and a guide to each zone of your face.</p>
+          </div>
+          <button className="primary-btn" onClick={onGoScan}>
+            Start a scan <IconArrow size={15} />
+          </button>
+        </section>
       </div>
     </>
   );

@@ -17,7 +17,7 @@ function CountNumber({ value }: { value: number }) {
 
 /**
  * Skin metrics: the full-face reading as calm horizontal bars. Each metric
- * carries a label, a small score, a thin tier-colored bar, and one short
+ * carries a label, its tier, a score, a thin tier-colored bar, and one short
  * interpretation; near-zero readings stay muted so the meaningful ones lead.
  */
 export default function FullFaceReport({ result, pending }: { result: FullFaceResult | null; pending: boolean }) {
@@ -49,10 +49,11 @@ export default function FullFaceReport({ result, pending }: { result: FullFaceRe
               className={`ff-metric ${meaningful ? '' : 'ff-dim'}`}
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.15 + i * 0.22, duration: 0.4, ease: 'easeOut' }}
+              transition={{ delay: 0.15 + i * 0.08, duration: 0.4, ease: 'easeOut' }}
             >
-              <span className="ff-metric-label">{a.label}</span>
               <div className="ff-metric-top">
+                <span className="ff-metric-label">{a.label}</span>
+                <span className={`tier tier-${tier}`}>{tier}</span>
                 <b className="ff-score">
                   <CountNumber value={score} />
                   <em>/ 5</em>
@@ -62,7 +63,7 @@ export default function FullFaceReport({ result, pending }: { result: FullFaceRe
                 <motion.i
                   initial={{ scaleX: 0 }}
                   animate={{ scaleX: score / 5 }}
-                  transition={{ delay: 0.25 + i * 0.22, type: 'spring', stiffness: 70, damping: 16 }}
+                  transition={{ delay: 0.25 + i * 0.08, type: 'spring', stiffness: 70, damping: 16 }}
                   style={{ background: meaningful ? TIER_COLORS[tier] : 'rgba(34, 42, 55, 0.25)' }}
                 />
               </div>
