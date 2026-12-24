@@ -67,21 +67,22 @@ const NOTES: Note[][] = [
 
 const MID: [number, number] = [960, 540];
 
+// The glass hangs low enough on the cheek to leave both eyes in the clear.
 const WIDE: Shot[] = [
   { zoom: 1.02, focus: MID, at: [0.69, 0.5], glass: [0.4, 1.8], size: 0.46, tilt: 0.6, depth: -330 },
-  { zoom: 1.65, focus: CHEEK, at: [0.66, 0.48], glass: [0.66, 0.45], size: 0.52, tilt: 0.08, depth: -330 },
-  { zoom: 1.85, focus: CHEEK, at: [0.68, 0.48], glass: [0.67, 0.47], size: 0.63, tilt: 0.06, depth: 50 },
-  { zoom: 2.15, focus: CHEEK, at: [0.36, 0.48], glass: [0.33, 0.47], size: 0.66, tilt: 0.12, depth: 150 },
-  { zoom: 2.25, focus: CHEEK, at: [0.67, 0.48], glass: [0.68, 0.47], size: 0.67, tilt: 0.06, depth: 300 },
-  { zoom: 2.15, focus: CHEEK, at: [0.36, 0.48], glass: [0.33, 0.47], size: 0.67, tilt: 0.12, depth: 462 },
+  { zoom: 1.65, focus: CHEEK, at: [0.66, 0.48], glass: [0.66, 0.52], size: 0.52, tilt: 0.08, depth: -330 },
+  { zoom: 1.85, focus: CHEEK, at: [0.68, 0.48], glass: [0.67, 0.535], size: 0.63, tilt: 0.06, depth: 50 },
+  { zoom: 2.15, focus: CHEEK, at: [0.36, 0.48], glass: [0.33, 0.53], size: 0.66, tilt: 0.12, depth: 150 },
+  { zoom: 2.25, focus: CHEEK, at: [0.67, 0.48], glass: [0.68, 0.53], size: 0.67, tilt: 0.06, depth: 300 },
+  { zoom: 2.15, focus: CHEEK, at: [0.36, 0.48], glass: [0.33, 0.53], size: 0.67, tilt: 0.12, depth: 462 },
   { zoom: 1.02, focus: MID, at: [0.69, 0.5], glass: [0.2, 1.9], size: 0.55, tilt: 0.6, depth: 462 },
 ];
 
 const TALL: Shot[] = WIDE.map((s, i) => ({
   ...s,
-  zoom: i === 0 || i === 6 ? 1.0 : 1.25,
+  zoom: i === 0 || i === 6 ? 1.0 : 1.42,
   at: [0.5, i === 0 || i === 6 ? 0.5 : 0.36],
-  glass: i === 0 || i === 6 ? [0.2, 1.7] : [0.5, 0.335],
+  glass: i === 0 || i === 6 ? [0.2, 1.7] : [0.46, 0.365],
   size: i === 1 ? 0.7 : 0.82,
 }));
 
@@ -229,7 +230,7 @@ export function drawStory(
   const cx = s.glass[0] * w;
   const cy = s.glass[1] * h;
   // on squarer windows the glass shrinks, so it reaches neither words nor menu
-  const r = (s.size * (tall ? Math.min(w, h * 0.52) : Math.min(h, w * 0.62))) / 2;
+  const r = (s.size * (tall ? Math.min(w, h * 0.43) : Math.min(h, w * 0.62))) / 2;
   const q = r / GLASS.ry;
   const reach = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy)) * open;
 

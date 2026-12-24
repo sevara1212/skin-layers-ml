@@ -2551,7 +2551,7 @@ footer {
   }
 }
 
-@media (max-width: 400px) {
+@media (max-width: 480px) {
   .topbar .wordmark span {
     display: none;
   }
@@ -2571,7 +2571,7 @@ footer {
   .story-text h1,
   .story-text h2,
   .story-text:last-of-type h2 {
-    font-size: min(14vw, 10vh);
+    font-size: min(14vw, 7vh);
   }
 
   .story-text p {
