@@ -3,7 +3,7 @@ import type { Dict } from './ru.ts';
 // Typed as the full dictionary: a key added to ru.ts and forgotten here fails the build.
 export const uz: Dict = {
   // ---- client
-  role: 'Manikyur ustasi', services: 'Xizmatlar', book_now: 'Yozilish', photo: (i, n) => `${n} tadan ${i}-rasm`, hours: 'Ish vaqti', day_off: 'Dam olish kuni', reviews: (n) => `${n} ta sharh`,
+  role: 'Manikyur ustasi', services: 'Xizmatlar', book_now: 'Yozilish', photo: (i, n) => `${n} tadan ${i}-rasm`, hours: 'Yaqin kunlar', day_off: 'Dam olish kuni', on_yandex: 'Yandex Xaritalarda ochish', on_map: 'Xaritani ochish', reviews: (n) => `${n} ta sharh`,
   n_services: (n) => `${n} ta xizmat`,
   add: 'Qo‘shish', remove: 'Olib tashlash', next: 'Vaqt tanlash', other: 'Boshqa',
   your_booking: 'Sizning yozuvingiz', your_bookings: 'Sizning yozuvlaringiz', past: 'Oldingi tashriflar', again: 'Yana yozilish',
@@ -16,7 +16,7 @@ export const uz: Dict = {
   cancel_rule: (h) => `Tashrifdan kamida ${h} oldin bepul bekor qilish mumkin.`,
   cancel_rule_deposit: (h) => `Tashrifga ${h}dan kam qolganda bekor qilinsa, depozit ustada qoladi.`,
   pay_title: (s) => `Depozit ${s}`, pay_with: (p) => `${p} orqali to‘lash`, pay_wait: 'To‘lovdan keyin yozuv o‘zi tasdiqlanadi.', pay_check: 'To‘lovni tekshirish',
-  booked: 'Siz yozildingiz', moved: 'Yozuv ko‘chirildi', booked_note: 'Bot bir kun va bir soat oldin eslatadi.', booked_no_bot: 'Bot eslata olmaydi: siz unga yozishga ruxsat bermagansiz.', allow_bot: 'Ruxsat berish',
+  booked: 'Siz yozildingiz', moved: 'Yozuv ko‘chirildi', booked_note: 'Manzil va yo‘l bot chatiga yuborildi.', remind_at: 'Bot eslatadi', booked_no_bot: 'Bot eslata olmaydi: siz unga yozishga ruxsat bermagansiz.', allow_bot: 'Ruxsat berish',
   directions: 'Qanday borish mumkin', move: 'Vaqtni o‘zgartirish', cancel: 'Yozuvni bekor qilish', home: 'Bosh sahifa', done: 'Tayyor',
   cancel_ask: 'Yozuv bekor qilinsinmi?', cancel_ask_kept: (s) => `Tashrifga oz vaqt qoldi. Depozit ${s} qaytarilmaydi.`, cancel_ask_refund: (s) => `Depozit ${s} to‘liq qaytariladi.`, cancel_ask_free: 'Bu vaqt boshqalar uchun ochiladi.',
   yes_cancel: 'Bekor qilish', keep: 'Qoldirish',
@@ -30,6 +30,8 @@ export const uz: Dict = {
   // ---- master
   tab_day: 'Yozuvlar', tab_clients: 'Mijozlar', tab_stats: 'Hisobot', tab_settings: 'Sozlamalar', as_client: 'Mijoz ko‘rinishi', as_master: 'Kabinetga',
   empty_day: 'Yozuvlar yo‘q', empty_day_text: 'Havolani Instagramda ulashing yoki dam olsangiz, vaqtni yoping.',
+  hours_open: 'Qabul qilaman', hours_off: 'Qabul qilmayman', hours_own: 'Shu kun uchun vaqt', hours_usual: 'Odatdagi haftadek', change: 'O‘zgartirish',
+  hours_how: 'Yozilish uchun ochish uchun vaqtni bosing. Yopish uchun yana bosing.', hours_has: 'yozuv bor', hours_reset: 'Odatdagidek', hours_clear: 'Dam olish', lunch: 'Obed', hours_same: 'Shu kunlarga ham qo‘yish', hours_saved: 'Vaqt saqlandi',
   block: 'Vaqtni yopish', block_all_day: 'Butun kun', from: 'Dan', to: 'Gacha', from_day: 'Qaysi kundan', to_day: 'Qaysi kungacha', note: 'O‘zingiz uchun eslatma', block_save: 'Vaqtni yopish', blocked: 'Yopiq', unblock: 'Vaqtni ochish', unblock_ask: 'Bu vaqt yozilish uchun ochilsinmi?',
   blocked_ok: 'Vaqt yopildi', conflict: 'Yopiq vaqtda', conflicts: (n) => `${n} ta yozuv yopiq vaqtga to‘g‘ri keldi`, conflicts_text: 'Ular bekor qilinmagan. Ko‘chiring yoki bekor qiling.',
   refunds: (n) => `${n} ta depozitni qaytaring`,
@@ -40,13 +42,13 @@ export const uz: Dict = {
   no_bot: 'Bot bu mijozga yoza olmaydi. O‘zingiz bog‘laning.',
   clients_empty: 'Birinchi yozuvdan keyin mijozlar shu yerda ko‘rinadi', visits: (n) => (n ? `${n} ta tashrif` : 'Hali kelmagan'), last_visit: 'Oxirgi tashrif', no_shows_n: (n) => `${n} marta kelmagan`, notes: 'Eslatmalar', notes_ph: 'Allergiya, sevimli ranglar, tirnoq shakli', search: 'Ism yoki telefon',
   week: 'Hafta', month: 'Oy', s_bookings: 'Yozuvlar', s_revenue: 'Daromad', s_expected: 'Yana kutilmoqda', s_no_shows: 'Kelmaganlar',
-  set_services: 'Xizmatlar va narxlar', set_hours: 'Ish vaqti', set_rules: 'Yozilish qoidalari', set_deposit: 'Depozit', set_profile: 'Profil', set_photos: 'Rasmlar', photos_how: 'Rasmlarni bot chatiga yuboring, ular shu yerda paydo bo‘ladi. Birinchi rasm muqova bo‘ladi.', photos_stock: 'Hozir fotobank rasmlari turibdi. Botga o‘z ishlaringizni yuboring, ular o‘rnini egallaydi.', cover: 'Muqova', make_cover: 'Muqova qilish', set_link: 'Mijozlar uchun havola', copied: 'Havola nusxalandi', set_on: 'Yoqilgan', set_off: 'O‘chirilgan', set_lang: 'Til',
+  set_services: 'Xizmatlar va narxlar', set_hours: 'Odatdagi hafta', set_hours_text: 'Bu tayyor namuna. Har kungi vaqtni «Yozuvlar» bo‘limida o‘zgartirasiz.', set_rules: 'Yozilish qoidalari', set_deposit: 'Depozit', set_profile: 'Profil', set_photos: 'Rasmlar', photos_how: 'Rasmlarni bot chatiga yuboring, ular shu yerda paydo bo‘ladi. Birinchi rasm muqova bo‘ladi.', photos_stock: 'Hozir fotobank rasmlari turibdi. Botga o‘z ishlaringizni yuboring, ular o‘rnini egallaydi.', cover: 'Muqova', make_cover: 'Muqova qilish', set_link: 'Mijozlar uchun havola', copied: 'Havola nusxalandi', set_on: 'Yoqilgan', set_off: 'O‘chirilgan', set_lang: 'Til',
   save: 'Saqlash', saved: 'Saqlandi', add_service: 'Xizmat qo‘shish', delete: 'O‘chirish', delete_ask: 'Xizmat o‘chirilsinmi? Mavjud yozuvlar saqlanib qoladi.', hidden: 'Mijozlarga ko‘rinmaydi', visible: 'Mijozlarga ko‘rsatish',
   f_name: 'Nomi (ruscha)', f_name_uz: 'Nomi (o‘zbekcha)', f_category: 'Bo‘lim (ruscha)', f_category_uz: 'Bo‘lim (o‘zbekcha)', f_price: 'Narxi, so‘m', f_duration: 'Davomiyligi, daq', no_price: 'Narxni kiriting',
-  f_master: 'Ism (ruscha)', f_master_uz: 'Ism (o‘zbekcha)', f_master_gen: 'Ism «у кого?» shaklida (ruscha)', f_master_gen_hint: 'Masalan, Диёры. Ruscha eslatmalar uchun kerak.', f_bio: 'O‘zingiz haqingizda', f_address: 'Manzil', f_map: 'Xarita havolasi', f_map_hint: 'Bo‘sh qoldirish mumkin: manzil bo‘yicha topiladi.', f_insta: 'Instagram', f_rating: 'Reyting', f_reviews: 'Sharhlar soni',
+  f_master: 'Ism (ruscha)', f_master_uz: 'Ism (o‘zbekcha)', f_master_gen: 'Ism «у кого?» shaklida (ruscha)', f_master_gen_hint: 'Masalan, Диёры. Ruscha eslatmalar uchun kerak.', f_bio: 'O‘zingiz haqingizda', f_address: 'Manzil', f_map: 'Xarita havolasi', f_map_hint: 'Bo‘sh qoldirish mumkin: Yandex Xaritalar manzil bo‘yicha ochiladi.', pin_no: 'Botga joylashuvni yuboring (skrepka → Joylashuv), shunda mijozlar yozilgandan keyin xaritadagi nuqtani oladi.', video_no: 'Botga qanday kelish haqidagi videoni yuboring, mijozlar uni yozilgandan keyin oladi.', video_yes: 'Qanday kelish haqidagi video saqlangan. Almashtirish uchun botga yangisini yuboring.', pin_yes: 'Xaritadagi nuqta saqlangan. Manzil o‘zgarsa, botga yangi joylashuvni yuboring.', f_insta: 'Instagram', f_rating: 'Reyting', f_reviews: 'Sharhlar soni',
   f_buffer: 'Mijozlar orasidagi tanaffus, daq', f_step: 'Vaqt qadami, daq', f_notice: 'Eng yaqin yozuv, necha daqiqa oldin', f_cutoff: 'Bepul bekor qilish, necha soat oldin',
   dep_toggle: 'Depozit olish', dep_amount: 'Summa, so‘m', dep_text: 'Mijoz Payme yoki Click orqali to‘laydi, vaqt 10 daqiqa saqlanadi. Siz bekor qilsangiz, depozit to‘liq qaytariladi.', dep_off: 'Depozitni yoqish uchun Payme yoki Clickni ulang. Qanday ulash qo‘llanmada yozilgan.',
-  d_client: 'Mijoz', d_master: 'Diyora', d_msgs: 'Xabarlar', d_app: 'Ilova', d_her_phone: 'Diyoraning telefoni', d_client_phone: 'Mijozning telefoni', d_hint: 'Chapda yoziling, Diyora o‘ngda darhol xabar oladi. Ismlar, sharhlar va raqamlar namuna uchun.', d_mini: 'mini ilova', d_bot: 'bot', d_menu: 'Yozilish',
+  d_video: 'Bu yerda Diyoraning videosi bo‘ladi', d_client: 'Mijoz', d_master: 'Diyora', d_msgs: 'Xabarlar', d_app: 'Ilova', d_her_phone: 'Diyoraning telefoni', d_client_phone: 'Mijozning telefoni', d_later: (d, t) => `${d}, soat ${t} da keladi`, d_mini: 'mini ilova', d_bot: 'bot', d_menu: 'Yozilish',
 
   errors: {
     server: 'Xatolik yuz berdi. Yana urinib ko‘ring.', network: 'Aloqa yo‘q. Internetni tekshiring.', open_in_telegram: 'Ilovani yopib, qayta oching.', forbidden: 'Kabinet faqat usta uchun.',

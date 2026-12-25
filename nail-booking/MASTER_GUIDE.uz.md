@@ -4,9 +4,13 @@ Botni oching va **Kabinetni ochish** tugmasini bosing.
 
 **Narx yoki xizmatni o‘zgartirish.** Sozlamalar → Xizmatlar va narxlar → xizmatni bosing → o‘zgartiring → Saqlash. Xizmatni vaqtincha yashirish uchun «Mijozlarga ko‘rsatish»ni o‘chiring.
 
-**Ish vaqti yoki dam olish kuni.** Sozlamalar → Ish vaqti. Dam olish kuni bo‘lsa, o‘sha kunni o‘chiring.
+**Har kungi vaqt.** Yozuvlar → kunni tanlang → «O‘zgartirish». Vaqtni ochish uchun bosing, yopish uchun yana bosing. Obed ham shu yerda yoqiladi, vaqti ixtiyoriy. «Dam olish» butun kunni yopadi, «Shu kunlarga ham qo‘yish» vaqtni boshqa kunlarga nusxalaydi. Hech narsa o‘zgartirmasangiz, Sozlamalar → Odatdagi hafta amal qiladi.
 
-**Vaqtni yopish** (tushlik, shifokor, ta’til). Yozuvlar → Vaqtni yopish. Mijozlar bu soatlarni darhol ko‘rmay qoladi. Agar u yerda yozuv bo‘lsa, u bekor qilinmaydi: ilova uni qizil rangda ko‘rsatadi, qarorni siz qabul qilasiz.
+**Xaritadagi nuqta.** Botga joylashuvni yuboring (skrepka → Joylashuv). Mijoz uni yozilgandan keyin darhol oladi. Manzil o‘zgarsa, yangisini yuboring.
+
+**Qanday kelish videosi.** Bekatdan eshikkacha qisqa video oling va botga bir marta yuboring. Mijozlar uni yozilgandan keyin oladi.
+
+**Vaqtni yopish** (shifokor, bir necha kunlik ta’til). Yozuvlar → Vaqtni yopish. Mijozlar bu soatlarni darhol ko‘rmay qoladi. Agar u yerda yozuv bo‘lsa, u bekor qilinmaydi: ilova uni qizil rangda ko‘rsatadi, qarorni siz qabul qilasiz.
 
 **Yangi yozuv.** Bot xabar yuboradi. Mijoz allaqachon yozilgan; «Tasdiqlash» siz ko‘rganingizni bildiradi.
 

@@ -31,3 +31,5 @@ export const loc = (x: { name: string; name_uz?: string }) => (lang === 'uz' && 
 export const locCat = (x: { category: string; category_uz?: string }) => (lang === 'uz' && x.category_uz) || x.category;
 export const itemNames = (b: { items: { name: string; name_uz?: string }[] }) => b.items.map(loc).join(' + ');
 export const errorText = (e: unknown) => T.errors[(e as any)?.code] ?? T.errors.server;
+/** "10:00 – 14:00, 16:00 – 20:00" */
+export const spansText = (list: [number, number][]) => list.map(([a, z]) => `${f.hhmm(a)}\u00a0–\u00a0${f.hhmm(z)}`).join(', ');

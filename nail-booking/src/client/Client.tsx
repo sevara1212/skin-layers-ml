@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Booking, Day, Me, Service } from '../../shared/types.ts';
-import { addDays, dayOf, hhmm, minutesOf, timeOf, weekday } from '../../shared/time.ts';
-import { T, dur, itemNames, lang, loc, locCat, longDay, money, monthShort, shortDay, weekShort } from '../i18n/index.ts';
+import { DAY, MIN, addDays, dayOf, minutesOf, timeOf } from '../../shared/time.ts';
+import { T, dur, itemNames, lang, loc, locCat, longDay, money, monthShort, shortDay, spansText, weekShort } from '../i18n/index.ts';
 import { get, post } from '../api.ts';
 import { askPhone, askWrite, openUrl, tap, tg } from '../tg.ts';
 import { AskSheet, Failed, Icon, LangSwitch, MainAction, PaintedNail, Row, Screen, Skeleton, Star, toast, useAction, useLoad, type Ask } from '../ui.tsx';
@@ -52,7 +52,6 @@ function Home({ me, cart, chosen, setCart, next, open, repeat, toMaster }: { me:
   const groups = useMemo(() => { const g = new Map<string, Service[]>(); for (const s of me.services) { const k = locCat(s) || T.other; g.set(k, [...(g.get(k) ?? []), s]); } return [...g]; }, [me.services, lang]);
   const live = me.bookings.filter((b) => (b.status === 'confirmed' && ms(b.ends_at) > Date.now()) || (b.status === 'cancelled' && b.cancelled_by === 'master' && b.can_move && ms(b.starts_at) > Date.now())).reverse();
   const last = me.bookings.find((b) => b.status === 'completed');
-  const today = weekday(dayOf(Date.now(), off));
   const toggle = (id: number) => { tap(); setCart(cart.includes(id) ? cart.filter((x) => x !== id) : [...cart, id]); };
   const menu = useRef<HTMLElement>(null);
   const total = chosen.reduce((n, s) => n + s.price, 0), len = chosen.reduce((n, s) => n + s.duration_min, 0);
@@ -63,13 +62,9 @@ function Home({ me, cart, chosen, setCart, next, open, repeat, toMaster }: { me:
       <div class="panel">
         {toMaster && <button class="chip corner" onClick={toMaster}>{T.as_master}</button>}
         <h1>{loc(p)}</h1>
-        <p class="muted">{T.role}</p>
-        {p.rating && <p class="rating"><Star /><b>{p.rating.toFixed(1).replace('.', ',')}</b>{!!p.reviews_count && <span class="muted">{T.reviews(p.reviews_count)}</span>}</p>}
+        <p class="rating"><span class="muted">{T.role}</span>{p.rating && <><Star /><b>{p.rating.toFixed(1).replace('.', ',')}</b>{!!p.reviews_count && <span class="muted">{T.reviews(p.reviews_count)}</span>}</>}</p>
         {p.bio && <p class="muted">{p.bio}</p>}
-        {(p.address || p.instagram) && <div class="chips">
-          {p.address && <button class="chip" onClick={() => openUrl(p.map_url)}><Icon n="pin" s={18} />{p.address}</button>}
-          {p.instagram && <button class="chip" onClick={() => openUrl('https://instagram.com/' + p.instagram)}><Icon n="insta" s={18} />{p.instagram}</button>}
-        </div>}
+        {p.map_url && <div class="card rows place"><Row icon="pin" onClick={() => openUrl(p.map_url)}>{p.address || T.directions}<small class="muted">{mapText(p.map_url)}</small></Row></div>}
 
         {live.length > 0 && <section><h2>{live.length > 1 ? T.your_bookings : T.your_booking}</h2>
           {live.map((b) => <button key={b.id} class="card booking" onClick={() => open(b)}>
@@ -79,19 +74,19 @@ function Home({ me, cart, chosen, setCart, next, open, repeat, toMaster }: { me:
         {!live.length && last && <button class="card booking" onClick={() => repeat(last)}><span class="dot"><Icon n="move" s={20} /></span><span><b>{T.again}</b><span class="muted">{itemNames(last)}</span></span><Icon n="right" s={18} /></button>}
 
         {groups.map(([cat, list], i) => (
-          <section key={cat} ref={i ? undefined : menu}><h2>{cat}</h2>
+          <section key={cat} ref={i ? undefined : menu}><h2>{cat}</h2><div class="card menu">
             {list.map((s) => { const on = cart.includes(s.id); return (
-              <button key={s.id} class={'card service' + (on ? ' on' : '')} aria-pressed={on} onClick={() => toggle(s.id)}>
-                <span><b>{loc(s)}</b><span class="muted">{dur(s.duration_min)}</span><span class="price">{money(s.price)}</span></span>
+              <button key={s.id} class={'service' + (on ? ' on' : '')} aria-pressed={on} onClick={() => toggle(s.id)}>
+                <span><b>{loc(s)}</b><span><span class="price">{money(s.price)}</span><span class="muted">{dur(s.duration_min)}</span></span></span>
                 <span class="round add" aria-label={on ? T.remove : T.add}><Icon n={on ? 'check' : 'plus'} /></span>
-              </button>); })}
+              </button>); })}</div>
           </section>
         ))}
 
         <section><h2>{T.hours}</h2>
-          <dl class="hours">{me.hours.map((h) => { const d = addDays('2024-01-01', h.weekday); return ( // 1 Jan 2024 was a Monday
-            <div key={h.weekday} class={h.weekday === today ? 'now' : ''}><dt><i class={h.is_off ? 'off' : ''} />{weekdayName(d)}</dt><dd>{h.is_off ? T.day_off : `${hhmm(h.start_min)} – ${hhmm(h.end_min)}`}</dd></div>); })}</dl>
+          <dl class="hours">{me.week.map((d, i) => <div key={d.day} class={i ? '' : 'now'}><dt><i class={d.spans.length ? '' : 'off'} />{i === 0 ? T.today : i === 1 ? T.tomorrow : <>{weekdayName(d.day)}<span class="muted">{shortDay(d.day)}</span></>}</dt><dd>{d.spans.length ? d.spans.map((x) => <span key={x[0]}>{spansText([x])}</span>) : T.day_off}</dd></div>)}</dl>
         </section>
+        {p.instagram && <div class="card rows"><Row icon="insta" onClick={() => openUrl('https://instagram.com/' + p.instagram)}>{p.instagram}<small class="muted">Instagram</small></Row></div>}
       </div>
       <div class="bar split">{chosen.length ? <><span><b>{money(total)}</b><span class="muted">{T.n_services(chosen.length)}, {dur(len)}</span></span><button class="btn" onClick={next}>{T.next}</button></>
         : <><span class="muted">{T.n_services(me.services.length)}</span><button class="btn" onClick={() => menu.current?.scrollIntoView({ behavior: 'smooth' })}>{T.book_now}</button></>}</div>
@@ -109,6 +104,7 @@ function Gallery({ photos }: { photos: string[] }) {
     </div>
   );
 }
+const mapText = (url: string) => (/yandex/i.test(url) ? T.on_yandex : T.on_map);
 export const weekdayName = (d: string) => { const s = longDay(d).split(', ')[1]; return s[0].toUpperCase() + s.slice(1); };
 export const DateTile = ({ day }: { day: string }) => <span class="datetile"><span>{weekShort(day)}</span><b>{Number(day.slice(8))}</b><span>{monthShort(day)}</span></span>;
 
@@ -204,6 +200,8 @@ function BookingPage({ me, b: first, fresh, home, move, repeat }: { me: Me; b: B
   const p = me.profile, off = p.tz_offset_min, s = ms(b.starts_at), d = money(b.deposit_amount), paid = b.deposit_status === 'paid';
   const open = b.status === 'confirmed' && s > Date.now(), byMaster = b.status === 'cancelled' && b.cancelled_by === 'master';
   useEffect(() => { if (fresh && tg && !me.can_message) get<Me>('/me').then((m) => setCanMsg(m.can_message)).catch(() => {}); }, []);
+  // The same rules as claim_24h and claim_1h in the database.
+  const later = [s - DAY > Date.now() && s - DAY, s - 90 * MIN > Date.now() && s - 60 * MIN].filter((t): t is number => !!t);
   const money_note = ({ paid: T.deposit_paid, refund_due: T.refund_due, refunded: T.refunded, kept: T.deposit_kept } as Record<string, string>)[b.deposit_status];
   return (
     <Screen back={home}>
@@ -211,10 +209,10 @@ function BookingPage({ me, b: first, fresh, home, move, repeat }: { me: Me; b: B
       <p class={'bigdate' + (b.status === 'cancelled' ? ' gone' : '') + (fresh ? ' center' : '')}>{shortDay(dayOf(s, off))}, {timeOf(s, off)}</p>
       <p class={'muted' + (fresh ? ' center' : '')}>{itemNames(b)}, {money(b.price)}{money_note && <><br />{money_note}{b.deposit_status !== 'refund_due' && `, ${d}`}</>}</p>
       {byMaster && <p>{b.deposit_status === 'awaiting_choice' ? T.master_cancelled : T.master_cancelled_free}</p>}
-      {fresh && (canMsg || !tg ? <p class="muted center">{T.booked_note}</p> : <p class="muted center">{T.booked_no_bot} <button class="link" onClick={async () => setCanMsg(await askWrite())}>{T.allow_bot}</button></p>)}
+      {fresh && (canMsg || !tg ? <p class="muted center">{T.booked_note}{later.length > 0 && <><br />{T.remind_at}: {later.map((t) => `${shortDay(dayOf(t, off))}, ${timeOf(t, off)}`.replace(/ /g, '\u00a0')).join(lang === 'uz' ? ' va ' : ' и ')}</>}</p> : <p class="muted center">{T.booked_no_bot} <button class="link" onClick={async () => setCanMsg(await askWrite())}>{T.allow_bot}</button></p>)}
       <div class="card rows">
         {b.can_move && <Row icon="move" onClick={() => move(b)}>{byMaster ? T.pick_time : T.move}</Row>}
-        {open && p.map_url && <Row icon="pin" onClick={() => openUrl(p.map_url)}>{T.directions}</Row>}
+        {open && p.map_url && <Row icon="pin" onClick={() => openUrl(p.map_url)}>{p.address || T.directions}<small class="muted">{mapText(p.map_url)}</small></Row>}
         {b.deposit_status === 'awaiting_choice' && <Row icon="back" onClick={() => go(async () => setB(await post(`/bookings/${b.id}/refund`)))}>{T.refund}</Row>}
         {!open && !byMaster && <Row icon="move" onClick={() => repeat(b)}>{T.again}</Row>}
         {open && <Row icon="close" onClick={() => setAsk({ title: T.cancel_ask, text: paid ? (b.late ? T.cancel_ask_kept(d) : T.cancel_ask_refund(d)) : T.cancel_ask_free, yes: T.yes_cancel, no: T.keep, danger: true, run: async () => setB(await post(`/bookings/${b.id}/cancel`)) })}>{T.cancel}</Row>}

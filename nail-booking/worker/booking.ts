@@ -2,12 +2,12 @@ import { MASTER, AppError, payReady, type Env } from './env.ts';
 import { Db, isConflict } from './db.ts';
 import { Telegram, esc, type Button, type TgUser } from './telegram.ts';
 import { texts, type When } from './texts.ts';
-import type { Block, Booking, Day, DepositStatus, Hours, Item, MasterBooking, Profile, Service, Settings } from '../shared/types.ts';
-import { DAY, MIN, addDays, dayOf, dayStart, timeOf, weekday, type Lang } from '../shared/time.ts';
-import { freeSlots, outsideHours, type Busy } from '../shared/slots.ts';
+import type { Block, Booking, Day, DayHours, DepositStatus, Hours, Item, MasterBooking, Profile, Service, Settings } from '../shared/types.ts';
+import { DAY, MIN, addDays, dayOf, dayStart, timeOf, type Lang } from '../shared/time.ts';
+import { freeSlots, hoursOf, openSpans, outsideHours, type Busy, type Plan } from '../shared/slots.ts';
 import { reverseClick } from './pay.ts';
 
-export interface MasterRow extends Omit<Settings, 'photos' | 'payments_ready'> { id: number; lang: Lang }
+export interface MasterRow extends Omit<Settings, 'photos' | 'payments_ready' | 'has_pin' | 'has_video'> { id: number; lang: Lang; lat: number | null; lng: number | null; route_video: string | null }
 export interface ClientRow { id: number; tg_id: number; name: string; username: string | null; phone: string | null; lang: Lang; notes: string; can_message: boolean }
 export interface BookingRow extends Omit<Booking, 'can_move' | 'late'> {
   client_id: number; busy_until: string; cancelled_at: string | null; payment_id: number | null;
@@ -26,11 +26,20 @@ const ms = (s: string) => Date.parse(s);
 /** Everything one request needs. `bg` runs work after the response is sent. */
 export class Salon {
   db: Db; tg: Telegram;
-  private _m?: Promise<MasterRow>; private _h?: Promise<Hours[]>;
+  private _m?: Promise<MasterRow>; private _p?: Promise<Plan>;
   constructor(public env: Env, public bg: (p: Promise<unknown>) => void) { this.db = new Db(env); this.tg = new Telegram(env); }
 
   master() { return (this._m ??= this.db.one<MasterRow>('masters', `id=eq.${MASTER}`).then((m) => { if (!m) throw new Error('No master row: run db/seed.sql'); return m; })); }
-  hours() { return (this._h ??= this.db.all<Hours>('working_hours', `master_id=eq.${MASTER}&order=weekday&select=weekday,is_off,start_min,end_min`)); }
+  hours() { return this.db.all<Hours>('working_hours', `master_id=eq.${MASTER}&order=weekday&select=weekday,is_off,start_min,end_min`); }
+  plan() {
+    return (this._p ??= Promise.all([this.hours(), this.db.all<DayHours>('day_hours', `master_id=eq.${MASTER}&day=gte.${dayOf(Date.now() - DAY, 0)}&select=day,spans,lunch`)]).then(([week, days]) => ({ week, days })));
+  }
+  /** Real open hours for the next 7 days, for her public page. */
+  async week(): Promise<DayHours[]> {
+    const [m, plan] = await Promise.all([this.master(), this.plan()]), off = m.tz_offset_min, today = dayOf(Date.now(), off), a = dayStart(today, off);
+    const blocks = (await this.db.all<Block>('blocks', `master_id=eq.${MASTER}&starts_at=lt.${iso(a + 7 * DAY)}&ends_at=gt.${iso(a)}&select=starts_at,ends_at`)).map((b) => ({ s: ms(b.starts_at), e: ms(b.ends_at) }));
+    return Array.from({ length: 7 }, (_, i) => addDays(today, i)).map((day) => ({ day, spans: openSpans(day, plan, blocks, off) }));
+  }
   services(onlyActive: boolean) { return this.db.all<Service>('services', `master_id=eq.${MASTER}&deleted=is.false${onlyActive ? '&active=is.true' : ''}&order=sort,id&select=id,name,name_uz,category,category_uz,duration_min,price,active,sort`); }
   isMaster(tgId: number) { return String(tgId) === String(this.env.MASTER_TG_ID); }
 
@@ -69,7 +78,7 @@ export class Salon {
   }
   /** `from` lets "book again in 3 weeks" open further ahead; only returning clients may do that. */
   async days(durationMin: number, from: string | null, returning: boolean, except?: string): Promise<Day[]> {
-    const [m, hours] = await Promise.all([this.master(), this.hours()]);
+    const [m, plan] = await Promise.all([this.master(), this.plan()]);
     const off = m.tz_offset_min, now = Date.now(), today = dayOf(now, off);
     const last = addDays(today, (returning ? WINDOW_RETURNING : WINDOW) - 1);
     const start = from && from > today ? (from > last ? last : from) : today;
@@ -77,8 +86,8 @@ export class Salon {
     const busy = await this.busy(dayStart(start, off), dayStart(list.at(-1)!, off) + DAY, except);
     const rules = { bufferMin: m.buffer_min, stepMin: m.slot_step_min, noticeMin: m.min_notice_min, off };
     return list.map((day) => ({
-      day, off: hours.find((h) => h.weekday === weekday(day))?.is_off ?? true,
-      slots: freeSlots(day, hours, busy, durationMin, rules, now).map(iso),
+      day, off: !hoursOf(day, plan).spans.length,
+      slots: freeSlots(day, plan, busy, durationMin, rules, now).map(iso),
     }));
   }
   private async assertFree(start: number, durationMin: number, returning: boolean, except?: string) {
@@ -119,13 +128,13 @@ export class Salon {
   }
   async masterViews(rows: Joined[]): Promise<MasterBooking[]> {
     if (!rows.length) return [];
-    const [m, hours] = await Promise.all([this.master(), this.hours()]);
+    const [m, plan] = await Promise.all([this.master(), this.plan()]);
     const from = Math.min(...rows.map((b) => ms(b.starts_at))), to = Math.max(...rows.map((b) => ms(b.ends_at)));
     const blocks = await this.db.all<Block>('blocks', `master_id=eq.${MASTER}&starts_at=lt.${iso(to)}&ends_at=gt.${iso(from)}`);
     return Promise.all(rows.map(async (b) => {
       const s = ms(b.starts_at), e = ms(b.ends_at), { id, name, username, phone, can_message } = b.clients;
       return { ...await this.view(b), client: { id, name, username, phone, can_message }, master_confirmed_at: b.master_confirmed_at, reschedule_offered_at: b.reschedule_offered_at,
-        conflict: b.status === 'confirmed' && e > Date.now() && (blocks.some((x) => ms(x.starts_at) < e && ms(x.ends_at) > s) || outsideHours(s, e, hours, m.tz_offset_min)) };
+        conflict: b.status === 'confirmed' && e > Date.now() && (blocks.some((x) => ms(x.starts_at) < e && ms(x.ends_at) > s) || outsideHours(s, e, plan, m.tz_offset_min)) };
     }));
   }
   /** Future confirmed bookings that now sit in blocked time or outside her hours. Never cancelled for her. */
@@ -181,7 +190,8 @@ export class Salon {
   async announce(id: string) {
     const [b, m] = await Promise.all([this.booking(id), this.master()]), w = this.when(b, m, b.clients.lang), W = this.when(b, m, m.lang), paid = b.deposit_status === 'paid' ? b.deposit_amount : 0;
     const t = texts(b.clients.lang), M = texts(m.lang);
-    const sent = await this.sendClient(b.clients, t.booked(w, b.price, m.address, paid), [[...this.mapBtn(m, t.b_map), this.app(t.b_move, `r=${b.id}`)]]);
+    const sent = await this.sendClient(b.clients, t.booked(w, b.price, m.address, paid), [this.mapBtn(m, b.clients.lang), [this.app(t.b_move, `r=${b.id}`)]].filter((x) => x.length));
+    if (sent === 'ok') { if (m.lat !== null) await this.sendPlace(b.clients.tg_id, m, b.clients.lang); await this.sendRoute(b.clients.tg_id, m, b.clients.lang); }
     await this.sendMaster(M.m_new(W, who(b.clients), b.price, paid) + (sent === 'blocked' ? '\n\n' + M.m_no_reminders : ''),
       [[{ text: M.b_confirm, callback_data: `m:ok:${b.id}` }, ...chatBtn(b.clients, M.b_message)]]);
   }
@@ -202,7 +212,7 @@ export class Salon {
     } catch (e) { if (isConflict(e)) throw new AppError('slot_taken', 409); throw e; }
     if (!r) throw new AppError('outdated', 409);
     const w = this.when(r, m, b.clients.lang), t = texts(b.clients.lang), M = texts(m.lang);
-    this.bg(this.sendClient(b.clients, t.moved(w, m.address), [[...this.mapBtn(m, t.b_map), this.app(t.b_move, `r=${b.id}`)]]));
+    this.bg(this.sendClient(b.clients, t.moved(w, m.address), [this.mapBtn(m, b.clients.lang), [this.app(t.b_move, `r=${b.id}`)]].filter((x) => x.length)));
     this.bg(this.sendMaster(M.m_moved(this.when(r, m, m.lang), who(b.clients)), [[{ text: M.b_confirm, callback_data: `m:ok:${b.id}` }, ...chatBtn(b.clients, M.b_message)]]));
     return r;
   }
@@ -298,7 +308,7 @@ export class Salon {
     for (const [rows, text] of [[day, 'remind24'], [hour, 'remind1']] as const)
       for (const r of rows) jobs.push(async () => {
         const b = await this.booking(r.id), t = texts(b.clients.lang);
-        await this.sendClient(b.clients, t[text](this.when(b, m, b.clients.lang), b.clients.lang === 'uz' ? byName(m, 'uz') : m.name_gen || m.name), [[{ text: t.b_yes, callback_data: `c:yes:${b.id}` }, { text: t.b_no, callback_data: `c:no:${b.id}` }]]);
+        await this.sendClient(b.clients, t[text](this.when(b, m, b.clients.lang), b.clients.lang === 'uz' ? byName(m, 'uz') : m.name_gen || m.name, m.address), [[{ text: t.b_yes, callback_data: `c:yes:${b.id}` }, { text: t.b_no, callback_data: `c:no:${b.id}` }], this.mapBtn(m, b.clients.lang)].filter((x) => x.length));
       });
     for (const r of done) jobs.push(() => this.thank(r.id));
     for (const r of silent) jobs.push(async () => this.payBack(await this.booking(r.id)));
@@ -321,10 +331,27 @@ export class Salon {
   // ------------------------------------------------------------ bits
   when(b: BookingRow, m: MasterRow, lang: Lang): When { const s = ms(b.starts_at); return { day: dayOf(s, m.tz_offset_min), time: timeOf(s, m.tz_offset_min), what: names(b, lang) }; }
   app(text: string, query: string): Button { return { text, web_app: { url: `${this.env.APP_URL}/${query && '?' + query}` } }; }
-  private mapBtn(m: MasterRow, text: string): Button[] { const url = mapUrl(m); return url ? [{ text, url }] : []; }
+  mapBtn(m: MasterRow, lang: Lang): Button[] { const url = mapUrl(m), t = texts(lang); return url ? [{ text: /yandex/i.test(url) ? t.b_yandex : t.b_map, url }] : []; }
+  /** Her "how to get there" video, a normal one or a round one. */
+  async sendRoute(chat: number | string, m: MasterRow, lang: Lang) {
+    if (!m.route_video) return;
+    const [kind, id] = m.route_video.split(':');
+    const r = kind === 'video_note' ? await this.tg.call('sendVideoNote', { chat_id: chat, video_note: id }) : await this.tg.call('sendVideo', { chat_id: chat, video: id, caption: texts(lang).route, supports_streaming: true });
+    if (!r.ok) console.error('telegram video', r.error_code, r.description);
+  }
+  /** The map pin itself (Telegram opens it in any maps app), or the address in words until she has sent one. */
+  async sendPlace(chat: number | string, m: MasterRow, lang: Lang) {
+    const t = texts(lang), kb = [this.mapBtn(m, lang)].filter((x) => x.length);
+    if (m.lat !== null && m.lng !== null) {
+      const r = await this.tg.call('sendVenue', { chat_id: chat, latitude: m.lat, longitude: m.lng, title: byName(m, lang), address: m.address || t.on_map, ...(kb.length ? { reply_markup: { inline_keyboard: kb } } : {}) });
+      if (r.ok) return;
+      console.error('telegram venue', r.error_code, r.description);
+    }
+    await this.tg.send(chat, m.address ? `📍 ${esc(m.address)}` : t.no_address, kb);
+  }
 }
 
-export const mapUrl = (m: Pick<MasterRow, 'map_url' | 'address'>) => m.map_url || (m.address ? `https://yandex.uz/maps/?text=${encodeURIComponent('Ташкент, ' + m.address)}` : '');
+export const mapUrl = (m: Pick<MasterRow, 'map_url' | 'address' | 'lat' | 'lng'>) => m.map_url || (m.lat !== null ? `https://yandex.uz/maps/?pt=${m.lng},${m.lat}&z=17&l=map` : m.address ? `https://yandex.uz/maps/?text=${encodeURIComponent('Ташкент, ' + m.address)}` : '');
 export const names = (b: { items: Item[] }, lang: Lang) => b.items.map((i) => (lang === 'uz' && i.name_uz) || i.name).join(' + ');
 export const byName = (m: MasterRow, lang: Lang) => (lang === 'uz' && m.name_uz) || m.name;
 const who = (c: ClientRow) => [esc(c.name), c.username && '@' + esc(c.username), c.phone && esc(c.phone)].filter(Boolean).join('\n');

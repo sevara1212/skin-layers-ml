@@ -5,7 +5,7 @@ import { MIN } from '../shared/time.ts';
 import { esc, type TgUser } from './telegram.ts';
 
 interface Update {
-  message?: { chat: { id: number; type: string }; from?: TgUser; text?: string; photo?: { file_id: string; width: number }[]; contact?: { phone_number: string; user_id?: number } };
+  message?: { chat: { id: number; type: string }; from?: TgUser; text?: string; location?: { latitude: number; longitude: number }; video?: { file_id: string }; video_note?: { file_id: string }; photo?: { file_id: string; width: number }[]; contact?: { phone_number: string; user_id?: number } };
   callback_query?: { id: string; from: TgUser; data?: string; message?: { message_id: number; chat: { id: number }; text?: string; } };
 }
 
@@ -22,7 +22,20 @@ const langBtn = (now: 'ru' | 'uz') => (now === 'uz' ? { text: '🌐 Русски
 async function onMessage(s: Salon, msg: NonNullable<Update['message']>, from: TgUser) {
   const chat = msg.chat.id, m = await s.master(), M = texts(m.lang);
   if (msg.text?.startsWith('/id')) return s.tg.send(chat, M.yourId(from.id)); // for the setup guide
+  const asksPlace = /^\/(location|address)\b/.test(msg.text ?? '');
   if (s.isMaster(from.id)) {
+    if (msg.location) {
+      const { latitude: lat, longitude: lng } = msg.location;
+      await s.db.patch('masters', `id=eq.${MASTER}`, { lat, lng });
+      await s.tg.send(chat, M.m_place);
+      return s.sendPlace(chat, { ...m, lat, lng }, m.lang);
+    }
+    const film = msg.video ? `video:${msg.video.file_id}` : msg.video_note ? `video_note:${msg.video_note.file_id}` : '';
+    if (film) {
+      await s.db.patch('masters', `id=eq.${MASTER}`, { route_video: film });
+      return s.tg.send(chat, M.m_video, [[{ text: M.b_video_off, callback_data: 'm:vd' }]]);
+    }
+    if (asksPlace) { await s.sendPlace(chat, m, m.lang); return s.sendRoute(chat, m, m.lang); }
     if (msg.photo) {
       const best = msg.photo.filter((p) => p.width <= 1280).at(-1) ?? msg.photo[0];
       if ((await s.photos()).length >= MAX_PHOTOS) return s.tg.send(chat, M.m_photo_full(MAX_PHOTOS), [[s.app(M.b_cabinet, '')]]);
@@ -39,8 +52,9 @@ async function onMessage(s: Salon, msg: NonNullable<Update['message']>, from: Tg
     await s.db.patch('clients', `id=eq.${c.id}`, { phone: normPhone(msg.contact.phone_number) });
     return known ? undefined : s.tg.send(chat, t.phone_saved);
   }
+  if (asksPlace) { await s.sendPlace(chat, m, c.lang); return s.sendRoute(chat, m, c.lang); }
   const start = msg.text?.startsWith('/start');
-  return s.tg.send(chat, start ? t.hello(from.first_name ?? '', byName(m, c.lang)) : t.client_hint, [[s.app(t.b_book, '')], ...(start ? [[langBtn(c.lang)]] : [])]);
+  return s.tg.send(chat, start ? t.hello(from.first_name ?? '', byName(m, c.lang)) : t.client_hint, [[s.app(t.b_book, '')], [{ text: t.b_where, callback_data: 'w' }], ...(start ? [[langBtn(c.lang)]] : [])]);
 }
 
 async function onButton(s: Salon, q: NonNullable<Update['callback_query']>, msg: { message_id: number; chat: { id: number }; text?: string }) {
@@ -51,12 +65,14 @@ async function onButton(s: Salon, q: NonNullable<Update['callback_query']>, msg:
     if (a === 'l' && (b1 === 'ru' || b1 === 'uz')) {
       await s.setLang(q.from, b1);
       const t = texts(b1), her = s.isMaster(q.from.id);
-      await s.tg.edit(chat, mid, her ? t.m_hello : t.hello(q.from.first_name ?? '', byName(m, b1)), [[s.app(her ? t.b_cabinet : t.b_book, '')], [langBtn(b1)]]);
+      await s.tg.edit(chat, mid, her ? t.m_hello : t.hello(q.from.first_name ?? '', byName(m, b1)), [[s.app(her ? t.b_cabinet : t.b_book, '')], ...(her ? [] : [[{ text: t.b_where, callback_data: 'w' }]]), [langBtn(b1)]]);
       return s.tg.answer(q.id);
     }
+    if (a === 'w') { const { lang } = await s.client(q.from); await s.sendPlace(chat, m, lang); await s.sendRoute(chat, m, lang); return s.tg.answer(q.id); }
     if (a === 'm') {
       if (!s.isMaster(q.from.id)) return s.tg.answer(q.id);
       if (b1 === 'day') { await s.ackDay(b2); await strip(); return s.tg.answer(q.id, T.m_day_acked); }
+      if (b1 === 'vd') { await s.db.patch('masters', `id=eq.${MASTER}`, { route_video: null }); await strip(); return s.tg.answer(q.id, T.m_video_off); }
       const b = await s.booking(b2);
       if (b1 === 'rf') { const ok = await s.markRefunded(b); await strip(); return s.tg.answer(q.id, ok ? T.m_acked : T.outdated); }
       const ok = (await s.ack(b.id)).length > 0;
@@ -84,7 +100,7 @@ async function onButton(s: Salon, q: NonNullable<Update['callback_query']>, msg:
     if (!live) { await strip(); return s.tg.answer(q.id, t.outdated, true); }
     if (b1 === 'yes' || b1 === 'keep') {
       await s.db.patch('bookings', `id=eq.${id}&status=eq.confirmed`, { client_confirmed_at: new Date().toISOString() });
-      await s.tg.edit(chat, mid, `${esc(msg.text ?? '')}\n\n${t.see_you}`);
+      await s.tg.edit(chat, mid, `${esc(msg.text ?? '')}\n\n${t.see_you}`, [s.mapBtn(m, b.clients.lang)].filter((x) => x.length));
       return s.tg.answer(q.id);
     }
     // "Не смогу": one extra question only when it would cost them the deposit.

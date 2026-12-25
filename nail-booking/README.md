@@ -57,7 +57,7 @@ npm run setup-bot
 
 She does this in the app, no code: **Настройки** → Услуги и цены / Часы работы / Правила записи / Депозит / Профиль. Clients see changes at once; existing bookings keep the price they were made at. Her photos appear when she sends them to the bot; she picks the cover or deletes them in **Настройки → Фото**. Until then the page shows five stock photos from `public/photos` (credits there). Replace them before launch, so clients don't take them for her work.
 
-Before launch she should fill in **Профиль** (address, Instagram, rating) and set a price for **Снятие**, which is hidden until it has one.
+Before launch she should send the bot her location (paperclip → Location), and a short video of the way to her door, so clients get both after booking, fill in **Профиль** (address, Instagram, rating) and set a price for **Снятие**, which is hidden until it has one.
 
 ## Deposits (optional)
 
@@ -76,6 +76,8 @@ Refunds: Click deposits are returned automatically. Payme refunds are made in th
 
 - **No double booking** is enforced by the database (`no_double_booking` in `schema.sql`), not just by hiding times.
 - Tapping a time holds it for 10 minutes. Going to payment gives a fresh 10. A payment that arrives after the time was released is refused.
+- She sets hours for each date in **Записи → Изменить**: any open and closed times, plus obed. Dates she hasn't touched follow **Настройки → Обычная неделя**.
+- After booking the client gets the details with a Yandex Maps link, a map pin and her video of the way. Reminders go out 24 hours and 1 hour before. Someone who books less than 24 hours ahead gets only the 1-hour one.
 - Bookings are confirmed instantly. Her "Подтвердить" marks that she has seen it.
 - Blocking time or changing hours never cancels anything. Affected bookings are flagged at the top of her day.
 - Client cancels before the cutoff (3 hours by default): full refund. Later, or no-show: deposit kept. She cancels: the client moves it or gets it back; no answer in 24 hours means refund.

@@ -1,12 +1,13 @@
 import { useState } from 'preact/hooks';
-import type { Block, MasterBooking } from '../../shared/types.ts';
-import { DAY, addDays, dayOf, dayStart, minutesOf, timeOf } from '../../shared/time.ts';
-import { T, dur, itemNames, loc, longDay, money, monthShort, shortDay, weekShort } from '../i18n/index.ts';
+import type { Block, DayPlan, MasterBooking, Span } from '../../shared/types.ts';
+import { cleanSpans, cut } from '../../shared/slots.ts';
+import { DAY, MIN, addDays, dayOf, dayStart, hhmm, minutesOf, timeOf } from '../../shared/time.ts';
+import { T, dur, itemNames, loc, longDay, money, monthShort, shortDay, spansText, weekShort } from '../i18n/index.ts';
 import { api, get, post } from '../api.ts';
 import { openUrl, tap } from '../tg.ts';
 import { AskSheet, Failed, Field, Icon, Row, Sheet, Skeleton, Toggle, toast, useAction, useLoad, type Ask } from '../ui.tsx';
 
-interface DayData { day: string; bookings: MasterBooking[]; blocks: Block[]; counts: Record<string, number>; conflicts: MasterBooking[]; refunds: MasterBooking[] }
+interface DayData { day: string; hours: DayPlan; off_days: string[]; bookings: MasterBooking[]; blocks: Block[]; counts: Record<string, number>; conflicts: MasterBooking[]; refunds: MasterBooking[] }
 const ms = (s: string) => Date.parse(s);
 
 export function badge(b: MasterBooking): [string, string] {
@@ -22,11 +23,11 @@ export function badge(b: MasterBooking): [string, string] {
 export function DayTab({ off }: { off: number }) {
   const today = dayOf(Date.now(), off), [day, setDay] = useState(today);
   const { data, error, reload } = useLoad(() => get<DayData>('/m/day?day=' + day), [day], 30_000);
-  const [open, setOpen] = useState<MasterBooking | null>(null), [blocking, setBlocking] = useState(false), [ask, setAsk] = useState<Ask | null>(null), [list, setList] = useState<'conflicts' | 'refunds' | null>(null);
+  const [open, setOpen] = useState<MasterBooking | null>(null), [blocking, setBlocking] = useState(false), [timing, setTiming] = useState(false), [ask, setAsk] = useState<Ask | null>(null), [list, setList] = useState<'conflicts' | 'refunds' | null>(null);
   const label = day === today ? T.today : day === addDays(today, 1) ? T.tomorrow : null;
   const fresh = data?.day === day ? data : null;
   const live = (fresh?.bookings ?? []).filter((b) => b.status !== 'cancelled'), gone = (fresh?.bookings ?? []).filter((b) => b.status === 'cancelled');
-  const rows = [...live.map((b) => ({ s: ms(b.starts_at), b, x: null })), ...(fresh?.blocks ?? []).map((x) => ({ s: ms(x.starts_at), b: null, x }))].sort((a, b) => a.s - b.s);
+  const rows = [...live.map((b) => ({ s: ms(b.starts_at), b, x: null, l: null })), ...(fresh?.blocks ?? []).map((x) => ({ s: ms(x.starts_at), b: null, x, l: null })), ...(fresh?.hours.lunch && fresh.hours.open.length ? [{ s: dayStart(day, off) + fresh.hours.lunch[0] * MIN, b: null, x: null, l: fresh.hours.lunch }] : [])].sort((a, b) => a.s - b.s);
   const total = live.filter((b) => b.status !== 'no_show').reduce((n, b) => n + b.price, 0);
 
   const span = (x: Block) => { const a = Math.max(ms(x.starts_at), dayStart(day, off)), z = Math.min(ms(x.ends_at), dayStart(day, off) + DAY); return z - a >= DAY ? T.block_all_day : `${timeOf(a, off)} – ${minutesOf(z, off) === 0 ? '24:00' : timeOf(z, off)}`; };
@@ -35,13 +36,18 @@ export function DayTab({ off }: { off: number }) {
       <h1>{label ?? shortDay(day)}</h1>
       <p class="muted under">{label ? longDay(day) : longDay(day).split(', ')[1]}{total > 0 && <>, {money(total)}</>}</p>
       <div class="strip">{Array.from({ length: 30 }, (_, i) => addDays(today, i)).map((d) => (
-        <button key={d} class="day" aria-pressed={d === day} aria-label={longDay(d)} onClick={() => { tap(); setDay(d); }}><span>{weekShort(d)}</span><b>{Number(d.slice(8))}</b><span>{data?.counts[d] ? <i class="count">{data.counts[d]}</i> : monthShort(d)}</span></button>))}</div>
+        <button key={d} class={'day' + (data?.off_days.includes(d) ? ' free' : '')} aria-pressed={d === day} aria-label={longDay(d)} onClick={() => { tap(); setDay(d); }}><span>{weekShort(d)}</span><b>{Number(d.slice(8))}</b><span>{data?.counts[d] ? <i class="count">{data.counts[d]}</i> : monthShort(d)}</span></button>))}</div>
+
+      {fresh && <button class="card myhours" onClick={() => setTiming(true)}><span class="dot"><Icon n="clock" s={20} /></span>
+        <span><b>{fresh.hours.spans.length ? spansText(fresh.hours.spans) : T.hours_off}</b><span class="muted">{fresh.hours.own ? T.hours_own : T.hours_usual}</span></span><span class="link">{T.change}</span></button>}
 
       {!!data?.conflicts.length && <button class="notice" onClick={() => setList('conflicts')}><Icon n="alert" /><span><b>{T.conflicts(data.conflicts.length)}</b><span>{T.conflicts_text}</span></span><Icon n="right" s={18} /></button>}
       {!!data?.refunds.length && <button class="notice" onClick={() => setList('refunds')}><Icon n="alert" /><span><b>{T.refunds(data.refunds.length)}</b></span><Icon n="right" s={18} /></button>}
 
-      {error && !fresh ? <Failed e={error} retry={reload} /> : !fresh ? <Skeleton /> : !rows.length ? <div class="empty"><b>{T.empty_day}</b><p>{T.empty_day_text}</p></div> :
-        <ol class="agenda">{rows.map(({ b, x }) => b
+      {error && !fresh ? <Failed e={error} retry={reload} /> : !fresh ? <Skeleton /> : !live.length && !fresh.blocks.length ? <div class="empty"><b>{T.empty_day}</b><p>{T.empty_day_text}</p></div> :
+        <ol class="agenda">{rows.map(({ b, x, l }) => l
+          ? <li key="lunch"><time>{hhmm(l[0])}</time><button class="blocked" onClick={() => setTiming(true)}><Icon n="lunch" s={18} /><span><b>{T.lunch}</b><span>{spansText([l])}</span></span></button></li>
+          : b
           ? <li key={b.id}><time>{timeOf(ms(b.starts_at), off)}<small>{timeOf(ms(b.ends_at), off)}</small></time><BookingCard b={b} open={() => setOpen(b)} /></li>
           : <li key={'x' + x!.id}><time>{minutesOf(Math.max(ms(x!.starts_at), dayStart(day, off)), off) ? timeOf(ms(x!.starts_at), off) : ''}</time>
             <button class="blocked" onClick={() => setAsk({ title: T.blocked, text: T.unblock_ask, yes: T.unblock, run: async () => { await api('DELETE', '/m/blocks/' + x!.id); await reload(); } })}><Icon n="lock" s={18} /><span><b>{x!.note || T.blocked}</b><span>{span(x!)}</span></span></button></li>)}</ol>}
@@ -52,6 +58,7 @@ export function DayTab({ off }: { off: number }) {
         {data[list].map((b) => <div key={b.id} class="stack"><small class="muted">{shortDay(dayOf(ms(b.starts_at), off))}, {timeOf(ms(b.starts_at), off)}</small><BookingCard b={b} open={() => { setList(null); setOpen(b); }} /></div>)}</Sheet>}
       {open && <BookingSheet b={open} off={off} onClose={() => setOpen(null)} changed={(b) => { setOpen(b); reload(); }} />}
       {blocking && <BlockSheet day={day} off={off} onClose={() => setBlocking(false)} saved={(n) => { setBlocking(false); reload(); toast(n ? T.conflicts(n) : T.blocked_ok, n > 0); }} />}
+      {timing && fresh && <HoursSheet day={day} off={off} data={fresh} onClose={() => setTiming(false)} saved={(n) => { setTiming(false); reload(); toast(n ? T.conflicts(n) : T.hours_saved, n > 0); }} />}
       {ask && <AskSheet a={ask} onClose={() => setAsk(null)} />}
     </main>
   );
@@ -96,6 +103,33 @@ function BookingSheet({ b, off, onClose, changed }: { b: MasterBooking; off: num
         {started && (live || b.status === 'completed') && <Row icon="close" onClick={() => go(() => act('no_show', T.saved))}>{T.act_no_show}</Row>}
         {live && <Row icon="close" onClick={() => setAsk({ title: T.cancel_ask, text: b.deposit_status === 'paid' ? T.m_cancel_ask_deposit(money(b.deposit_amount)) : T.m_cancel_ask, yes: T.yes_cancel, no: T.keep, danger: true, run: () => act('cancel', T.cancelled) })}>{T.act_cancel}</Row>}
       </div>
+    </Sheet>
+  );
+}
+
+/** She taps the hours she is free. Odd times from her usual week (say 10:30) split a cell, so nothing is rounded away. */
+function HoursSheet({ day, off, data, onClose, saved }: { day: string; off: number; data: DayData; onClose: () => void; saved: (conflicts: number) => void }) {
+  const [spans, setSpans] = useState<Span[]>(data.hours.open), [lunch, setLunch] = useState<Span | null>(data.hours.lunch), [same, setSame] = useState<string[]>([]), [busy, go] = useAction(), usual = data.hours.usual;
+  const known = [...data.hours.open, ...usual].flat(), lo = Math.min(420, ...known), hi = Math.max(1380, ...known);
+  const edges = [...new Set([...Array.from({ length: 25 }, (_, i) => i * 60), ...known])].filter((m) => m >= Math.floor(lo / 60) * 60 && m <= Math.ceil(hi / 60) * 60).sort((a, b) => a - b);
+  const mid = dayStart(day, off), taken = data.bookings.filter((b) => b.status === 'confirmed').map((b) => [(ms(b.starts_at) - mid) / MIN, (ms(b.ends_at) - mid) / MIN]);
+  const flip = (a: number, z: number, on: boolean) => { tap(); setSpans(on ? cut(spans, a, z) : cleanSpans([...spans, [a, z]])!); };
+  const usualNow = !lunch && JSON.stringify(spans) === JSON.stringify(usual), real = lunch ? cut(spans, ...lunch) : spans;
+  const time = (i: 0 | 1) => (e: { currentTarget: HTMLInputElement }) => { const [h, m] = e.currentTarget.value.split(':').map(Number); if (h >= 0) setLunch(i ? [lunch![0], h * 60 + m] : [h * 60 + m, Math.max(lunch![1], h * 60 + m + 30)]); };
+  const save = () => go(async () => saved((await api<{ conflicts: MasterBooking[] }>('PUT', '/m/day-hours', { days: [day, ...same], spans: usualNow && !same.length ? null : spans, lunch })).conflicts.length));
+  return (
+    <Sheet title={shortDay(day)} onClose={onClose}>
+      <p class="hourline" aria-live="polite"><b>{real.length ? spansText(real) : T.hours_off}</b></p>
+      <p class="muted small">{T.hours_how}</p>
+      <div class="grid">{edges.slice(0, -1).map((a, i) => { const z = edges[i + 1], on = spans.some(([x, y]) => x <= a && y >= z), has = taken.some(([x, y]) => x < z && y > a), eat = on && !!lunch && lunch[0] <= a && lunch[1] >= z; return (
+        <button key={a} class={'hour' + (eat ? ' eat' : '')} aria-pressed={on} aria-label={`${hhmm(a)} – ${hhmm(z)}${eat ? ', ' + T.lunch : ''}${has ? ', ' + T.hours_has : ''}`} onClick={() => flip(a, z, on)}>{hhmm(a)}{has && <i />}</button>); })}</div>
+      {taken.length > 0 && <p class="muted small legend"><i />{T.hours_has}</p>}
+      {spans.length > 0 && <div class="card pad lunch"><Toggle label={T.lunch} on={!!lunch} set={(on) => setLunch(on ? [780, 840] : null)} />
+        {lunch && <div class="pair"><input type="time" step={300} aria-label={`${T.lunch}, ${T.from}`} value={hhmm(lunch[0])} onInput={time(0)} /><input type="time" step={300} aria-label={`${T.lunch}, ${T.to}`} value={hhmm(lunch[1])} onInput={time(1)} /></div>}</div>}
+      <div class="pair"><button class="btn quiet" disabled={usualNow} onClick={() => { setSpans(usual); setLunch(null); }}>{T.hours_reset}</button><button class="btn quiet" disabled={!spans.length} onClick={() => setSpans([])}>{T.hours_clear}</button></div>
+      <div><p class="small muted samehead">{T.hours_same}</p>
+        <div class="strip">{Array.from({ length: 14 }, (_, i) => addDays(day, i + 1)).map((d) => <button key={d} class="day" aria-pressed={same.includes(d)} aria-label={longDay(d)} onClick={() => { tap(); setSame(same.includes(d) ? same.filter((x) => x !== d) : [...same, d]); }}><span>{weekShort(d)}</span><b>{Number(d.slice(8))}</b></button>)}</div></div>
+      <button class="btn wide" disabled={busy || (!!lunch && lunch[0] >= lunch[1])} onClick={save}>{T.save}</button>
     </Sheet>
   );
 }

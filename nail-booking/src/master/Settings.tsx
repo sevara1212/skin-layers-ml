@@ -54,6 +54,8 @@ function Form({ d, set, back, title, keys }: Props & { title: string; keys: (key
     <Screen title={title} back={back}>
       {keys.map((k) => { const num = /_min$|_count$|^rating$/.test(k), on = (e: any) => setV({ ...v, [k]: e.currentTarget.value }); return (
         <Field key={k} label={labels()[k][0]} hint={labels()[k][1]}>{k === 'bio' ? <textarea rows={3} value={v[k]} onInput={on} /> : <input inputMode={num ? 'decimal' : k === 'map_url' ? 'url' : 'text'} value={v[k]} onInput={on} />}</Field>); })}
+      {keys.includes('map_url') && <p class="muted small pinnote"><Icon n="pin" s={20} />{d.settings.has_pin ? T.pin_yes : T.pin_no}</p>}
+      {keys.includes('map_url') && <p class="muted small pinnote"><Icon n="play" s={20} />{d.settings.has_video ? T.video_yes : T.video_no}</p>}
       <MainAction text={T.save} busy={busy} onClick={save} />
     </Screen>
   );
@@ -79,6 +81,7 @@ function HoursPage({ d, set, back }: Props) {
   const min = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
   return (
     <Screen title={T.set_hours} back={back}>
+      <p class="muted under">{T.set_hours_text}</p>
       <div class="card week">{h.map((x, i) => { const name = weekdayName(addDays('2024-01-01', x.weekday)); return (
         <div key={x.weekday}><Toggle label={name} on={!x.is_off} set={(v) => upd(i, { is_off: !v })} />
           {!x.is_off && <div class="pair"><input type="time" step={300} aria-label={`${name}, ${T.from}`} value={hhmm(x.start_min)} onInput={(e) => e.currentTarget.value && upd(i, { start_min: min(e.currentTarget.value) })} /><input type="time" step={300} aria-label={`${name}, ${T.to}`} value={hhmm(x.end_min % 1440)} onInput={(e) => e.currentTarget.value && upd(i, { end_min: min(e.currentTarget.value) || 1440 })} /></div>}</div>); })}</div>

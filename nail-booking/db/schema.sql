@@ -12,6 +12,9 @@ create table masters (
   bio              text not null default '',
   address          text not null default '',
   map_url          text not null default '',
+  lat              double precision,                -- map pin she sends to the bot; clients get it after booking
+  lng              double precision,
+  route_video      text,                            -- 'video:<file_id>' or 'video_note:<file_id>': how to get there
   instagram        text not null default '',
   rating           numeric(2,1) check (rating between 1 and 5),
   reviews_count    int check (reviews_count >= 0),
@@ -55,6 +58,15 @@ create table working_hours (
   end_min   int not null check (end_min between 0 and 1440),
   primary key (master_id, weekday),
   check (is_off or start_min < end_min)
+);
+
+-- Hours for one particular day. A row here replaces the usual week for that date; [] = day off.
+create table day_hours (
+  master_id bigint not null references masters(id),
+  day       date not null,
+  spans     jsonb not null default '[]',            -- [[600,840],[960,1200]] = 10:00-14:00 and 16:00-20:00
+  lunch     jsonb,                                  -- [780,840] = obed 13:00-14:00, null = none
+  primary key (master_id, day)
 );
 
 create table blocks (
@@ -241,7 +253,7 @@ $$;
 -- ---------------------------------------------------------------- access
 -- Only the Worker (service_role) may touch anything. The public anon key gets nothing.
 do $$ declare t text; begin
-  foreach t in array array['masters','photos','services','working_hours','blocks','clients','bookings','payments'] loop
+  foreach t in array array['masters','photos','services','working_hours','day_hours','blocks','clients','bookings','payments'] loop
     execute format('alter table %I enable row level security', t);
     execute format('revoke all on %I from public, anon, authenticated', t);
     execute format('grant select, insert, update, delete on %I to service_role', t);

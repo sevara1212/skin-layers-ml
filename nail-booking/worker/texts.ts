@@ -9,7 +9,7 @@ const low = (s: string) => esc(s.replace(/(^|\+ )(\S)/g, (_, a, b) => a + b.toLo
 
 const ru = {
   // ---- buttons
-  b_book: 'Записаться', b_cabinet: 'Открыть кабинет', b_map: 'Как добраться', b_move: 'Перенести',
+  b_book: 'Записаться', b_cabinet: 'Открыть кабинет', b_map: '📍 Открыть карту', b_yandex: '📍 Яндекс Карты', b_where: '📍 Где это', b_move: 'Перенести',
   b_yes: '✓ Да, буду', b_no: 'Не смогу', b_cancel_anyway: 'Отменить запись', b_keep: 'Всё-таки приду',
   b_other_time: 'Выбрать другое время', b_refund: 'Вернуть депозит', b_again: 'Записаться через 3 недели',
   b_confirm: '✓ Подтвердить', b_message: 'Написать', b_confirm_day: '✓ Подтвердить день', b_refunded: 'Депозит возвращён',
@@ -20,8 +20,8 @@ const ru = {
   booked: (w: When, price: number, address: string, deposit: number) =>
     `Вы записаны 🤍\n\n${esc(w.what)}\n${at(w)}\n${sum(price)}${deposit ? `\nДепозит ${sum(deposit)} оплачен` : ''}${address ? `\n\n📍 ${esc(address)}` : ''}`,
   moved: (w: When, address: string) => `Перенесли 🤍\n\n${esc(w.what)}\n${at(w)}${address ? `\n\n📍 ${esc(address)}` : ''}`,
-  remind24: (w: When, by: string) => `Завтра в ${w.time} у вас ${low(w.what)} у ${esc(by)}. Вы придёте?`,
-  remind1: (w: When, by: string) => `Через 1 час у вас ${low(w.what)} у ${esc(by)}, в ${w.time}. Вы придёте?`,
+  remind24: (w: When, by: string, address: string) => `Завтра в ${w.time} у вас ${low(w.what)} у ${esc(by)}. Вы придёте?${address ? `\n\n📍 ${esc(address)}` : ''}`,
+  remind1: (w: When, by: string, address: string) => `Через 1 час у вас ${low(w.what)} у ${esc(by)}, в ${w.time}. Вы придёте?${address ? `\n\n📍 ${esc(address)}` : ''}`,
   see_you: 'Отлично, ждём вас 🤍',
   late_warning: (deposit: number) => `До визита осталось мало времени, поэтому депозит ${sum(deposit)} не вернётся. Отменить запись?`,
   you_cancelled: (refund: number, kept: number) =>
@@ -35,11 +35,11 @@ const ru = {
   thanks: 'Спасибо, что пришли! 🤍\nЗаписать вас снова через 3 недели?',
   slot_gone: 'Это время уже заняли. Выберите другое.',
   outdated: 'Эта запись уже изменилась.',
-  phone_saved: 'Спасибо, номер сохранён.',
+  phone_saved: 'Спасибо, номер сохранён.', on_map: 'Точка на карте', route: 'Как меня найти 🎥', no_address: 'Адрес пока не указан. Спросите у мастера.',
   client_hint: 'Записаться, перенести или отменить можно здесь:',
 
   // ---- to the master
-  m_hello: 'Это ваш кабинет: записи, клиенты, цены и часы работы.\n\nЧтобы добавить фото своих работ, просто отправьте их сюда.',
+  m_hello: 'Это ваш кабинет: записи, клиенты, цены и часы работы.\n\nЧтобы добавить фото своих работ, просто отправьте их сюда.\n\nЧтобы клиенты получали точку на карте, отправьте сюда геопозицию: скрепка → Геопозиция. Видео, как до вас дойти, тоже отправьте сюда.', b_video_off: 'Убрать видео', m_video: 'Видео сохранено. Клиенты получат его сразу после записи.', m_video_off: 'Видео убрано', m_moved_place: 'Адрес изменился, поэтому старую точку на карте и видео я убрал. Отправьте сюда новую геопозицию и новое видео.', m_place: 'Точка сохранена. Клиенты получат её после записи, вот так:',
   m_new: (w: When, who: string, price: number, deposit: number) => `💅 <b>Новая запись</b>\n\n${at(w)}\n${esc(w.what)}, ${sum(price)}${deposit ? `\nДепозит ${sum(deposit)} оплачен` : ''}\n\n${who}`,
   m_moved: (w: When, who: string) => `🔁 <b>Клиент перенёс запись</b>\n\nТеперь ${at(w)}\n${esc(w.what)}\n\n${who}`,
   m_cancelled: (w: When, who: string, kept: number) => `✖️ <b>Клиент отменил запись</b>\n\n${at(w)}\n${esc(w.what)}\n\n${who}\n\nВремя снова свободно.${kept ? ` Депозит ${sum(kept)} остаётся у вас.` : ''}`,
@@ -56,7 +56,7 @@ export type Texts = typeof ru;
 
 const atUz = (w: When) => `<b>${longDay(w.day, 'uz')}, ${w.time}</b>`, som = (n: number) => sum(n, 'uz');
 const uz: Texts = {
-  b_book: 'Yozilish', b_cabinet: 'Kabinetni ochish', b_map: 'Qanday borish mumkin', b_move: 'Vaqtni o‘zgartirish',
+  b_book: 'Yozilish', b_cabinet: 'Kabinetni ochish', b_map: '📍 Xaritani ochish', b_yandex: '📍 Yandex Xaritalar', b_where: '📍 Manzil', b_move: 'Vaqtni o‘zgartirish',
   b_yes: '✓ Ha, boraman', b_no: 'Bora olmayman', b_cancel_anyway: 'Yozuvni bekor qilish', b_keep: 'Baribir boraman',
   b_other_time: 'Boshqa vaqt tanlash', b_refund: 'Depozitni qaytarish', b_again: '3 haftadan keyin yozilish',
   b_confirm: '✓ Tasdiqlash', b_message: 'Yozish', b_confirm_day: '✓ Kunni tasdiqlash', b_refunded: 'Depozit qaytarildi',
@@ -65,8 +65,8 @@ const uz: Texts = {
   hello: (name, by) => `Assalomu alaykum, ${esc(name)}! 💅\nUsta ${esc(by)} qabuliga yozilish bir daqiqadan kam vaqt oladi.`,
   booked: (w, price, address, deposit) => `Siz yozildingiz 🤍\n\n${esc(w.what)}\n${atUz(w)}\n${som(price)}${deposit ? `\nDepozit ${som(deposit)} to‘langan` : ''}${address ? `\n\n📍 ${esc(address)}` : ''}`,
   moved: (w, address) => `Vaqt o‘zgartirildi 🤍\n\n${esc(w.what)}\n${atUz(w)}${address ? `\n\n📍 ${esc(address)}` : ''}`,
-  remind24: (w, by) => `Ertaga soat ${w.time} da ${esc(by)} sizni kutadi: ${low(w.what)}. Kelasizmi?`,
-  remind1: (w, by) => `1 soatdan keyin, soat ${w.time} da ${esc(by)} sizni kutadi: ${low(w.what)}. Kelasizmi?`,
+  remind24: (w, by, address) => `Ertaga soat ${w.time} da ${esc(by)} sizni kutadi: ${low(w.what)}. Kelasizmi?${address ? `\n\n📍 ${esc(address)}` : ''}`,
+  remind1: (w, by, address) => `1 soatdan keyin, soat ${w.time} da ${esc(by)} sizni kutadi: ${low(w.what)}. Kelasizmi?${address ? `\n\n📍 ${esc(address)}` : ''}`,
   see_you: 'Ajoyib, sizni kutamiz 🤍',
   late_warning: (deposit) => `Tashrifga oz vaqt qoldi, shuning uchun depozit ${som(deposit)} qaytarilmaydi. Yozuv bekor qilinsinmi?`,
   you_cancelled: (refund, kept) => 'Yozuv bekor qilindi.' + (refund ? ` Depozit ${som(refund)} to‘liq qaytariladi.` : kept ? ` Depozit ${som(kept)} ustada qoladi.` : ' Sizni boshqa safar kutib qolamiz.'),
@@ -78,10 +78,10 @@ const uz: Texts = {
   thanks: 'Kelganingiz uchun rahmat! 🤍\nSizni 3 haftadan keyin yana yozib qo‘yaylikmi?',
   slot_gone: 'Bu vaqt band bo‘lib qoldi. Boshqasini tanlang.',
   outdated: 'Bu yozuv allaqachon o‘zgargan.',
-  phone_saved: 'Rahmat, raqamingiz saqlandi.',
+  phone_saved: 'Rahmat, raqamingiz saqlandi.', on_map: 'Xaritadagi nuqta', route: 'Menga qanday kelish mumkin 🎥', no_address: 'Manzil hali ko‘rsatilmagan. Ustadan so‘rang.',
   client_hint: 'Yozilish, vaqtni o‘zgartirish yoki bekor qilish shu yerda:',
 
-  m_hello: 'Bu sizning kabinetingiz: yozuvlar, mijozlar, narxlar va ish vaqti.\n\nIshlaringiz rasmini qo‘shish uchun uni shu yerga yuboring.',
+  m_hello: 'Bu sizning kabinetingiz: yozuvlar, mijozlar, narxlar va ish vaqti.\n\nIshlaringiz rasmini qo‘shish uchun uni shu yerga yuboring.\n\nMijozlar xaritadagi nuqtani olishi uchun joylashuvni yuboring: skrepka → Joylashuv. Qanday kelish haqidagi videoni ham shu yerga yuboring.', b_video_off: 'Videoni olib tashlash', m_video: 'Video saqlandi. Mijozlar uni yozilgandan keyin darhol oladi.', m_video_off: 'Video olib tashlandi', m_moved_place: 'Manzil o‘zgardi, shuning uchun eski nuqta va video olib tashlandi. Yangi joylashuv va yangi videoni shu yerga yuboring.', m_place: 'Nuqta saqlandi. Mijozlar uni yozilgandan keyin shunday oladi:',
   m_new: (w, who, price, deposit) => `💅 <b>Yangi yozuv</b>\n\n${atUz(w)}\n${esc(w.what)}, ${som(price)}${deposit ? `\nDepozit ${som(deposit)} to‘langan` : ''}\n\n${who}`,
   m_moved: (w, who) => `🔁 <b>Mijoz vaqtni o‘zgartirdi</b>\n\nEndi ${atUz(w)}\n${esc(w.what)}\n\n${who}`,
   m_cancelled: (w, who, kept) => `✖️ <b>Mijoz yozuvni bekor qildi</b>\n\n${atUz(w)}\n${esc(w.what)}\n\n${who}\n\nBu vaqt yana bo‘sh.${kept ? ` Depozit ${som(kept)} sizda qoladi.` : ''}`,

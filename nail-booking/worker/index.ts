@@ -1,10 +1,12 @@
 import { Hono, type Context } from 'hono';
 import { MASTER, AppError, payReady, type Env } from './env.ts';
 import { HOLD_MS, Salon, type BookingRow, type ClientRow } from './booking.ts';
+import { texts } from './texts.ts';
 import { safeEqual, verifySigned, type TgUser } from './telegram.ts';
 import { normPhone, onUpdate } from './bot.ts';
 import { click, payLinks, payme } from './pay.ts';
 import { DAY, addDays, dayOf, dayStart, isDay } from '../shared/time.ts';
+import { cleanSpans, hoursOf } from '../shared/slots.ts';
 import type { Block, Client, Hours, Me, Service, Stats } from '../shared/types.ts';
 
 type App = { Bindings: Env; Variables: { salon: Salon; user: TgUser; client: ClientRow } };
@@ -53,9 +55,9 @@ const when = (v: unknown) => { const t = Date.parse(String(v)); if (!Number.isFi
 // ------------------------------------------------------------------ client
 app.get('/api/me', async (c) => {
   const s = c.get('salon'), cl = await clientOf(c);
-  const [m, services, hours, rows, returning] = await Promise.all([s.master(), s.services(true), s.hours(),
+  const [m, services, week, rows, returning] = await Promise.all([s.master(), s.services(true), s.week(),
     s.db.all<BookingRow>('bookings', `client_id=eq.${cl.id}&status=neq.held&or=(cancelled_by.is.null,cancelled_by.neq.system)&order=starts_at.desc&limit=20`), s.returning(cl)]);
-  return c.json<Me>({ is_master: s.isMaster(c.get('user').id), lang: s.isMaster(c.get('user').id) ? m.lang : cl.lang, name: cl.name, has_phone: !!cl.phone, can_message: cl.can_message, profile: await s.profile(m), services, hours,
+  return c.json<Me>({ is_master: s.isMaster(c.get('user').id), lang: s.isMaster(c.get('user').id) ? m.lang : cl.lang, name: cl.name, has_phone: !!cl.phone, can_message: cl.can_message, profile: await s.profile(m), services, week,
     bookings: await Promise.all(rows.map((b) => s.view(b))), pay: payReady(c.env), bot: c.env.BOT_USERNAME, returning });
 });
 app.post('/api/lang', async (c) => {
@@ -110,7 +112,8 @@ const visible = `master_id=eq.${MASTER}&or=(status.in.(confirmed,completed,no_sh
 app.get('/api/m/day', async (c) => {
   const s = c.get('salon'), off = (await s.master()).tz_offset_min, q = c.req.query('day'), day = isDay(q) ? q : dayOf(Date.now(), off);
   const a = dayStart(day, off), today = dayStart(dayOf(Date.now(), off), off);
-  const [rows, blocks, strip, conflicts, refunds] = await Promise.all([
+  const [plan, rows, blocks, strip, conflicts, refunds] = await Promise.all([
+    s.plan(),
     s.db.all<any>('bookings', `${visible}&starts_at=gte.${iso(a)}&starts_at=lt.${iso(a + DAY)}&select=*,clients(*)`),
     s.db.all<Block>('blocks', `master_id=eq.${MASTER}&starts_at=lt.${iso(a + DAY)}&ends_at=gt.${iso(a)}&order=starts_at&select=id,starts_at,ends_at,note`),
     s.db.all<BookingRow>('bookings', `master_id=eq.${MASTER}&status=eq.confirmed&starts_at=gte.${iso(today)}&starts_at=lt.${iso(today + 30 * DAY)}&select=starts_at`),
@@ -119,7 +122,8 @@ app.get('/api/m/day', async (c) => {
   ]);
   const counts: Record<string, number> = {};
   for (const b of strip) { const d = dayOf(Date.parse(b.starts_at), off); counts[d] = (counts[d] ?? 0) + 1; }
-  return c.json({ day, bookings: await s.masterViews(rows), blocks, counts, conflicts, refunds: await s.masterViews(refunds) });
+  const off_days = Array.from({ length: 30 }, (_, i) => dayOf(today + i * DAY, off)).filter((d) => !hoursOf(d, plan).spans.length);
+  return c.json({ day, hours: hoursOf(day, plan), off_days, bookings: await s.masterViews(rows), blocks, counts, conflicts, refunds: await s.masterViews(refunds) });
 });
 app.post('/api/m/bookings/:id/:action', async (c) => {
   const s = c.get('salon'), b = await s.booking(c.req.param('id'));
@@ -133,6 +137,18 @@ app.post('/api/m/bookings/:id/:action', async (c) => {
     default: throw new AppError('not_found', 404);
   }
   return c.json((await s.masterViews([await s.booking(b.id)]))[0]);
+});
+/** Hours for chosen dates; spans null = back to the usual week. */
+app.put('/api/m/day-hours', async (c) => {
+  const s = c.get('salon'), b = await body(c), today = dayOf(Date.now(), (await s.master()).tz_offset_min), days: string[] = Array.isArray(b.days) ? [...new Set<string>(b.days)] : [];
+  if (!days.length || days.length > 60 || days.some((d) => !isDay(d) || d < today || d > addDays(today, 90))) throw new AppError('bad_input');
+  if (b.spans === null) await s.db.del('day_hours', `master_id=eq.${MASTER}&day=in.(${days.join(',')})`);
+  else {
+    const spans = cleanSpans(b.spans), lunch = b.lunch ? cleanSpans([b.lunch])?.[0] : null;
+    if (!spans || lunch === undefined) throw new AppError('bad_hours');
+    await s.db.upsert('day_hours', days.map((day) => ({ master_id: MASTER, day, spans, lunch })), 'master_id,day');
+  }
+  return c.json({ conflicts: await new Salon(c.env, s.bg).conflicts() });
 });
 app.post('/api/m/blocks', async (c) => {
   const s = c.get('salon'), b = await body(c), a = when(b.starts_at), z = when(b.ends_at);
@@ -166,7 +182,7 @@ const settings = async (s: Salon) => {
   s = new Salon(s.env, s.bg); // re-read after a write
   const [m, services, hours] = await Promise.all([s.master(), s.services(false), s.hours()]);
   const { buffer_min, slot_step_min, min_notice_min, map_url, deposit_enabled } = m;
-  return { settings: { ...await s.profile(m), map_url, deposit_enabled, buffer_min, slot_step_min, min_notice_min, payments_ready: s.canPay() }, services, hours };
+  return { settings: { ...await s.profile(m), map_url, deposit_enabled, buffer_min, slot_step_min, min_notice_min, payments_ready: s.canPay(), has_pin: m.lat !== null, has_video: !!m.route_video }, services, hours };
 };
 app.get('/api/m/settings', async (c) => c.json(await settings(c.get('salon'))));
 
@@ -192,7 +208,11 @@ app.patch('/api/m/settings', async (c) => {
   const s = c.get('salon'), set: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(await body(c))) if (FIELDS[k]) set[k] = FIELDS[k](v);
   if (set.deposit_enabled && !s.canPay()) throw new AppError('no_payments');
+  // A new address makes the old pin and video wrong: better none than a client at the wrong door.
+  const m = await s.master(), stale = !!m.address && set.address !== undefined && set.address !== m.address && (m.lat !== null || !!m.route_video);
+  if (stale) Object.assign(set, { lat: null, lng: null, route_video: null });
   if (Object.keys(set).length) await s.db.patch('masters', `id=eq.${MASTER}`, set);
+  if (stale) s.bg(s.sendMaster(texts(m.lang).m_moved_place));
   return c.json(await settings(s));
 });
 app.put('/api/m/hours', async (c) => {

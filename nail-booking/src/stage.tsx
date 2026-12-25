@@ -1,38 +1,55 @@
 // Preview build only: how it looks on the client's phone and on Diyora's phone, side by side and connected.
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { T, lang, loc, longDay } from './i18n/index.ts';
+import { T, lang, loc, shortDay } from './i18n/index.ts';
 import { call, chat, onChange, press, type Role } from './demo.ts';
 import { Icon, LangSwitch } from './ui.tsx';
 import type { Lang } from '../shared/time.ts';
 import p1 from '../public/photos/1.jpg?inline';
 
+/** Stands in for the map Telegram draws in a location message. */
+const MiniMap = () => (
+  <svg class="minimap" viewBox="0 0 300 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <rect width="300" height="150" fill="#f1ece1" /><path d="M-10 118C60 96 96 140 170 118S270 92 320 104V160H-10z" fill="#cfe3c4" /><path d="M214-6l30 62 70-18V-10z" fill="#cfe3c4" />
+    <g stroke="#fff" fill="none" stroke-width="9"><path d="M-10 62L310 34M70-10L98 160M196-10L214 160" /><path d="M-10 104L310 84" stroke-width="6" /></g><path d="M-10 26C80 2 180 30 310-4" stroke="#f7d98c" stroke-width="10" fill="none" />
+    <g fill="#e2dacb"><path d="M18 74l40-4 4 24-40 4zM112 66l34-3 3 22-34 3zM160 62l26-2 3 22-26 2zM114 14l60-5 3 26-60 5zM24 34l34-3 3 18-34 3z" /></g>
+    <path d="M150 88s24-21 24-41a24 24 0 0 0-48 0c0 20 24 41 24 41z" fill="#d8433b" /><circle cx="150" cy="47" r="9" fill="#fff" />
+  </svg>
+);
+
 function Chat({ role, l, open }: { role: Role; l: Lang; open: () => void }) {
-  const [, tick] = useState(0), end = useRef<HTMLDivElement>(null), list = chat(role, l);
+  const [, tick] = useState(0), box = useRef<HTMLDivElement>(null), list = chat(role, l), newest = useRef(0);
   useEffect(() => onChange(() => tick((n) => n + 1)), []);
-  useEffect(() => { const e = end.current!; e.scrollTop = e.scrollHeight; }, [list.length]);
+  // Opens at the latest message that has already arrived; then follows the first new one.
+  useEffect(() => {
+    const e = box.current!, now = Math.max(...list.map((m) => m.id)), first = newest.current ? list.find((m) => m.id > newest.current && !m.later) : undefined, last = list.filter((m) => !m.later).at(-1);
+    const el = (m?: { id: number }) => m && e.querySelector<HTMLElement>(`[data-id="${m.id}"]`);
+    if (first) e.scrollTo({ top: el(first)!.offsetTop - 44, behavior: 'smooth' }); else if (!newest.current && last) { const x = el(last)!; e.scrollTop = x.offsetTop + x.offsetHeight + 70 - e.clientHeight; }
+    newest.current = now;
+  }, [list.length]);
   return (
-    <div class="chat" ref={end}>{list.map((m, i) => <>
-      {list[i - 1]?.day !== m.day && <p class="chatday">{longDay(m.day).split(', ')[0]}</p>}
-      <div class="bubble" key={m.id}>
-        {/* texts come from worker/texts.ts, which escapes names */}
-        <p dangerouslySetInnerHTML={{ __html: m.html }} /><time>{m.time}</time>
+    <div class="chat" ref={box}>{list.map((m, i) => <>
+      {m.later ? <p class="chatday">{T.d_later(shortDay(m.day), m.time)}</p> : list[i - 1]?.day !== m.day && <p class="chatday">{shortDay(m.day)}</p>}
+      <div class={'bubble' + (m.place || m.video ? ' venue' : '') + (m.later ? ' later' : '')} key={m.id} data-id={m.id}>
+        {m.place ? <><MiniMap /><p><b>{m.place.title}</b><br />{m.place.address}</p></>
+          : m.video ? <><span class="film"><i><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg></i><span>{T.d_video}</span></span><p>{m.html}</p></>
+          : /* texts come from worker/texts.ts, which escapes names */ <p dangerouslySetInnerHTML={{ __html: m.html }} />}<time>{m.time}</time>
       </div>
-      {m.buttons.length > 0 && <div class="keys">{m.buttons.map((b) => <button key={b.text} onClick={() => (b.act === 'open' ? open() : b.act && press(m.id, b.act))}>{b.text}</button>)}</div>}
+      {m.buttons.length > 0 && <div class={'keys' + (m.later ? ' later' : '')}>{m.buttons.map((b) => <button key={b.text} onClick={() => (b.act === 'open' ? open() : b.act && press(m.id, b.act))}>{b.text}</button>)}</div>}
     </>)}</div>
   );
 }
 
 function Phone({ role, start }: { role: Role; start: 'chat' | 'app' }) {
-  const [view, setView] = useState(start), [note, setNote] = useState<string | null>(null), frame = useRef<HTMLIFrameElement>(null), seen = useRef(chat(role, lang).length), at = useRef(view);
+  const [view, setView] = useState(start), [note, setNote] = useState<string | null>(null), frame = useRef<HTMLIFrameElement>(null), seen = useRef(Math.max(...chat(role, lang).map((m) => m.id))), at = useRef(view);
   at.current = view;
   useEffect(() => {
     const send = (d: object) => frame.current?.contentWindow?.postMessage(d, '*');
     const off = onChange(() => {
       send({ demo: 'changed' });
-      const now = chat(role, lang);
-      if (now.length > seen.current && at.current === 'app') setNote(now.slice(seen.current)[0].html.replace(/<[^>]+>/g, '').replace(/\n+/g, ' '));
-      seen.current = now.length;
+      const now = chat(role, lang), first = now.find((m) => m.id > seen.current && !m.later && m.html);
+      if (first && at.current === 'app') setNote(first.html.replace(/<[^>]+>/g, '').replace(/\n+/g, ' '));
+      seen.current = Math.max(...now.map((m) => m.id));
     });
     const hear = (e: MessageEvent) => {
       const d = e.data;
@@ -77,7 +94,7 @@ export function Stage() {
   }, []);
   return (
     <main class="stage" ref={box}>
-      <div class="stagehead"><div><h1>{loc({ name: 'Диёра', name_uz: 'Diyora' })}</h1><p>{T.d_hint}</p></div><LangSwitch save={false} /></div>
+      <div class="stagehead"><h1>Diyora Nails Bot Preview</h1><LangSwitch save={false} /></div>
       <div class="phones"><Phone role="client" start="app" /><Phone role="master" start="chat" /></div>
     </main>
   );

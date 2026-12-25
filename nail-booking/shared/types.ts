@@ -6,6 +6,11 @@ export interface Service {
   duration_min: number; price: number; active: boolean; sort: number;
 }
 export interface Hours { weekday: number; is_off: boolean; start_min: number; end_min: number }
+/** minutes from midnight: [start, end] */
+export type Span = [number, number];
+export interface DayHours { day: string; spans: Span[]; lunch?: Span | null }
+/** One day as she set it: `open` is what she tapped, `spans` is that minus her lunch. */
+export interface DayPlan { open: Span[]; lunch: Span | null; spans: Span[]; usual: Span[]; own: boolean }
 export interface Item { id: number; name: string; name_uz: string; price: number; duration_min: number }
 
 export interface Profile {
@@ -19,6 +24,9 @@ export interface Profile {
 export interface Settings extends Profile {
   buffer_min: number; slot_step_min: number; min_notice_min: number;
   payments_ready: boolean;
+  /** she has sent the bot her map pin */
+  has_pin: boolean;
+  has_video: boolean;
 }
 export interface Booking {
   id: string; items: Item[]; price: number; starts_at: string; ends_at: string; status: Status;
@@ -45,7 +53,9 @@ export interface Client {
 export interface Stats { bookings: number; revenue: number; expected: number; no_shows: number }
 export interface Me {
   is_master: boolean; lang: 'ru' | 'uz'; name: string; has_phone: boolean; can_message: boolean;
-  profile: Profile; services: Service[]; hours: Hours[]; bookings: Booking[];
+  profile: Profile; services: Service[]; bookings: Booking[];
+  /** her real hours for the next 7 days */
+  week: DayHours[];
   pay: { payme: boolean; click: boolean }; bot: string;
   /** visited before: may book further ahead than two weeks */
   returning: boolean;

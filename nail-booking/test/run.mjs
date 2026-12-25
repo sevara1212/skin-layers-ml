@@ -111,7 +111,7 @@ async function main() {
   eq((await call(B, 'POST', `/bookings/${h.id}/cancel`)).s, 404, "can't cancel another client's booking");
   sent = [];
   eq((await call(A, 'POST', `/bookings/${h.id}/confirm`, { contact: contact(101, '998901234567') })).booking.status, 'confirmed', 'confirmed');
-  const c1 = await msg(101, /Вы записаны/); ok(/400.000/.test(c1.text) && /12:00/.test(c1.text) && /Test 1/.test(c1.text) && /Как добраться/.test(c1.btn) && /Перенести/.test(c1.btn), 'client confirmation', c1);
+  const c1 = await msg(101, /Вы записаны/); ok(/400.000/.test(c1.text) && /12:00/.test(c1.text) && /Test 1/.test(c1.text) && /Яндекс Карты/.test(c1.btn) && /Перенести/.test(c1.btn), 'client confirmation', c1);
   const m1 = await msg(1, /Новая запись/); ok(/@u101/.test(m1.text) && /\+998901234567/.test(m1.text) && /m:ok/.test(m1.btn) && /t\.me\/u101/.test(m1.btn), 'master push', m1);
   eq((await slots(A, '1', 1)).includes(at(1, 13)), false, 'booked time hidden');
 
@@ -133,6 +133,20 @@ async function main() {
   let guard = ''; try { psql(`insert into bookings (master_id, client_id, items, price, starts_at, ends_at, busy_until, status) select 1, id, '[]', 1, '${at(1, 16)}', '${at(1, 17)}', '${at(1, 17)}', 'held' from clients limit 1`); } catch (e) { guard = String(e.stderr); } ok(/slot_blocked/.test(guard), 'database itself refuses a booking over blocked time', guard);
   await call(M, 'DELETE', '/m/blocks/' + dayv.blocks[0].id); ok((await slots(B, '1', 1)).length > 0, 'unblock reopens');
 
+  part('her hours, day by day');
+  const min = (x) => x * 60, dayH = (days, spans) => call(M, 'PUT', '/m/day-hours', { days, spans });
+  eq((await call(A, 'PUT', '/m/day-hours', { days: [day(5)], spans: [] })).s, 403, 'client cannot change her hours');
+  eq((await dayH([day(5), day(6)], [[min(16), min(18)], [min(9), min(11)]])).conflicts, [], 'two days at once');
+  s = await slots(B, '1', 5); eq([s[0], s.at(-1), s.length], [at(5, 9), at(5, 16, 30), 4], 'only her two windows, visit fits inside one'); eq((await slots(B, '1', 6)).length, 4, 'second day too');
+  eq((await call(B, 'POST', '/hold', { services: [1], starts_at: at(5, 12) })).error, 'slot_taken', 'closed part refused by the server');
+  eq((await call(B, 'GET', '/me')).week[5].spans, [[540, 660], [960, 1080]], 'her page shows the real hours');
+  const dh = await call(M, 'GET', '/m/day?day=' + day(5)); ok(dh.hours.own && dh.hours.usual[0][0] === 600 && dh.hours.spans.length === 2, 'day view has them', dh.hours);
+  eq((await dayH([day(1)], [])).conflicts.map((b) => b.id), [h.id], 'day off flags the booking'); eq(db(h.id, 'status'), 'confirmed', 'and keeps it'); ok((await call(M, 'GET', '/m/day')).off_days.includes(day(1)), 'marked as a day off');
+  eq((await dayH([day(1)], [[min(20), min(10)]])).error, 'bad_hours', 'backwards hours refused'); eq((await dayH([day(-2)], [])).error, 'bad_input', 'past refused');
+  await call(M, 'PUT', '/m/day-hours', { days: [day(5)], spans: [[600, 1200]], lunch: [780, 840] }); s = await slots(B, '1', 5);
+  ok(s.includes(at(5, 11, 30)) && !s.includes(at(5, 12)) && !s.includes(at(5, 13)) && s.includes(at(5, 14)), 'obed closed, visits end before it', s); eq((await call(M, 'PUT', '/m/day-hours', { days: [day(5)], spans: [], lunch: [840, 780] })).error, 'bad_hours', 'backwards obed refused');
+  await dayH([day(1), day(5), day(6)], null); eq((await slots(B, '1', 5)).length, 18, 'back to the usual week');
+
   part('reschedule');
   sent = []; eq((await call(A, 'POST', `/bookings/${h.id}/move`, { starts_at: at(1, 12, 30) })).starts_at.slice(0, 16), at(1, 12, 30).slice(0, 16), 'moves over its own old time'); await msg(1, /перенёс/); await msg(101, /Перенесли/);
   sent = []; eq((await call(M, 'POST', `/m/bookings/${h.id}/offer`)).s, 200, 'offer'); const of = await msg(101, /просит перенести/), picks = JSON.parse(of.btn).inline_keyboard.flat().filter((x) => x.callback_data); ok(picks.length >= 4, 'free slots offered', picks);
@@ -141,7 +155,7 @@ async function main() {
 
   part('reminders');
   const setStart = (id, min) => psql(`update bookings set starts_at=now()+interval '${min} min', ends_at=now()+interval '${min + 90} min', busy_until=now()+interval '${min + 105} min', scheduled_at=now()-interval '3 days' where id='${id}'`);
-  setStart(h.id, 59); sent = []; await cron(); const r1 = await msg(101, /Через 1 час/); ok(/у вас маникюр \+ гель-лак \+ дизайн у Диёры, в \d\d:\d\d\. Вы придёте\?/.test(r1.text) && /Да, буду/.test(r1.btn) && /Не смогу/.test(r1.btn), '1h text', r1.text);
+  setStart(h.id, 59); sent = []; await cron(); const r1 = await msg(101, /Через 1 час/); ok(/у вас маникюр \+ гель-лак \+ дизайн у Диёры, в \d\d:\d\d\. Вы придёте\?/.test(r1.text) && /Да, буду/.test(r1.btn) && /Не смогу/.test(r1.btn) && /Test 1/.test(r1.text) && /yandex/.test(r1.btn), '1h text with address and Yandex', r1.text);
   await cron(); await new Promise((f) => setTimeout(f, 300)); eq(sent.filter((m) => /Через 1 час/.test(m.text)).length, 1, 'sent once');
   await press(A, `c:yes:${h.id}`); ok(db(h.id, 'client_confirmed_at'), '"yes" recorded');
   sent = []; await press(A, `c:no:${h.id}`); await msg(1, /Клиент отменил/); eq(db(h.id, 'status'), 'cancelled', '"can\'t" cancels and reopens');
@@ -217,6 +231,15 @@ async function main() {
   setStart(ub.id, 59); await cron(); const u1 = await msg(105, /1 soatdan keyin/); ok(/Diyora sizni kutadi: manikyur \+ gel-lak \+ dizayn\. Kelasizmi\?/.test(u1.text), 'Uzbek reminder', u1.text);
   await press(M, 'l:uz'); sent = []; await call(U, 'POST', `/bookings/${ub.id}/cancel`); ok(!/[А-Яа-я]/.test((await msg(1, /Mijoz yozuvni bekor qildi/)).text), 'master can use Uzbek too');
   eq((await call(U, 'POST', '/lang', { lang: 'ru' })).s, 200, 'switch'); eq([(await call(U, 'GET', '/me')).lang, (await call(M, 'GET', '/me')).lang], ['ru', 'uz'], 'languages are separate'); eq((await call(U, 'POST', '/lang', { lang: 'xx' })).s, 400, 'unknown language refused'); await call(M, 'POST', '/lang', { lang: 'ru' });
+
+  part('location');
+  const venue = (chat) => until(() => sent.find((m) => m.method === 'sendVenue' && m.chat === String(chat)), 'pin to ' + chat, 6000), say = (u, o) => hook({ message: { chat: { id: u.id, type: 'private' }, from: u, ...o } });
+  sent = []; await say(A, { text: '/location' }); ok(/Test 1/.test((await msg(101, /📍/)).text), 'address in words before she sends a pin');
+  await say(A, { location: { latitude: 1, longitude: 2 } }); eq(psql('select lat is null from masters'), 't', 'a client cannot move the pin');
+  sent = []; await say(M, { location: { latitude: 41.3, longitude: 69.25 } }); eq((await venue(1)).latitude, 41.3, 'pin saved and shown to her'); ok((await call(M, 'GET', '/m/settings')).settings.has_pin, 'settings know');
+  await say(A, { video: { file_id: 'bad' } }); eq(psql('select route_video is null from masters'), 't', 'a client cannot set the video'); await say(M, { video: { file_id: 'way' } }); await msg(1, /Видео сохранено/);
+  sent = []; const lb = await book(A, [2], at(12, 11)); const vn = await venue(101); ok(vn.address === 'Test 1' && /yandex\.uz\/maps\/\?pt=69\.25,41\.3/.test(vn.btn), 'pin and Yandex link after booking', vn); await until(() => sent.find((m) => m.method === 'sendVideo' && m.chat === '101' && m.video === 'way'), 'video', 6000); eq(sent.filter((m) => m.chat === '101').map((m) => m.method), ['sendMessage', 'sendVenue', 'sendVideo'], 'confirmation, pin, video, in this order');
+  sent = []; await press(A, 'w'); await venue(101); await until(() => sent.find((m) => m.method === 'sendVideo'), 'video on request', 6000); await call(M, 'PATCH', '/m/settings', { address: 'New 2' }); eq((await call(M, 'GET', '/m/settings')).settings.has_pin, false, 'new address drops the old pin'); await msg(1, /Адрес изменился/); eq(psql('select route_video is null from masters'), 't', 'and the old video'); await say(M, { video_note: { file_id: 'round' } }); eq(psql('select route_video from masters'), 'video_note:round', 'round video works'); await press(A, 'm:vd'); eq(psql('select route_video is null from masters'), 'f', 'only she can remove it'); await press(M, 'm:vd'); eq(psql('select route_video is null from masters'), 't', 'removed'); await call(A, 'POST', `/bookings/${lb.id}/cancel`);
 
   part('bot');
   sent = []; await hook({ message: { chat: { id: 104, type: 'private' }, from: user(104, 'Нигора'), text: '/start' } }); ok(/web_app/.test((await msg(104, /Здравствуйте, Нигора/)).btn), 'start');

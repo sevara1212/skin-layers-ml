@@ -12,7 +12,8 @@
     "test": "node test/run.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/onest": "^5.3.2",
+    "@fontsource-variable/manrope": "^6.0.0",
+    "@fontsource-variable/playfair-display": "^6.0.0",
     "hono": "^5.0.5",
     "preact": "^11.3.0"
   },
