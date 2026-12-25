@@ -3,7 +3,7 @@ import type { Hours, MasterBooking, Service, Settings } from '../../shared/types
 import { addDays, hhmm } from '../../shared/time.ts';
 import { T, dur, loc, money } from '../i18n/index.ts';
 import { api, get } from '../api.ts';
-import { AskSheet, Failed, Field, Icon, MainAction, Row, Screen, Sheet, Skeleton, Toggle, toast, useAction, useLoad } from '../ui.tsx';
+import { AskSheet, Failed, Field, Icon, LangSwitch, MainAction, Row, Screen, Sheet, Skeleton, Toggle, toast, useAction, useLoad } from '../ui.tsx';
 import { weekdayName } from '../client/Client.tsx';
 
 interface Data { settings: Settings; services: Service[]; hours: Hours[] }
@@ -19,7 +19,7 @@ export function SettingsTab({ bot, asClient }: { bot: string; asClient: () => vo
   if (page === 'hours') return <HoursPage {...p} />;
   if (page === 'rules') return <Form {...p} title={T.set_rules} keys={['cancel_cutoff_min', 'buffer_min', 'slot_step_min', 'min_notice_min']} />;
   if (page === 'deposit') return <Deposit {...p} />;
-  if (page === 'profile') return <Form {...p} title={T.set_profile} keys={['name', 'name_gen', 'bio', 'address', 'map_url', 'instagram', 'rating', 'reviews_count']} note={T.f_photo} />;
+  if (page === 'profile') return <Form {...p} title={T.set_profile} keys={['name', 'name_uz', 'name_gen', 'bio', 'address', 'map_url', 'instagram', 'rating', 'reviews_count']} note={T.f_photo} />;
   return (
     <main class="screen"><h1>{T.tab_settings}</h1>
       <button class="card linkcard" onClick={async () => { try { await navigator.clipboard.writeText('https://' + link); toast(T.copied); } catch { toast(link); } }}><span><span class="muted">{T.set_link}</span><b>{link}</b></span><Icon n="copy" /></button>
@@ -29,16 +29,17 @@ export function SettingsTab({ bot, asClient }: { bot: string; asClient: () => vo
         <Row icon="cal" onClick={() => setPage('rules')}>{T.set_rules}</Row>
         <Row icon="lock" onClick={() => setPage('deposit')}>{T.set_deposit}<small class="muted">{d.settings.deposit_enabled && d.settings.payments_ready ? `${T.set_on}, ${money(d.settings.deposit_amount)}` : T.set_off}</small></Row>
         <Row icon="users" onClick={() => setPage('profile')}>{T.set_profile}</Row>
+        <div class="row"><span class="dot"><Icon n="chat" s={20} /></span><span>{T.set_lang}</span><LangSwitch /></div>
         <Row icon="eye" onClick={asClient}>{T.as_client}</Row>
       </div>
     </main>
   );
 }
 
-const LABEL: Record<string, [string, string?]> = {
-  name: [T.f_master], name_gen: [T.f_master_gen, T.f_master_gen_hint], bio: [T.f_bio], address: [T.f_address], map_url: [T.f_map, T.f_map_hint], instagram: [T.f_insta], rating: [T.f_rating], reviews_count: [T.f_reviews],
+const labels = (): Record<string, [string, string?]> => ({
+  name: [T.f_master], name_uz: [T.f_master_uz], name_gen: [T.f_master_gen, T.f_master_gen_hint], bio: [T.f_bio], address: [T.f_address], map_url: [T.f_map, T.f_map_hint], instagram: [T.f_insta], rating: [T.f_rating], reviews_count: [T.f_reviews],
   buffer_min: [T.f_buffer], slot_step_min: [T.f_step], min_notice_min: [T.f_notice], cancel_cutoff_min: [T.f_cutoff],
-};
+});
 function Form({ d, set, back, title, keys, note }: Props & { title: string; keys: (keyof Settings)[]; note?: string }) {
   const show = (k: keyof Settings) => (k === 'cancel_cutoff_min' ? d.settings[k] / 60 : d.settings[k] ?? '');
   const [v, setV] = useState<Record<string, any>>(Object.fromEntries(keys.map((k) => [k, show(k)]))), [busy, go] = useAction();
@@ -51,7 +52,7 @@ function Form({ d, set, back, title, keys, note }: Props & { title: string; keys
     <Screen title={title} back={back}>
       {note && <p class="muted under">{note}</p>}
       {keys.map((k) => { const num = /_min$|_count$|^rating$/.test(k), on = (e: any) => setV({ ...v, [k]: e.currentTarget.value }); return (
-        <Field key={k} label={LABEL[k][0]} hint={LABEL[k][1]}>{k === 'bio' ? <textarea rows={3} value={v[k]} onInput={on} /> : <input inputMode={num ? 'decimal' : k === 'map_url' ? 'url' : 'text'} value={v[k]} onInput={on} />}</Field>); })}
+        <Field key={k} label={labels()[k][0]} hint={labels()[k][1]}>{k === 'bio' ? <textarea rows={3} value={v[k]} onInput={on} /> : <input inputMode={num ? 'decimal' : k === 'map_url' ? 'url' : 'text'} value={v[k]} onInput={on} />}</Field>); })}
       <MainAction text={T.save} busy={busy} onClick={save} />
     </Screen>
   );
@@ -92,20 +93,21 @@ function Services({ d, set, back }: Props) {
       {d.services.map((s) => <button key={s.id} class={'card service' + (s.active ? '' : ' dim')} onClick={() => setEdit(s)}>
         <span><b>{loc(s)}</b><span class="muted">{dur(s.duration_min)}{!s.active && `, ${T.hidden.toLowerCase()}`}</span><span class="price">{s.price ? money(s.price) : T.no_price}</span></span><Icon n="right" s={18} /></button>)}
       <button class="btn wide outline" onClick={() => setEdit({ active: true, duration_min: 60, sort: Math.max(0, ...d.services.map((s) => s.sort)) + 1 })}><Icon n="plus" s={20} />{T.add_service}</button>
-      {edit && <ServiceSheet s={edit} cats={[...new Set(d.services.map((s) => s.category).filter(Boolean))]} set={(x) => { set(x); setEdit(null); toast(T.saved); }} onClose={() => setEdit(null)} />}
+      {edit && <ServiceSheet s={edit} cats={new Map(d.services.filter((s) => s.category).map((s) => [s.category, s.category_uz]))} set={(x) => { set(x); setEdit(null); toast(T.saved); }} onClose={() => setEdit(null)} />}
     </Screen>
   );
 }
-function ServiceSheet({ s, cats, set, onClose }: { s: Partial<Service>; cats: string[]; set: (d: Data) => void; onClose: () => void }) {
-  const [v, setV] = useState({ name: s.name ?? '', category: s.category ?? '', price: s.price ? String(s.price) : '', duration_min: String(s.duration_min ?? 60), active: s.active ?? true }), [busy, go] = useAction(), [del, setDel] = useState(false);
-  // An Uzbek category name belongs to its Russian one, so it can't survive a category change.
-  const body = () => ({ ...s, ...v, category_uz: v.category === s.category ? s.category_uz : '', price: Number(v.price), duration_min: Number(v.duration_min) });
+function ServiceSheet({ s, cats, set, onClose }: { s: Partial<Service>; cats: Map<string, string>; set: (d: Data) => void; onClose: () => void }) {
+  const [v, setV] = useState({ name: s.name ?? '', name_uz: s.name_uz ?? '', category: s.category ?? '', category_uz: s.category_uz ?? '', price: s.price ? String(s.price) : '', duration_min: String(s.duration_min ?? 60), active: s.active ?? true }), [busy, go] = useAction(), [del, setDel] = useState(false);
+  const body = () => ({ ...s, ...v, price: Number(v.price), duration_min: Number(v.duration_min) });
   if (del) return <AskSheet a={{ title: T.delete, text: T.delete_ask, yes: T.delete, danger: true, run: async () => set(await api('DELETE', '/m/services/' + s.id)) }} onClose={() => setDel(false)} />;
   return (
     <Sheet title={s.id ? loc(s as Service) : T.add_service} onClose={onClose}>
       <Field label={T.f_name}><input value={v.name} maxLength={80} onInput={(e) => setV({ ...v, name: e.currentTarget.value })} /></Field>
+      <Field label={T.f_name_uz}><input lang="uz" value={v.name_uz} maxLength={80} onInput={(e) => setV({ ...v, name_uz: e.currentTarget.value })} /></Field>
       <div class="pair"><Field label={T.f_price}><Money v={v.price} set={(price) => setV({ ...v, price })} /></Field><Field label={T.f_duration}><input inputMode="numeric" value={v.duration_min} onInput={(e) => setV({ ...v, duration_min: e.currentTarget.value.replace(/\D/g, '') })} /></Field></div>
-      <Field label={T.f_category}><input list="cats" value={v.category} maxLength={40} onInput={(e) => setV({ ...v, category: e.currentTarget.value })} /></Field><datalist id="cats">{cats.map((c) => <option key={c} value={c} />)}</datalist>
+      <Field label={T.f_category}><input list="cats" value={v.category} maxLength={40} onInput={(e) => { const category = e.currentTarget.value; setV({ ...v, category, category_uz: cats.get(category) ?? v.category_uz }); }} /></Field><datalist id="cats">{[...cats.keys()].map((c) => <option key={c} value={c} />)}</datalist>
+      <Field label={T.f_category_uz}><input lang="uz" value={v.category_uz} maxLength={40} onInput={(e) => setV({ ...v, category_uz: e.currentTarget.value })} /></Field>
       <Toggle label={T.visible} on={v.active} set={(active) => setV({ ...v, active })} />
       <button class="btn wide" disabled={busy || !v.name.trim() || !Number(v.duration_min)} onClick={() => go(async () => set(await api(s.id ? 'PUT' : 'POST', '/m/services' + (s.id ? '/' + s.id : ''), body())))}>{T.save}</button>
       {s.id && <button class="btn wide quiet" onClick={() => setDel(true)}>{T.delete}</button>}

@@ -55,8 +55,14 @@ app.get('/api/me', async (c) => {
   const s = c.get('salon'), cl = await clientOf(c);
   const [m, services, hours, rows, returning] = await Promise.all([s.master(), s.services(true), s.hours(),
     s.db.all<BookingRow>('bookings', `client_id=eq.${cl.id}&status=neq.held&or=(cancelled_by.is.null,cancelled_by.neq.system)&order=starts_at.desc&limit=20`), s.returning(cl)]);
-  return c.json<Me>({ is_master: s.isMaster(c.get('user').id), name: cl.name, has_phone: !!cl.phone, can_message: cl.can_message, profile: s.profile(m), services, hours,
+  return c.json<Me>({ is_master: s.isMaster(c.get('user').id), lang: s.isMaster(c.get('user').id) ? m.lang : cl.lang, name: cl.name, has_phone: !!cl.phone, can_message: cl.can_message, profile: s.profile(m), services, hours,
     bookings: await Promise.all(rows.map((b) => s.view(b))), pay: payReady(c.env), bot: c.env.BOT_USERNAME, returning });
+});
+app.post('/api/lang', async (c) => {
+  const { lang } = await body(c);
+  if (lang !== 'ru' && lang !== 'uz') throw new AppError('bad_input');
+  await c.get('salon').setLang(c.get('user'), lang);
+  return c.json({});
 });
 app.get('/api/days', async (c) => {
   const s = c.get('salon'), cl = await clientOf(c), move = c.req.query('booking'), from = c.req.query('from');
@@ -168,7 +174,7 @@ const int = (v: unknown, lo: number, hi: number) => { const n = Number(v); if (!
 const str = (v: unknown, max: number, required = false) => { const x = String(v ?? '').trim().slice(0, max); if (required && !x) throw new AppError('bad_input'); return x; };
 const link = (v: unknown) => { const x = str(v, 500); if (x && !/^https:\/\/\S+$/.test(x)) throw new AppError('bad_link'); return x; };
 const FIELDS: Record<string, (v: any) => unknown> = {
-  name: (v) => str(v, 60, true), name_gen: (v) => str(v, 60), bio: (v) => str(v, 400), address: (v) => str(v, 200), map_url: link,
+  name: (v) => str(v, 60, true), name_uz: (v) => str(v, 60), name_gen: (v) => str(v, 60), bio: (v) => str(v, 400), address: (v) => str(v, 200), map_url: link,
   instagram: (v) => str(v, 100).replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, '').replace(/^@/, '').replace(/[/?].*$/, '').replace(/[^\w.]/g, ''),
   rating: (v) => { if (v === null || v === '') return null; const n = Number(String(v).replace(',', '.')); if (!(n >= 1 && n <= 5)) throw new AppError('bad_input'); return Math.round(n * 10) / 10; },
   reviews_count: (v) => (v === null || v === '' ? null : int(v, 0, 100000)),

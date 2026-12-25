@@ -7,7 +7,7 @@ import { DAY, MIN, addDays, dayOf, dayStart, timeOf, weekday, type Lang } from '
 import { freeSlots, outsideHours, type Busy } from '../shared/slots.ts';
 import { reverseClick } from './pay.ts';
 
-export interface MasterRow extends Omit<Settings, 'has_photo' | 'photo_v' | 'payments_ready'> { id: number; photo_file_id: string | null }
+export interface MasterRow extends Omit<Settings, 'has_photo' | 'photo_v' | 'payments_ready'> { id: number; photo_file_id: string | null; lang: Lang }
 export interface ClientRow { id: number; tg_id: number; name: string; username: string | null; phone: string | null; lang: Lang; notes: string; can_message: boolean }
 export interface BookingRow extends Omit<Booking, 'can_move' | 'late'> {
   client_id: number; busy_until: string; cancelled_at: string | null; payment_id: number | null;
@@ -32,8 +32,8 @@ export class Salon {
   isMaster(tgId: number) { return String(tgId) === String(this.env.MASTER_TG_ID); }
 
   profile(m: MasterRow): Profile {
-    const { name, name_gen, bio, address, instagram, rating, reviews_count, tz_offset_min, cancel_cutoff_min, deposit_enabled, deposit_amount } = m;
-    return { name, name_gen, bio, address, map_url: mapUrl(m), instagram, rating, reviews_count, tz_offset_min, cancel_cutoff_min,
+    const { name, name_uz, name_gen, bio, address, instagram, rating, reviews_count, tz_offset_min, cancel_cutoff_min, deposit_enabled, deposit_amount } = m;
+    return { name, name_uz, name_gen, bio, address, map_url: mapUrl(m), instagram, rating, reviews_count, tz_offset_min, cancel_cutoff_min,
       deposit_enabled: deposit_enabled && this.canPay(), deposit_amount, has_photo: !!m.photo_file_id, photo_v: (m.photo_file_id ?? '').slice(-12) };
   }
   canPay() { const p = payReady(this.env); return p.payme || p.click; }
@@ -42,7 +42,7 @@ export class Salon {
   async client(u: TgUser): Promise<ClientRow> {
     const seen = { name: [u.first_name, u.last_name].filter(Boolean).join(' ').slice(0, 100), username: u.username ?? null };
     const old = await this.db.one<ClientRow>('clients', `master_id=eq.${MASTER}&tg_id=eq.${u.id}`);
-    if (!old) return (await this.db.upsert<ClientRow>('clients', { master_id: MASTER, tg_id: u.id, ...seen, can_message: !!u.allows_write_to_pm }, 'master_id,tg_id'))[0];
+    if (!old) return (await this.db.upsert<ClientRow>('clients', { master_id: MASTER, tg_id: u.id, ...seen, lang: u.language_code === 'uz' ? 'uz' : 'ru', can_message: !!u.allows_write_to_pm }, 'master_id,tg_id'))[0];
     const can_message = old.can_message || !!u.allows_write_to_pm;
     if (old.name === seen.name && old.username === seen.username && old.can_message === can_message) return old;
     return (await this.db.patch<ClientRow>('clients', `id=eq.${old.id}`, { ...seen, can_message }))[0];
@@ -80,6 +80,11 @@ export class Salon {
     const m = await this.master(), day = dayOf(start, m.tz_offset_min);
     const d = (await this.days(durationMin, day, returning, except)).find((x) => x.day === day);
     if (!d?.slots.includes(iso(start))) throw new AppError('slot_taken', 409);
+  }
+  async setLang(u: TgUser, lang: Lang) {
+    const c = await this.client(u);
+    await this.db.patch('clients', `id=eq.${c.id}`, { lang });
+    if (this.isMaster(u.id)) await this.db.patch('masters', `id=eq.${MASTER}`, { lang });
   }
   async returning(c: ClientRow) { return !!(await this.db.one('bookings', `client_id=eq.${c.id}&status=eq.completed&select=id`)); }
 
@@ -169,10 +174,10 @@ export class Salon {
     return r;
   }
   async announce(id: string) {
-    const [b, m] = await Promise.all([this.booking(id), this.master()]), w = this.when(b, m), paid = b.deposit_status === 'paid' ? b.deposit_amount : 0;
-    const t = texts(b.clients.lang), M = texts('ru');
+    const [b, m] = await Promise.all([this.booking(id), this.master()]), w = this.when(b, m, b.clients.lang), W = this.when(b, m, m.lang), paid = b.deposit_status === 'paid' ? b.deposit_amount : 0;
+    const t = texts(b.clients.lang), M = texts(m.lang);
     const sent = await this.sendClient(b.clients, t.booked(w, b.price, m.address, paid), [[...this.mapBtn(m, t.b_map), this.app(t.b_move, `r=${b.id}`)]]);
-    await this.sendMaster(M.m_new(w, who(b.clients), b.price, paid) + (sent === 'blocked' ? '\n\n⚠️ Бот не может писать этому клиенту, напоминания не придут.' : ''),
+    await this.sendMaster(M.m_new(W, who(b.clients), b.price, paid) + (sent === 'blocked' ? '\n\n' + M.m_no_reminders : ''),
       [[{ text: M.b_confirm, callback_data: `m:ok:${b.id}` }, ...chatBtn(b.clients, M.b_message)]]);
   }
 
@@ -191,9 +196,9 @@ export class Salon {
       });
     } catch (e) { if (isConflict(e)) throw new AppError('slot_taken', 409); throw e; }
     if (!r) throw new AppError('outdated', 409);
-    const w = this.when(r, m), t = texts(b.clients.lang), M = texts('ru');
+    const w = this.when(r, m, b.clients.lang), t = texts(b.clients.lang), M = texts(m.lang);
     this.bg(this.sendClient(b.clients, t.moved(w, m.address), [[...this.mapBtn(m, t.b_map), this.app(t.b_move, `r=${b.id}`)]]));
-    this.bg(this.sendMaster(M.m_moved(w, who(b.clients)), [[{ text: M.b_confirm, callback_data: `m:ok:${b.id}` }, ...chatBtn(b.clients, M.b_message)]]));
+    this.bg(this.sendMaster(M.m_moved(this.when(r, m, m.lang), who(b.clients)), [[{ text: M.b_confirm, callback_data: `m:ok:${b.id}` }, ...chatBtn(b.clients, M.b_message)]]));
     return r;
   }
 
@@ -205,7 +210,7 @@ export class Salon {
     const [r] = await this.db.patch<BookingRow>('bookings', `id=eq.${b.id}&status=eq.confirmed&deposit_status=eq.${b.deposit_status}`, { status: 'cancelled', cancelled_by: 'client', cancelled_at: iso(Date.now()), deposit_status });
     if (!r) throw new AppError('outdated', 409);
     this.bg((async () => {
-      await this.sendMaster(texts('ru').m_cancelled(this.when(b, m), who(b.clients), paid && late ? b.deposit_amount : 0), [chatBtn(b.clients, texts('ru').b_message)].filter((x) => x.length));
+      await this.sendMaster(texts(m.lang).m_cancelled(this.when(b, m, m.lang), who(b.clients), paid && late ? b.deposit_amount : 0), [chatBtn(b.clients, texts(m.lang).b_message)].filter((x) => x.length));
       if (deposit_status === 'refund_due') await this.payBack({ ...b, ...r });
     })());
     return r;
@@ -217,10 +222,10 @@ export class Salon {
     if (!r) throw new AppError('outdated', 409);
     this.bg((async () => {
       const t = texts(b.clients.lang);
-      const sent = await this.sendClient(b.clients, t.master_cancelled(this.when(b, m), m.name, paid ? b.deposit_amount : 0),
+      const sent = await this.sendClient(b.clients, t.master_cancelled(this.when(b, m, b.clients.lang), byName(m, b.clients.lang), paid ? b.deposit_amount : 0),
         [[this.app(t.b_other_time, `r=${b.id}`)], ...(paid ? [[{ text: t.b_refund, callback_data: `c:rf:${b.id}` }]] : [])]);
       if (sent !== 'ok') {
-        await this.sendMaster(texts('ru').m_unreachable(who(b.clients)));
+        await this.sendMaster(texts(m.lang).m_unreachable(who(b.clients)));
         if (paid) await this.refund({ ...b, ...r }); // can't ask, so give the money back
       }
     })());
@@ -237,7 +242,7 @@ export class Salon {
     const t = texts(b.clients.lang), btn = picks.map((s) => ({ text: `${dayOf(ms(s), off).slice(8)}.${dayOf(ms(s), off).slice(5, 7)}, ${timeOf(ms(s), off)}`, callback_data: `rs:${b.id}:${ms(s) / MIN}` }));
     const rows: Button[][] = [];
     for (let i = 0; i < btn.length; i += 2) rows.push(btn.slice(i, i + 2));
-    if (await this.sendClient(b.clients, t.offer(this.when(b, m), m.name), [...rows, [this.app(t.b_more_times, `r=${b.id}`)]]) !== 'ok') throw new AppError('unreachable');
+    if (await this.sendClient(b.clients, t.offer(this.when(b, m, b.clients.lang), byName(m, b.clients.lang)), [...rows, [this.app(t.b_more_times, `r=${b.id}`)]]) !== 'ok') throw new AppError('unreachable');
   }
 
   /** The client chose the refund, or never answered. Safe to call twice. */
@@ -248,14 +253,15 @@ export class Salon {
   }
   /** Click can be refunded by API. Payme refunds happen in its cabinet, so she gets a task with a button. */
   async payBack(b: Joined) {
+    const M = texts((await this.master()).lang);
     const p = b.payment_id ? await this.db.one<{ id: number; provider: 'payme' | 'click'; provider_ref: string | null }>('payments', `id=eq.${b.payment_id}`) : null;
     if (p?.provider === 'click' && p.provider_ref && await reverseClick(this.env, p.provider_ref)) {
       await this.db.patch('payments', `id=eq.${p.id}`, { state: -2, cancelled_at: iso(Date.now()) });
       await this.markRefunded(b);
-      await this.sendMaster(texts('ru').m_refund_done(b.deposit_amount));
+      await this.sendMaster(M.m_refund_done(b.deposit_amount));
       return;
     }
-    await this.sendMaster(texts('ru').m_refund(b.deposit_amount, who(b.clients), p?.provider === 'click' ? 'Click' : 'Payme'), [[{ text: texts('ru').b_refunded, callback_data: `m:rf:${b.id}` }]]);
+    await this.sendMaster(M.m_refund(b.deposit_amount, who(b.clients), p?.provider === 'click' ? 'Click' : 'Payme'), [[{ text: M.b_refunded, callback_data: `m:rf:${b.id}` }]]);
   }
   async markRefunded(b: Joined) {
     const [r] = await this.db.patch('bookings', `id=eq.${b.id}&deposit_status=in.(paid,awaiting_choice,refund_due)`, { deposit_status: 'refunded' });
@@ -280,14 +286,14 @@ export class Salon {
 
   // ------------------------------------------------------------ once a minute
   async tick() {
-    const m = await this.master(), off = m.tz_offset_min, by = m.name_gen || m.name;
+    const m = await this.master(), off = m.tz_offset_min;
     await this.db.rpc('sweep_holds');
     const [day, hour, done, silent, digest] = await Promise.all(['claim_24h', 'claim_1h', 'claim_finished', 'claim_silent_refunds', 'claim_digest'].map((f) => this.db.rpc<BookingRow[]>(f)));
     const jobs: (() => Promise<unknown>)[] = [];
     for (const [rows, text] of [[day, 'remind24'], [hour, 'remind1']] as const)
       for (const r of rows) jobs.push(async () => {
         const b = await this.booking(r.id), t = texts(b.clients.lang);
-        await this.sendClient(b.clients, t[text](this.when(b, m), by), [[{ text: t.b_yes, callback_data: `c:yes:${b.id}` }, { text: t.b_no, callback_data: `c:no:${b.id}` }]]);
+        await this.sendClient(b.clients, t[text](this.when(b, m, b.clients.lang), b.clients.lang === 'uz' ? byName(m, 'uz') : m.name_gen || m.name), [[{ text: t.b_yes, callback_data: `c:yes:${b.id}` }, { text: t.b_no, callback_data: `c:no:${b.id}` }]]);
       });
     for (const r of done) jobs.push(() => this.thank(r.id));
     for (const r of silent) jobs.push(async () => this.payBack(await this.booking(r.id)));
@@ -296,10 +302,10 @@ export class Salon {
     for (const r of await Promise.allSettled(jobs.map((j) => j()))) if (r.status === 'rejected') console.error('tick', r.reason);
   }
   private async digest(off: number) {
-    const today = dayOf(Date.now(), off), s = dayStart(today, off), M = texts('ru');
+    const today = dayOf(Date.now(), off), s = dayStart(today, off), lang = (await this.master()).lang, M = texts(lang);
     const rows = await this.db.all<Joined>('bookings', `master_id=eq.${MASTER}&status=eq.confirmed&starts_at=gte.${iso(s)}&starts_at=lt.${iso(s + DAY)}&order=starts_at&select=*,clients(*)`);
     if (!rows.length) return;
-    const lines = rows.map((b) => `<b>${timeOf(ms(b.starts_at), off)}</b>  ${esc(names(b))}, ${esc(b.clients.name)}${b.client_confirmed_at ? ' ✓' : ''}`);
+    const lines = rows.map((b) => `<b>${timeOf(ms(b.starts_at), off)}</b>  ${esc(names(b, lang))}, ${esc(b.clients.name)}${b.client_confirmed_at ? ' ✓' : ''}`);
     await this.sendMaster(M.m_digest(today, lines), [[{ text: M.b_confirm_day, callback_data: `m:day:${today}` }], [this.app(M.b_cabinet, '')]]);
   }
   async ackDay(day: string) {
@@ -308,13 +314,14 @@ export class Salon {
   }
 
   // ------------------------------------------------------------ bits
-  when(b: BookingRow, m: MasterRow): When { const s = ms(b.starts_at); return { day: dayOf(s, m.tz_offset_min), time: timeOf(s, m.tz_offset_min), what: names(b) }; }
+  when(b: BookingRow, m: MasterRow, lang: Lang): When { const s = ms(b.starts_at); return { day: dayOf(s, m.tz_offset_min), time: timeOf(s, m.tz_offset_min), what: names(b, lang) }; }
   app(text: string, query: string): Button { return { text, web_app: { url: `${this.env.APP_URL}/${query && '?' + query}` } }; }
   private mapBtn(m: MasterRow, text: string): Button[] { const url = mapUrl(m); return url ? [{ text, url }] : []; }
 }
 
 export const mapUrl = (m: Pick<MasterRow, 'map_url' | 'address'>) => m.map_url || (m.address ? `https://yandex.uz/maps/?text=${encodeURIComponent('Ташкент, ' + m.address)}` : '');
-export const names = (b: { items: Item[] }) => b.items.map((i) => i.name).join(' + ');
+export const names = (b: { items: Item[] }, lang: Lang) => b.items.map((i) => (lang === 'uz' && i.name_uz) || i.name).join(' + ');
+export const byName = (m: MasterRow, lang: Lang) => (lang === 'uz' && m.name_uz) || m.name;
 const who = (c: ClientRow) => [esc(c.name), c.username && '@' + esc(c.username), c.phone && esc(c.phone)].filter(Boolean).join('\n');
 /** Username first; otherwise Telegram opens a chat by phone number. */
 const chatBtn = (c: ClientRow, text: string): Button[] =>

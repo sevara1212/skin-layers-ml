@@ -75,7 +75,7 @@ async function main() {
   const M = user(1, 'Алина'), A = user(101, 'Мадина'), B = user(102, 'Севинч'), C = user(103, '<b>Оля</b>');
   if (process.argv.includes('--serve')) {
     const link = (u) => `http://127.0.0.1:${APP}/#tgWebAppVersion=8.0&tgWebAppPlatform=ios&tgWebAppThemeParams=%7B%7D&tgWebAppData=${encodeURIComponent(init(u))}`;
-    console.log('client', link(user(101, 'Мадина')) + '\nmaster', link(M) + '\nCtrl+C stops it'); await new Promise((r) => process.on('SIGINT', r).on('SIGTERM', r)); return;
+    console.log('client', link(user(101, 'Мадина')) + '\nmaster', link(M) + '\nCtrl+C stops it'); await new Promise(() => {});
   }
   const day = (i) => new Date(Date.now() + 5 * 36e5 + i * 864e5).toISOString().slice(0, 10), at = (i, h, m = 0) => new Date(Date.parse(day(i) + 'T00:00:00Z') - 5 * 36e5 + (h * 60 + m) * 6e4).toISOString();
   const book = async (u, services, t) => { const h = await call(u, 'POST', '/hold', { services, starts_at: t }); if (h.s !== 200) return h; return (await call(u, 'POST', `/bookings/${h.id}/confirm`, { contact: contact(u.id, '998901234' + u.id) })).booking; };
@@ -210,6 +210,14 @@ async function main() {
   eq((await call(M, 'PATCH', '/m/settings', { map_url: 'javascript:alert(1)' })).error, 'bad_link', 'bad link refused');
   const hrs = sv.hours.map((x) => ({ ...x, is_off: true })); await book(A, [1], at(10, 10)); eq((await call(M, 'PUT', '/m/hours', { hours: hrs })).conflicts.length, 1, 'day off flags the booking in it'); eq((await slots(A, '1', 11)).length, 0, 'days off close');
 
+  part('uzbek');
+  const U = user(105, 'Dilnoza', { language_code: 'uz' }); await call(M, 'PUT', '/m/hours', { hours: hrs.map((x) => ({ ...x, is_off: false })) });
+  eq((await call(U, 'GET', '/me')).lang, 'uz', 'Uzbek Telegram starts in Uzbek'); sent = []; const ub = await book(U, [1, 4], at(11, 14));
+  const ut = await msg(105, /Siz yozildingiz/); ok(/Manikyur \+ gel-lak \+ Dizayn/.test(ut.text) && /so‘m/.test(ut.text) && !/[А-Яа-я]/.test(ut.text + ut.btn), 'fully Uzbek confirmation', ut.text + ut.btn); await msg(1, /Новая запись[\s\S]*Маникюр/);
+  setStart(ub.id, 59); await cron(); const u1 = await msg(105, /1 soatdan keyin/); ok(/Alina sizni kutadi: manikyur \+ gel-lak \+ dizayn\. Kelasizmi\?/.test(u1.text), 'Uzbek reminder', u1.text);
+  await press(M, 'l:uz'); sent = []; await call(U, 'POST', `/bookings/${ub.id}/cancel`); ok(!/[А-Яа-я]/.test((await msg(1, /Mijoz yozuvni bekor qildi/)).text), 'master can use Uzbek too');
+  eq((await call(U, 'POST', '/lang', { lang: 'ru' })).s, 200, 'switch'); eq([(await call(U, 'GET', '/me')).lang, (await call(M, 'GET', '/me')).lang], ['ru', 'uz'], 'languages are separate'); eq((await call(U, 'POST', '/lang', { lang: 'xx' })).s, 400, 'unknown language refused'); await call(M, 'POST', '/lang', { lang: 'ru' });
+
   part('bot');
   sent = []; await hook({ message: { chat: { id: 104, type: 'private' }, from: user(104, 'Нигора'), text: '/start' } }); ok(/web_app/.test((await msg(104, /Здравствуйте, Нигора/)).btn), 'start');
   await hook({ message: { chat: { id: 104, type: 'private' }, from: user(104, 'Нигора'), contact: { phone_number: '998901112233', user_id: 104 } } }); ok((await call(user(104, 'Нигора'), 'GET', '/me')).has_phone, 'phone through chat');
@@ -217,9 +225,11 @@ async function main() {
   await hook({ message: { chat: { id: 1, type: 'private' }, from: M, photo: [{ file_id: 'pic', width: 800 }] } }); eq((await call(A, 'GET', '/me')).profile.has_photo, true, 'master photo');
 }
 
+const stop = () => { for (const k of kids) try { process.kill(-k.pid, 'SIGTERM'); } catch { /* gone */ } };
+for (const g of ['SIGINT', 'SIGTERM']) process.on(g, () => { stop(); process.exit(1); }); // never leave Postgres behind
 let code = 1;
 try { await main(); console.log(fails ? `\n${fails} of ${n} checks failed` : `\n${n} checks passed`); code = fails ? 1 : 0; }
 catch (e) { console.error(e); console.error((globalThis.wlog?.() ?? '').slice(-3000)); }
 if (fails) console.error((globalThis.wlog?.() ?? '').split('\n').filter((l) => /rror/.test(l)).slice(-20).join('\n'));
-for (const k of kids) try { process.kill(-k.pid, 'SIGTERM'); } catch { /* gone */ }
+stop();
 fake.close(); setTimeout(() => process.exit(code), 300);

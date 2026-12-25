@@ -4,12 +4,13 @@ import type { Block, Booking, Client, Hours, MasterBooking, Me, Service, Setting
 import { DAY, MIN, addDays, dayOf, dayStart } from '../shared/time.ts';
 import { freeSlots, outsideHours } from '../shared/slots.ts';
 import { ApiError } from './api.ts';
+import { lang } from './i18n/index.ts';
 
-const OFF = 300, iso = (n: number) => new Date(n).toISOString(), ms = Date.parse;
-const svc = (id: number, name: string, category: string, duration_min: number, price: number): Service => ({ id, name, name_uz: '', category, category_uz: '', duration_min, price, active: true, sort: id });
-let services = [svc(1, 'Маникюр + гель-лак', 'Маникюр и педикюр', 90, 300000), svc(2, 'Педикюр', 'Маникюр и педикюр', 75, 350000), svc(3, 'Наращивание', 'Наращивание и дизайн', 120, 250000), svc(4, 'Дизайн', 'Наращивание и дизайн', 30, 100000), svc(5, 'Снятие', 'Наращивание и дизайн', 30, 50000)];
+const OFF = 300, CARE = ['Маникюр и педикюр', 'Manikyur va pedikyur'], ART = ['Наращивание и дизайн', 'Uzaytirish va dizayn'], iso = (n: number) => new Date(n).toISOString(), ms = Date.parse;
+const svc = (id: number, name: string, name_uz: string, [category, category_uz]: string[], duration_min: number, price: number): Service => ({ id, name, name_uz, category, category_uz, duration_min, price, active: true, sort: id });
+let services = [svc(1, 'Маникюр + гель-лак', 'Manikyur + gel-lak', CARE, 90, 300000), svc(2, 'Педикюр', 'Pedikyur', CARE, 75, 350000), svc(3, 'Наращивание', 'Tirnoq uzaytirish', ART, 120, 250000), svc(4, 'Дизайн', 'Dizayn', ART, 30, 100000), svc(5, 'Снятие', 'Olib tashlash', ART, 30, 50000)];
 let hours: Hours[] = Array.from({ length: 7 }, (_, weekday) => ({ weekday, is_off: weekday === 6, start_min: 600, end_min: weekday === 5 ? 1080 : 1200 }));
-let settings: Settings = { name: 'Алина', name_gen: 'Алины', bio: '', address: 'ул. Шота Руставели, 24', map_url: 'https://yandex.uz/maps/?text=' + encodeURIComponent('Ташкент, ул. Шота Руставели, 24'), instagram: 'alina.nails', rating: 4.9, reviews_count: 87, has_photo: false, photo_v: '', tz_offset_min: OFF, cancel_cutoff_min: 180, deposit_enabled: false, deposit_amount: 50000, buffer_min: 15, slot_step_min: 30, min_notice_min: 60, payments_ready: true };
+let settings: Settings = { name: 'Алина', name_uz: 'Alina', name_gen: 'Алины', bio: '', address: 'ул. Шота Руставели, 24', map_url: 'https://yandex.uz/maps/?text=' + encodeURIComponent('Ташкент, ул. Шота Руставели, 24'), instagram: 'alina.nails', rating: 4.9, reviews_count: 87, has_photo: false, photo_v: '', tz_offset_min: OFF, cancel_cutoff_min: 180, deposit_enabled: false, deposit_amount: 50000, buffer_min: 15, slot_step_min: 30, min_notice_min: 60, payments_ready: true };
 const people: Client[] = [['Мадина Рахимова', 'madina_r', '+998 90 000 00 01', 'Миндаль, нюд. Аллергии нет.'], ['Севинч', 'sevinch', '+998 90 000 00 02', ''], ['Ольга Ким', null, '+998 90 000 00 03', ''], ['Вы', 'you', '+998 90 000 00 04', '']]
   .map(([name, username, phone, notes], i) => ({ id: i + 1, name, username, phone, notes, can_message: true, visits: 0, no_shows: 0, last_visit: null }) as Client);
 type B = MasterBooking & { cid: number };
@@ -41,7 +42,8 @@ const all = () => ({ settings, services, hours });
 function handle(method: string, path: string, body: any): unknown {
   const u = new URL('http://x' + path), [, a, b, c, d] = u.pathname.split('/'), q = u.searchParams;
   const get = (id: string) => bookings.find((x) => x.id === id) ?? (() => { throw new ApiError('not_found'); })();
-  if (a === 'me') return { is_master: false, name: 'Вы', has_phone: phone, can_message: true, profile: settings, services: services.filter((s) => s.active), hours, bookings: bookings.filter((x) => x.cid === 4 && x.status !== 'held' && x.cancelled_by !== 'system').map(view).reverse(), pay: { payme: true, click: true }, bot: 'alina_nails_bot', returning: false } satisfies Me;
+  if (a === 'me') return { is_master: false, lang, name: 'Вы', has_phone: phone, can_message: true, profile: settings, services: services.filter((s) => s.active), hours, bookings: bookings.filter((x) => x.cid === 4 && x.status !== 'held' && x.cancelled_by !== 'system').map(view).reverse(), pay: { payme: true, click: true }, bot: 'alina_nails_bot', returning: false } satisfies Me;
+  if (a === 'lang') return {};
   if (a === 'days') { const id = q.get('booking') ?? undefined, dur = (id ? get(id).items : services.filter((s) => q.get('services')!.split(',').includes(String(s.id)))).reduce((x, i) => x + i.duration_min, 0), t = q.get('from') ?? dayOf(Date.now(), OFF); return Array.from({ length: 14 }, (_, i) => addDays(t, i)).map((day) => ({ day, off: false, slots: slots(day, dur, id) })); }
   if (a === 'hold') { bookings = bookings.filter((x) => !(x.cid === 4 && x.status === 'held')); return add(4, body.services, ms(body.starts_at), { status: 'held', hold_expires_at: iso(Date.now() + 10 * MIN), deposit_amount: settings.deposit_enabled ? settings.deposit_amount : 0 }); }
   if (a === 'bookings') {

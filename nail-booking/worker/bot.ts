@@ -1,4 +1,4 @@
-import type { Salon } from './booking.ts';
+import { byName, type Salon } from './booking.ts';
 import { AppError } from './env.ts';
 import { texts } from './texts.ts';
 import { MIN } from '../shared/time.ts';
@@ -16,8 +16,11 @@ export async function onUpdate(s: Salon, u: Update) {
 
 export const normPhone = (p: string) => '+' + p.replace(/\D/g, '');
 
+/** Offers the other language, written in that language. */
+const langBtn = (now: 'ru' | 'uz') => (now === 'uz' ? { text: '🌐 Русский', callback_data: 'l:ru' } : { text: '🌐 O‘zbekcha', callback_data: 'l:uz' });
+
 async function onMessage(s: Salon, msg: NonNullable<Update['message']>, from: TgUser) {
-  const chat = msg.chat.id, M = texts('ru');
+  const chat = msg.chat.id, m = await s.master(), M = texts(m.lang);
   if (msg.text?.startsWith('/id')) return s.tg.send(chat, M.yourId(from.id)); // for the setup guide
   if (s.isMaster(from.id)) {
     if (msg.photo) {
@@ -25,9 +28,9 @@ async function onMessage(s: Salon, msg: NonNullable<Update['message']>, from: Tg
       await s.db.patch('masters', 'id=eq.1', { photo_file_id: best.file_id });
       return s.tg.send(chat, M.m_photo, [[s.app(M.b_cabinet, '')]]);
     }
-    return s.tg.send(chat, M.m_hello, [[s.app(M.b_cabinet, '')]]);
+    return s.tg.send(chat, M.m_hello, [[s.app(M.b_cabinet, '')], [langBtn(m.lang)]]);
   }
-  const c = await s.client({ ...from, allows_write_to_pm: true }), t = texts(c.lang), m = await s.master();
+  const c = await s.client({ ...from, allows_write_to_pm: true }), t = texts(c.lang);
   // Fallback path for the phone: Telegram also posts the shared contact into this chat.
   if (msg.contact) {
     if (msg.contact.user_id !== from.id) return;
@@ -36,14 +39,20 @@ async function onMessage(s: Salon, msg: NonNullable<Update['message']>, from: Tg
     return known ? undefined : s.tg.send(chat, t.phone_saved);
   }
   const start = msg.text?.startsWith('/start');
-  return s.tg.send(chat, start ? t.hello(from.first_name ?? '', m.name) : t.client_hint, [[s.app(t.b_book, '')]]);
+  return s.tg.send(chat, start ? t.hello(from.first_name ?? '', byName(m, c.lang)) : t.client_hint, [[s.app(t.b_book, '')], ...(start ? [[langBtn(c.lang)]] : [])]);
 }
 
 async function onButton(s: Salon, q: NonNullable<Update['callback_query']>, msg: { message_id: number; chat: { id: number }; text?: string }) {
   const [a, b1, b2] = (q.data ?? '').split(':'), chat = msg.chat.id, mid = msg.message_id;
   const strip = () => s.tg.buttons(chat, mid, []);
-  const T = texts('ru');
+  const m = await s.master(), T = texts(m.lang);
   try {
+    if (a === 'l' && (b1 === 'ru' || b1 === 'uz')) {
+      await s.setLang(q.from, b1);
+      const t = texts(b1), her = s.isMaster(q.from.id);
+      await s.tg.edit(chat, mid, her ? t.m_hello : t.hello(q.from.first_name ?? '', byName(m, b1)), [[s.app(her ? t.b_cabinet : t.b_book, '')], [langBtn(b1)]]);
+      return s.tg.answer(q.id);
+    }
     if (a === 'm') {
       if (!s.isMaster(q.from.id)) return s.tg.answer(q.id);
       if (b1 === 'day') { await s.ackDay(b2); await strip(); return s.tg.answer(q.id, T.m_day_acked); }

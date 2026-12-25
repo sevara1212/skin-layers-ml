@@ -8,7 +8,7 @@
     "deploy": "npm run build && wrangler deploy",
     "setup-bot": "node scripts/setup-bot.mjs",
     "demo": "vite --mode demo",
-    "build:demo": "vite build --mode demo --outDir dist-demo",
+    "build:demo": "vite build --mode demo --outDir dist-demo && cp dist-demo/index.html preview.html",
     "test": "node test/run.mjs"
   },
   "dependencies": {

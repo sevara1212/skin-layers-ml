@@ -5,7 +5,7 @@ Booking for one nail master. Clients open a link, pick services and a time, shar
 - `src/`: the mini app (Preact). `src/client` is what clients see, `src/master` is her side
 - `worker/`: one Cloudflare Worker with the API, bot, payments and the once-a-minute reminders
 - `db/`: `schema.sql` and `seed.sql` for Supabase
-- `MASTER_GUIDE.ru.md`: a one-page guide to give her
+- `MASTER_GUIDE.ru.md`, `MASTER_GUIDE.uz.md`: a one-page guide to give her
 
 ## Set up (about 30 minutes, everything on free plans)
 
@@ -82,9 +82,16 @@ Refunds: Click deposits are returned automatically. Payme refunds are made in th
 - A visit she forgets to close becomes "completed" 3 hours after it ends. She can still change it to a no-show.
 - Clients book 14 days ahead. Returning clients can go 45 days ahead, so "again in 3 weeks" works.
 
-## Uzbek
+## Languages
 
-Translate keys in `src/i18n/uz.ts` and the `uz` object in `worker/texts.ts` (missing keys fall back to Russian), then add `'uz'` to `LANGS` in `src/i18n/index.ts`. Service and section names have `name_uz` / `category_uz` columns. Bot messages use the client's `lang` column, which nothing sets yet.
+Russian and Uzbek (Latin), in the app and the bot. A new client gets Uzbek if their Telegram is in Uzbek, otherwise Russian; anyone can switch with **Рус / O‘zb** in the app or the button under the bot's `/start` message, and the choice is remembered. The master's own language is separate. Service names have a Russian and an Uzbek field in **Услуги и цены**; an empty Uzbek name falls back to the Russian one.
+
+Texts live in `src/i18n/ru.ts`, `src/i18n/uz.ts` and `worker/texts.ts`.
+
+## The HTML files
+
+- `preview.html`: the whole app in one file with sample data. Double-click it, send it to someone, or host it on any https address and set that as a Mini App to see it inside Telegram. It saves nothing and sends no messages. Rebuild with `npm run build:demo`.
+- `dist/index.html` (made by `npm run build`): the real app, also one file. It needs the Worker behind it, so publish it with `npm run deploy`.
 
 ## Development
 

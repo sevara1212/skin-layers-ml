@@ -35,7 +35,7 @@ export const shortDay = (day: string, lang: Lang = 'ru') => {
 export const weekShort = (day: string, lang: Lang = 'ru') =>
   (lang === 'uz' ? ['Du', 'Se', 'Cho', 'Pa', 'Ju', 'Sha', 'Ya'] : ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'])[weekday(day)];
 export const monthShort = (day: string, lang: Lang = 'ru') =>
-  (lang === 'uz' ? MONTHS_UZ : MONTHS_RU)[Number(day.slice(5, 7)) - 1].slice(0, 3);
+  (lang === 'uz' ? ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avg', 'sen', 'okt', 'noy', 'dek'] : MONTHS_RU.map((m) => m.slice(0, 3)))[Number(day.slice(5, 7)) - 1];
 
 /** 250000 -> "250 000 сум", with non-breaking spaces */
 export const sum = (n: number, lang: Lang = 'ru') =>

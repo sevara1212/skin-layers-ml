@@ -16,7 +16,9 @@ const call = async (method, body = {}) => {
 const me = await call('getMe');
 if (env.BOT_USERNAME && env.BOT_USERNAME !== me.username) console.warn(`! BOT_USERNAME is "${env.BOT_USERNAME}" but this token belongs to "${me.username}"`);
 await call('setWebhook', { url: `${APP_URL}/tg/webhook`, secret_token: WEBHOOK_SECRET, allowed_updates: ['message', 'callback_query'] });
-await call('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Запись', web_app: { url: APP_URL + '/' } } });
+await call('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Запись / Yozilish', web_app: { url: APP_URL + '/' } } });
 await call('setMyCommands', { commands: [{ command: 'start', description: 'Записаться' }] });
+await call('setMyCommands', { language_code: 'uz', commands: [{ command: 'start', description: 'Yozilish' }] });
+await call('setMyShortDescription', { language_code: 'uz', short_description: 'Manikyurga bir daqiqada yozilish. Qo‘ng‘iroqsiz va ro‘yxatdan o‘tmasdan.' });
 await call('setMyShortDescription', { short_description: 'Запись на маникюр за минуту. Без звонков и регистрации.' });
 console.log(`@${me.username} is connected to ${APP_URL}\nLink for clients: https://t.me/${me.username}?startapp`);

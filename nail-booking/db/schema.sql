@@ -6,7 +6,9 @@ create extension if not exists btree_gist;
 create table masters (
   id               bigint primary key,
   name             text not null,
-  name_gen         text not null default '',        -- genitive, for "у Алины"
+  name_uz          text not null default '',        -- Latin spelling for Uzbek
+  name_gen         text not null default '',        -- Russian genitive, for "у Алины"
+  lang             text not null default 'ru' check (lang in ('ru','uz')),  -- language the bot uses with her
   bio              text not null default '',
   photo_file_id    text,                            -- Telegram file_id, set by sending the bot a photo
   address          text not null default '',
@@ -65,7 +67,7 @@ create table clients (
   name        text not null default '',
   username    text,
   phone       text,
-  lang        text not null default 'ru',
+  lang        text not null default 'ru' check (lang in ('ru','uz')),
   notes       text not null default '',
   can_message boolean not null default true,        -- false after Telegram says the bot is blocked
   created_at  timestamptz not null default now(),

@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Booking, Day, Me, Service } from '../../shared/types.ts';
 import { addDays, dayOf, hhmm, minutesOf, timeOf, weekday } from '../../shared/time.ts';
-import { T, dur, itemNames, loc, locCat, longDay, money, monthShort, shortDay, weekShort } from '../i18n/index.ts';
+import { T, dur, itemNames, lang, loc, locCat, longDay, money, monthShort, shortDay, weekShort } from '../i18n/index.ts';
 import { get, post } from '../api.ts';
 import { askPhone, askWrite, openUrl, tap, tg } from '../tg.ts';
-import { AskSheet, Failed, Icon, MainAction, PaintedNail, Row, Screen, Skeleton, Star, Swatches, toast, useAction, useLoad, type Ask } from '../ui.tsx';
+import { AskSheet, Failed, Icon, LangSwitch, MainAction, PaintedNail, Row, Screen, Skeleton, Star, Swatches, toast, useAction, useLoad, type Ask } from '../ui.tsx';
 
 type View = { at: 'home' } | { at: 'time'; from?: string; want?: string } | { at: 'move'; b: Booking } | { at: 'checkout'; b: Booking } | { at: 'booking'; b: Booking; fresh?: 'booked' | 'moved' };
 const ms = (s: string) => Date.parse(s);
@@ -49,7 +49,7 @@ export function Client({ me, reload, toMaster }: { me: Me; reload: () => Promise
 
 function Home({ me, cart, chosen, setCart, next, open, repeat, toMaster }: { me: Me; cart: number[]; chosen: Service[]; setCart: (c: number[]) => void; next: () => void; open: (b: Booking) => void; repeat: (b: Booking) => void; toMaster?: () => void }) {
   const p = me.profile, off = p.tz_offset_min;
-  const groups = useMemo(() => { const g = new Map<string, Service[]>(); for (const s of me.services) { const k = locCat(s) || T.other; g.set(k, [...(g.get(k) ?? []), s]); } return [...g]; }, [me.services]);
+  const groups = useMemo(() => { const g = new Map<string, Service[]>(); for (const s of me.services) { const k = locCat(s) || T.other; g.set(k, [...(g.get(k) ?? []), s]); } return [...g]; }, [me.services, lang]);
   const live = me.bookings.filter((b) => (b.status === 'confirmed' && ms(b.ends_at) > Date.now()) || (b.status === 'cancelled' && b.cancelled_by === 'master' && b.can_move && ms(b.starts_at) > Date.now())).reverse();
   const last = me.bookings.find((b) => b.status === 'completed');
   const today = weekday(dayOf(Date.now(), off));
@@ -58,10 +58,10 @@ function Home({ me, cart, chosen, setCart, next, open, repeat, toMaster }: { me:
 
   return (
     <main class={'home' + (chosen.length ? ' has-bar' : '')}>
-      <div class="cover">{p.has_photo ? <img src={`/api/photo?v=${p.photo_v}`} alt={p.name} /> : <Swatches />}</div>
+      <div class="cover">{p.has_photo ? <img src={`/api/photo?v=${p.photo_v}`} alt={loc(p)} /> : <Swatches />}<LangSwitch /></div>
       <div class="panel">
         {toMaster && <button class="chip corner" onClick={toMaster}>{T.as_master}</button>}
-        <h1>{p.name}</h1>
+        <h1>{loc(p)}</h1>
         {p.rating && <p class="rating"><Star /><b>{p.rating.toFixed(1).replace('.', ',')}</b>{!!p.reviews_count && <span class="muted">{T.reviews(p.reviews_count)}</span>}</p>}
         {p.bio && <p class="muted">{p.bio}</p>}
         {(p.address || p.instagram) && <div class="chips">
@@ -143,7 +143,7 @@ function Checkout({ me, b: first, back, done }: { me: Me; b: Booking; back: () =
       if (c === null) return toast(T.errors.need_phone, true);
       contact = c;
       // No signed answer: Telegram delivers the contact to the bot chat, so wait for it there.
-      if (!contact && tg) for (let i = 0; i < 6 && !(await get<Me>('/me')).has_phone; i++) await new Promise((r) => setTimeout(r, 700));
+      if (!contact && tg && !__DEMO__) for (let i = 0; i < 6 && !(await get<Me>('/me')).has_phone; i++) await new Promise((r) => setTimeout(r, 700));
       setPhone(true);
     }
     if (tg && !me.can_message) await askWrite();

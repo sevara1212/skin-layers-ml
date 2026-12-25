@@ -28,6 +28,7 @@ export function openUrl(url: string) {
 }
 /** Asks for the phone. Resolves to Telegram's signed contact, '' when it went to the bot chat instead, null if refused. */
 export const askPhone = () => new Promise<string | null>((done) => {
+  if (__DEMO__) return done(''); // the preview must never collect a real phone
   if (!has('6.9')) return done(tg ? null : '');
   try { tg.requestContact((ok: boolean, r: any) => done(ok ? r?.response ?? '' : null)); } catch { done(null); }
 });

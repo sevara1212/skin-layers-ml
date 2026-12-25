@@ -42,7 +42,7 @@ section { margin-top: 32px; }
 
 /* ---- profile */
 .home.has-bar { padding-bottom: calc(84px + var(--safe)); }
-.cover { height: 236px; background: var(--soft); overflow: hidden; display: grid; place-items: center; }
+.cover { position: relative; height: 236px; background: var(--soft); overflow: hidden; display: grid; place-items: center; }
 .cover img { width: 100%; height: 100%; object-fit: cover; }
 .swatches { display: flex; justify-content: center; padding-bottom: 18px; }
 .swatches svg { width: 54px; margin: 0 -4px; transform-origin: 50% 260%; transform: rotate(calc(var(--i) * 7deg)); filter: drop-shadow(0 3px 5px rgb(110 50 40 / .16)); }
@@ -53,6 +53,9 @@ section { margin-top: 32px; }
 .chip { min-height: 44px; padding: 8px 14px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); display: inline-flex; align-items: center; gap: 8px; font-size: 15px; }
 .corner { position: absolute; right: 16px; top: 18px; }
 .panel > .booking { margin-top: 24px; }
+
+.langs { display: inline-flex; padding: 3px; gap: 2px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); } .langs button { min-width: 52px; min-height: 38px; border-radius: 19px; font-size: 14px; text-align: center; } .langs [aria-pressed=true] { background: var(--btn); color: var(--btn-ink); font-weight: 600; }
+.cover .langs { position: absolute; right: 16px; top: 12px; }
 
 /* ---- cards */
 .card { display: block; width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 18px; }
@@ -93,7 +96,7 @@ hr { border: 0; border-top: 1px solid var(--line); width: 100%; margin: 4px 0; }
 .rows:empty { display: none; }
 .row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 8px 16px; } .row + .row { border-top: 1px solid var(--line); } .row > span:nth-child(2) { flex: 1; min-width: 0; display: grid; } .row > svg { color: var(--muted); flex: none; }
 .dot, .avatar { width: 40px; height: 40px; flex: none; border-radius: 50%; background: var(--soft); color: var(--rose-ink); display: grid; place-items: center; font-weight: 600; }
-.people .muted { font-size: 14px; }
+.people .muted { font-size: 14px; } .people .tag { justify-self: start; margin-top: 4px; }
 
 /* ---- master */
 .tabs { position: fixed; z-index: 4; inset: auto 0 0; max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--card); border-top: 1px solid var(--line); padding: 6px 4px calc(6px + var(--safe)); }

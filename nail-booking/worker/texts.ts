@@ -1,7 +1,7 @@
 import { type Lang, longDay, shortDay, sum } from '../shared/time.ts';
 import { esc } from './telegram.ts';
 
-// Every word the bot says. Uzbek: fill in `uz` below; anything missing falls back to Russian.
+// Every word the bot says, in Russian and Uzbek.
 export interface When { day: string; time: string; what: string }
 const at = (w: When) => `<b>${longDay(w.day)}, ${w.time}</b>`;
 /** "Маникюр + Дизайн" -> "маникюр + дизайн", mid-sentence */
@@ -43,6 +43,7 @@ const ru = {
   m_new: (w: When, who: string, price: number, deposit: number) => `💅 <b>Новая запись</b>\n\n${at(w)}\n${esc(w.what)}, ${sum(price)}${deposit ? `\nДепозит ${sum(deposit)} оплачен` : ''}\n\n${who}`,
   m_moved: (w: When, who: string) => `🔁 <b>Клиент перенёс запись</b>\n\nТеперь ${at(w)}\n${esc(w.what)}\n\n${who}`,
   m_cancelled: (w: When, who: string, kept: number) => `✖️ <b>Клиент отменил запись</b>\n\n${at(w)}\n${esc(w.what)}\n\n${who}\n\nВремя снова свободно.${kept ? ` Депозит ${sum(kept)} остаётся у вас.` : ''}`,
+  m_no_reminders: '⚠️ Бот не может писать этому клиенту, напоминания не придут.',
   m_unreachable: (who: string) => `Бот не смог написать клиенту. Свяжитесь, пожалуйста, сами:\n\n${who}`,
   m_refund: (n: number, who: string, provider: string) => `💸 <b>Верните депозит ${sum(n)}</b>\n\n${who}\n\nСделайте возврат в кабинете ${provider} и нажмите кнопку.`,
   m_refund_done: (n: number) => `Депозит ${sum(n)} возвращён клиенту.`,
@@ -52,5 +53,45 @@ const ru = {
   yourId: (id: number) => `Ваш Telegram ID: <code>${id}</code>`,
 };
 export type Texts = typeof ru;
-const uz: Partial<Texts> = {};
-export const texts = (lang: Lang): Texts => (lang === 'uz' ? { ...ru, ...uz } : ru);
+
+const atUz = (w: When) => `<b>${longDay(w.day, 'uz')}, ${w.time}</b>`, som = (n: number) => sum(n, 'uz');
+const uz: Texts = {
+  b_book: 'Yozilish', b_cabinet: 'Kabinetni ochish', b_map: 'Qanday borish mumkin', b_move: 'Vaqtni o‘zgartirish',
+  b_yes: '✓ Ha, boraman', b_no: 'Bora olmayman', b_cancel_anyway: 'Yozuvni bekor qilish', b_keep: 'Baribir boraman',
+  b_other_time: 'Boshqa vaqt tanlash', b_refund: 'Depozitni qaytarish', b_again: '3 haftadan keyin yozilish',
+  b_confirm: '✓ Tasdiqlash', b_message: 'Yozish', b_confirm_day: '✓ Kunni tasdiqlash', b_refunded: 'Depozit qaytarildi',
+  b_more_times: 'Boshqa vaqt',
+
+  hello: (name, by) => `Assalomu alaykum, ${esc(name)}! 💅\nUsta ${esc(by)} qabuliga yozilish bir daqiqadan kam vaqt oladi.`,
+  booked: (w, price, address, deposit) => `Siz yozildingiz 🤍\n\n${esc(w.what)}\n${atUz(w)}\n${som(price)}${deposit ? `\nDepozit ${som(deposit)} to‘langan` : ''}${address ? `\n\n📍 ${esc(address)}` : ''}`,
+  moved: (w, address) => `Vaqt o‘zgartirildi 🤍\n\n${esc(w.what)}\n${atUz(w)}${address ? `\n\n📍 ${esc(address)}` : ''}`,
+  remind24: (w, by) => `Ertaga soat ${w.time} da ${esc(by)} sizni kutadi: ${low(w.what)}. Kelasizmi?`,
+  remind1: (w, by) => `1 soatdan keyin, soat ${w.time} da ${esc(by)} sizni kutadi: ${low(w.what)}. Kelasizmi?`,
+  see_you: 'Ajoyib, sizni kutamiz 🤍',
+  late_warning: (deposit) => `Tashrifga oz vaqt qoldi, shuning uchun depozit ${som(deposit)} qaytarilmaydi. Yozuv bekor qilinsinmi?`,
+  you_cancelled: (refund, kept) => 'Yozuv bekor qilindi.' + (refund ? ` Depozit ${som(refund)} to‘liq qaytariladi.` : kept ? ` Depozit ${som(kept)} ustada qoladi.` : ' Sizni boshqa safar kutib qolamiz.'),
+  master_cancelled: (w, by, deposit) => `Uzr so‘raymiz: ${esc(by)} sizni ${shortDay(w.day, 'uz')} soat ${w.time} da qabul qila olmaydi 😔\n\n${deposit
+    ? `Boshqa vaqt tanlang, depozit ${som(deposit)} o‘sha yozuvga o‘tadi. Yoki uni to‘liq qaytaramiz.` : 'O‘zingizga qulay boshqa vaqtni tanlang.'}`,
+  offer: (w, by) => `${esc(by)} yozuvingizni boshqa vaqtga ko‘chirishni so‘rayapti:\n${esc(w.what)}, ${shortDay(w.day, 'uz')}, soat ${w.time}.\n\nQaysi vaqt sizga qulay? Tanlamaguningizcha avvalgi vaqt sizda qoladi.`,
+  refund_started: (n) => `Yaxshi, depozit ${som(n)} to‘liq qaytariladi. Pul yuborilganda xabar beramiz.`,
+  refunded: (n) => `Depozit ${som(n)} qaytarildi. Pul kartangizga tushadi.`,
+  thanks: 'Kelganingiz uchun rahmat! 🤍\nSizni 3 haftadan keyin yana yozib qo‘yaylikmi?',
+  slot_gone: 'Bu vaqt band bo‘lib qoldi. Boshqasini tanlang.',
+  outdated: 'Bu yozuv allaqachon o‘zgargan.',
+  phone_saved: 'Rahmat, raqamingiz saqlandi.',
+  client_hint: 'Yozilish, vaqtni o‘zgartirish yoki bekor qilish shu yerda:',
+
+  m_hello: 'Bu sizning kabinetingiz: yozuvlar, mijozlar, narxlar va ish vaqti.\n\nProfil rasmini almashtirish uchun uni shu yerga yuboring.',
+  m_new: (w, who, price, deposit) => `💅 <b>Yangi yozuv</b>\n\n${atUz(w)}\n${esc(w.what)}, ${som(price)}${deposit ? `\nDepozit ${som(deposit)} to‘langan` : ''}\n\n${who}`,
+  m_moved: (w, who) => `🔁 <b>Mijoz vaqtni o‘zgartirdi</b>\n\nEndi ${atUz(w)}\n${esc(w.what)}\n\n${who}`,
+  m_cancelled: (w, who, kept) => `✖️ <b>Mijoz yozuvni bekor qildi</b>\n\n${atUz(w)}\n${esc(w.what)}\n\n${who}\n\nBu vaqt yana bo‘sh.${kept ? ` Depozit ${som(kept)} sizda qoladi.` : ''}`,
+  m_no_reminders: '⚠️ Bot bu mijozga yoza olmaydi, eslatmalar bormaydi.',
+  m_unreachable: (who) => `Bot mijozga yoza olmadi. Iltimos, o‘zingiz bog‘laning:\n\n${who}`,
+  m_refund: (n, who, provider) => `💸 <b>Depozitni qaytaring: ${som(n)}</b>\n\n${who}\n\n${provider} kabinetida pulni qaytaring va tugmani bosing.`,
+  m_refund_done: (n) => `Depozit ${som(n)} mijozga qaytarildi.`,
+  m_digest: (day, lines) => `☀️ <b>${longDay(day, 'uz')}</b>\n\n${lines.join('\n')}`,
+  m_acked: 'Tasdiqlandi', m_day_acked: 'Kun tasdiqlandi',
+  m_photo: 'Profil rasmi yangilandi.',
+  yourId: (id) => `Sizning Telegram ID: <code>${id}</code>`,
+};
+export const texts = (lang: Lang): Texts => (lang === 'uz' ? uz : ru);

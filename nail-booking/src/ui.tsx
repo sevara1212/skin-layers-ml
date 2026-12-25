@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
-import { T, errorText } from './i18n/index.ts';
+import { T, applyLang, errorText, lang } from './i18n/index.ts';
+import { post } from './api.ts';
 import { buzz, tg } from './tg.ts';
 
 // ---------------------------------------------------------------- icons: one 24px stroke set
@@ -74,6 +75,11 @@ export function MainAction({ text, onClick, busy = false, disabled = false }: { 
   }, [text, busy, disabled]);
   return M ? null : <div class="bar"><button class="btn wide" disabled={disabled || busy} onClick={onClick}>{busy ? T.loading : text}</button></div>;
 }
+
+export const LangSwitch = ({ save = true }: { save?: boolean }) => (
+  <div class="langs" role="group" aria-label="Язык / Til">{([['ru', 'Рус'], ['uz', 'O‘zb']] as const).map(([l, n]) => (
+    <button key={l} lang={l} aria-pressed={lang === l} onClick={() => { applyLang(l); if (save) post('/lang', { lang: l }).catch(() => {}); }}>{n}</button>))}</div>
+);
 
 // ---------------------------------------------------------------- layout
 export function Screen({ title, back, children, class: cls = '' }: { title?: string; back?: () => void; children: ComponentChildren; class?: string }) {

@@ -9,7 +9,7 @@ export interface Hours { weekday: number; is_off: boolean; start_min: number; en
 export interface Item { id: number; name: string; name_uz: string; price: number; duration_min: number }
 
 export interface Profile {
-  name: string; name_gen: string; bio: string; address: string; map_url: string; instagram: string;
+  name: string; name_uz: string; name_gen: string; bio: string; address: string; map_url: string; instagram: string;
   rating: number | null; reviews_count: number | null; has_photo: boolean; photo_v: string;
   tz_offset_min: number; cancel_cutoff_min: number;
   deposit_enabled: boolean; deposit_amount: number;
@@ -42,7 +42,7 @@ export interface Client {
 }
 export interface Stats { bookings: number; revenue: number; expected: number; no_shows: number }
 export interface Me {
-  is_master: boolean; name: string; has_phone: boolean; can_message: boolean;
+  is_master: boolean; lang: 'ru' | 'uz'; name: string; has_phone: boolean; can_message: boolean;
   profile: Profile; services: Service[]; hours: Hours[]; bookings: Booking[];
   pay: { payme: boolean; click: boolean }; bot: string;
   /** visited before: may book further ahead than two weeks */

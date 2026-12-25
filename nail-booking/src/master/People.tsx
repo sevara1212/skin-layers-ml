@@ -15,7 +15,7 @@ export function ClientsTab({ off }: { off: number }) {
         <input class="search" type="search" placeholder={T.search} aria-label={T.search} value={q} onInput={(e) => setQ(e.currentTarget.value)} />
         <div class="card rows people">{data.filter(hit).map((c) => (
           <button key={c.id} class="row" onClick={() => setOpen(c)}><span class="avatar">{(c.name[0] ?? '?').toUpperCase()}</span>
-            <span><b>{c.name}</b><span class="muted">{T.visits(c.visits)}{c.last_visit && `, ${shortDay(dayOf(Date.parse(c.last_visit), off))}`}</span></span>{c.no_shows > 0 && <span class="tag bad">{T.no_shows_n(c.no_shows)}</span>}<Icon n="right" s={18} /></button>))}</div></>}
+            <span><b>{c.name}</b><span class="muted">{T.visits(c.visits)}{c.last_visit && `, ${shortDay(dayOf(Date.parse(c.last_visit), off))}`}</span>{c.no_shows > 0 && <span class="tag bad">{T.no_shows_n(c.no_shows)}</span>}</span><Icon n="right" s={18} /></button>))}</div></>}
       {open && <ClientSheet c={open} off={off} onClose={() => setOpen(null)} saved={() => { setOpen(null); reload(); toast(T.saved); }} />}
     </main>
   );
