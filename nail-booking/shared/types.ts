@@ -10,7 +10,9 @@ export interface Item { id: number; name: string; name_uz: string; price: number
 
 export interface Profile {
   name: string; name_uz: string; name_gen: string; bio: string; address: string; map_url: string; instagram: string;
-  rating: number | null; reviews_count: number | null; has_photo: boolean; photo_v: string;
+  rating: number | null; reviews_count: number | null; 
+  /** image addresses, cover first */
+  photos: string[];
   tz_offset_min: number; cancel_cutoff_min: number;
   deposit_enabled: boolean; deposit_amount: number;
 }

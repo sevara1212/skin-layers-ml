@@ -1,5 +1,5 @@
-import { byName, type Salon } from './booking.ts';
-import { AppError } from './env.ts';
+import { MAX_PHOTOS, byName, type Salon } from './booking.ts';
+import { AppError, MASTER } from './env.ts';
 import { texts } from './texts.ts';
 import { MIN } from '../shared/time.ts';
 import { esc, type TgUser } from './telegram.ts';
@@ -25,7 +25,8 @@ async function onMessage(s: Salon, msg: NonNullable<Update['message']>, from: Tg
   if (s.isMaster(from.id)) {
     if (msg.photo) {
       const best = msg.photo.filter((p) => p.width <= 1280).at(-1) ?? msg.photo[0];
-      await s.db.patch('masters', 'id=eq.1', { photo_file_id: best.file_id });
+      if ((await s.photos()).length >= MAX_PHOTOS) return s.tg.send(chat, M.m_photo_full(MAX_PHOTOS), [[s.app(M.b_cabinet, '')]]);
+      await s.db.insert('photos', { master_id: MASTER, file_id: best.file_id });
       return s.tg.send(chat, M.m_photo, [[s.app(M.b_cabinet, '')]]);
     }
     return s.tg.send(chat, M.m_hello, [[s.app(M.b_cabinet, '')], [langBtn(m.lang)]]);

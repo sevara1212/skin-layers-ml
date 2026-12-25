@@ -1,5 +1,5 @@
 -- Starting data. Everything here can be changed later inside the app (Настройки).
-insert into masters (id, name, name_uz, name_gen) values (1, 'Алина', 'Alina', 'Алины');
+insert into masters (id, name, name_uz, name_gen) values (1, 'Диёра', 'Diyora', 'Диёры');
 
 insert into services (master_id, name, name_uz, category, category_uz, duration_min, price, active, sort) values
   (1, 'Маникюр + гель-лак', 'Manikyur + gel-lak', 'Маникюр и педикюр', 'Manikyur va pedikyur', 90, 300000, true,  1),

@@ -55,7 +55,7 @@ npm run setup-bot
 
 ## Changing prices, hours and the rest
 
-She does this in the app, no code: **Настройки** → Услуги и цены / Часы работы / Правила записи / Депозит / Профиль. Clients see changes at once; existing bookings keep the price they were made at. For the profile photo she sends a picture to the bot.
+She does this in the app, no code: **Настройки** → Услуги и цены / Часы работы / Правила записи / Депозит / Профиль. Clients see changes at once; existing bookings keep the price they were made at. Her photos appear when she sends them to the bot; she picks the cover or deletes them in **Настройки → Фото**. Until then the page shows five stock photos from `public/photos` (credits there). Replace them before launch, so clients don't take them for her work.
 
 Before launch she should fill in **Профиль** (address, Instagram, rating) and set a price for **Снятие**, which is hidden until it has one.
 
@@ -90,7 +90,7 @@ Texts live in `src/i18n/ru.ts`, `src/i18n/uz.ts` and `worker/texts.ts`.
 
 ## The HTML files
 
-- `preview.html`: the whole app in one file with sample data. Double-click it, send it to someone, or host it on any https address and set that as a Mini App to see it inside Telegram. It saves nothing and sends no messages. Rebuild with `npm run build:demo`.
+- `preview.html`: the whole app in one file with sample data, shown on two connected phones (client and Diyora, with the bot messages each gets). On a real phone it fills the screen instead. Double-click it, send it to someone, or host it on any https address and set that as a Mini App to see it inside Telegram. It saves nothing and sends no messages. Rebuild with `npm run build:demo`.
 - `dist/index.html` (made by `npm run build`): the real app, also one file. It needs the Worker behind it, so publish it with `npm run deploy`.
 
 ## Development

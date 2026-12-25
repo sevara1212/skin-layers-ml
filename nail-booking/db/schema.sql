@@ -7,10 +7,9 @@ create table masters (
   id               bigint primary key,
   name             text not null,
   name_uz          text not null default '',        -- Latin spelling for Uzbek
-  name_gen         text not null default '',        -- Russian genitive, for "у Алины"
+  name_gen         text not null default '',        -- Russian genitive, for "у Диёры"
   lang             text not null default 'ru' check (lang in ('ru','uz')),  -- language the bot uses with her
   bio              text not null default '',
-  photo_file_id    text,                            -- Telegram file_id, set by sending the bot a photo
   address          text not null default '',
   map_url          text not null default '',
   instagram        text not null default '',
@@ -24,6 +23,14 @@ create table masters (
   deposit_enabled  boolean not null default false,
   deposit_amount   int not null default 50000 check (deposit_amount >= 1000),
   last_digest_date date
+);
+
+-- Gallery at the top of her page. She adds photos by sending them to the bot.
+create table photos (
+  id         bigint generated always as identity primary key,
+  master_id  bigint not null references masters(id),
+  file_id    text not null,                         -- Telegram file_id
+  sort       timestamptz not null default now()     -- earliest first = cover
 );
 
 create table services (
@@ -234,7 +241,7 @@ $$;
 -- ---------------------------------------------------------------- access
 -- Only the Worker (service_role) may touch anything. The public anon key gets nothing.
 do $$ declare t text; begin
-  foreach t in array array['masters','services','working_hours','blocks','clients','bookings','payments'] loop
+  foreach t in array array['masters','photos','services','working_hours','blocks','clients','bookings','payments'] loop
     execute format('alter table %I enable row level security', t);
     execute format('revoke all on %I from public, anon, authenticated', t);
     execute format('grant select, insert, update, delete on %I to service_role', t);

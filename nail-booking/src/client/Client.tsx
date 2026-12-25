@@ -4,7 +4,7 @@ import { addDays, dayOf, hhmm, minutesOf, timeOf, weekday } from '../../shared/t
 import { T, dur, itemNames, lang, loc, locCat, longDay, money, monthShort, shortDay, weekShort } from '../i18n/index.ts';
 import { get, post } from '../api.ts';
 import { askPhone, askWrite, openUrl, tap, tg } from '../tg.ts';
-import { AskSheet, Failed, Icon, LangSwitch, MainAction, PaintedNail, Row, Screen, Skeleton, Star, Swatches, toast, useAction, useLoad, type Ask } from '../ui.tsx';
+import { AskSheet, Failed, Icon, LangSwitch, MainAction, PaintedNail, Row, Screen, Skeleton, Star, toast, useAction, useLoad, type Ask } from '../ui.tsx';
 
 type View = { at: 'home' } | { at: 'time'; from?: string; want?: string } | { at: 'move'; b: Booking } | { at: 'checkout'; b: Booking } | { at: 'booking'; b: Booking; fresh?: 'booked' | 'moved' };
 const ms = (s: string) => Date.parse(s);
@@ -54,14 +54,16 @@ function Home({ me, cart, chosen, setCart, next, open, repeat, toMaster }: { me:
   const last = me.bookings.find((b) => b.status === 'completed');
   const today = weekday(dayOf(Date.now(), off));
   const toggle = (id: number) => { tap(); setCart(cart.includes(id) ? cart.filter((x) => x !== id) : [...cart, id]); };
+  const menu = useRef<HTMLElement>(null);
   const total = chosen.reduce((n, s) => n + s.price, 0), len = chosen.reduce((n, s) => n + s.duration_min, 0);
 
   return (
-    <main class={'home' + (chosen.length ? ' has-bar' : '')}>
-      <div class="cover">{p.has_photo ? <img src={`/api/photo?v=${p.photo_v}`} alt={loc(p)} /> : <Swatches />}<LangSwitch /></div>
+    <main class="home has-bar">
+      <Gallery photos={p.photos} />
       <div class="panel">
         {toMaster && <button class="chip corner" onClick={toMaster}>{T.as_master}</button>}
         <h1>{loc(p)}</h1>
+        <p class="muted">{T.role}</p>
         {p.rating && <p class="rating"><Star /><b>{p.rating.toFixed(1).replace('.', ',')}</b>{!!p.reviews_count && <span class="muted">{T.reviews(p.reviews_count)}</span>}</p>}
         {p.bio && <p class="muted">{p.bio}</p>}
         {(p.address || p.instagram) && <div class="chips">
@@ -76,8 +78,8 @@ function Home({ me, cart, chosen, setCart, next, open, repeat, toMaster }: { me:
         </section>}
         {!live.length && last && <button class="card booking" onClick={() => repeat(last)}><span class="dot"><Icon n="move" s={20} /></span><span><b>{T.again}</b><span class="muted">{itemNames(last)}</span></span><Icon n="right" s={18} /></button>}
 
-        {groups.map(([cat, list]) => (
-          <section key={cat}><h2>{cat}</h2>
+        {groups.map(([cat, list], i) => (
+          <section key={cat} ref={i ? undefined : menu}><h2>{cat}</h2>
             {list.map((s) => { const on = cart.includes(s.id); return (
               <button key={s.id} class={'card service' + (on ? ' on' : '')} aria-pressed={on} onClick={() => toggle(s.id)}>
                 <span><b>{loc(s)}</b><span class="muted">{dur(s.duration_min)}</span><span class="price">{money(s.price)}</span></span>
@@ -91,8 +93,20 @@ function Home({ me, cart, chosen, setCart, next, open, repeat, toMaster }: { me:
             <div key={h.weekday} class={h.weekday === today ? 'now' : ''}><dt><i class={h.is_off ? 'off' : ''} />{weekdayName(d)}</dt><dd>{h.is_off ? T.day_off : `${hhmm(h.start_min)} – ${hhmm(h.end_min)}`}</dd></div>); })}</dl>
         </section>
       </div>
-      {chosen.length > 0 && <div class="bar split"><span><b>{money(total)}</b><span class="muted">{T.n_services(chosen.length)}, {dur(len)}</span></span><button class="btn" onClick={next}>{T.next}</button></div>}
+      <div class="bar split">{chosen.length ? <><span><b>{money(total)}</b><span class="muted">{T.n_services(chosen.length)}, {dur(len)}</span></span><button class="btn" onClick={next}>{T.next}</button></>
+        : <><span class="muted">{T.n_services(me.services.length)}</span><button class="btn" onClick={() => menu.current?.scrollIntoView({ behavior: 'smooth' })}>{T.book_now}</button></>}</div>
     </main>
+  );
+}
+/** Swipeable photos with a counter, the way a salon page on Fresha opens. */
+function Gallery({ photos }: { photos: string[] }) {
+  const [i, set] = useState(0);
+  return (
+    <div class="cover">
+      <div class="reel" tabIndex={0} onScroll={(e) => { const x = e.currentTarget; set(Math.round(x.scrollLeft / x.clientWidth)); }}>{photos.map((src, k) => <img key={src} src={src} alt={T.photo(k + 1, photos.length)} loading={k ? 'lazy' : 'eager'} />)}</div>
+      <LangSwitch />
+      {photos.length > 1 && <span class="counter" aria-hidden="true">{i + 1}/{photos.length}</span>}
+    </div>
   );
 }
 export const weekdayName = (d: string) => { const s = longDay(d).split(', ')[1]; return s[0].toUpperCase() + s.slice(1); };

@@ -3,7 +3,7 @@ import type { Dict } from './ru.ts';
 // Typed as the full dictionary: a key added to ru.ts and forgotten here fails the build.
 export const uz: Dict = {
   // ---- client
-  services: 'Xizmatlar', hours: 'Ish vaqti', day_off: 'Dam olish kuni', reviews: (n) => `${n} ta sharh`,
+  role: 'Manikyur ustasi', services: 'Xizmatlar', book_now: 'Yozilish', photo: (i, n) => `${n} tadan ${i}-rasm`, hours: 'Ish vaqti', day_off: 'Dam olish kuni', reviews: (n) => `${n} ta sharh`,
   n_services: (n) => `${n} ta xizmat`,
   add: 'Qo‘shish', remove: 'Olib tashlash', next: 'Vaqt tanlash', other: 'Boshqa',
   your_booking: 'Sizning yozuvingiz', your_bookings: 'Sizning yozuvlaringiz', past: 'Oldingi tashriflar', again: 'Yana yozilish',
@@ -40,13 +40,13 @@ export const uz: Dict = {
   no_bot: 'Bot bu mijozga yoza olmaydi. O‘zingiz bog‘laning.',
   clients_empty: 'Birinchi yozuvdan keyin mijozlar shu yerda ko‘rinadi', visits: (n) => (n ? `${n} ta tashrif` : 'Hali kelmagan'), last_visit: 'Oxirgi tashrif', no_shows_n: (n) => `${n} marta kelmagan`, notes: 'Eslatmalar', notes_ph: 'Allergiya, sevimli ranglar, tirnoq shakli', search: 'Ism yoki telefon',
   week: 'Hafta', month: 'Oy', s_bookings: 'Yozuvlar', s_revenue: 'Daromad', s_expected: 'Yana kutilmoqda', s_no_shows: 'Kelmaganlar',
-  set_services: 'Xizmatlar va narxlar', set_hours: 'Ish vaqti', set_rules: 'Yozilish qoidalari', set_deposit: 'Depozit', set_profile: 'Profil', set_link: 'Mijozlar uchun havola', copied: 'Havola nusxalandi', set_on: 'Yoqilgan', set_off: 'O‘chirilgan', set_lang: 'Til',
+  set_services: 'Xizmatlar va narxlar', set_hours: 'Ish vaqti', set_rules: 'Yozilish qoidalari', set_deposit: 'Depozit', set_profile: 'Profil', set_photos: 'Rasmlar', photos_how: 'Rasmlarni bot chatiga yuboring, ular shu yerda paydo bo‘ladi. Birinchi rasm muqova bo‘ladi.', photos_stock: 'Hozir fotobank rasmlari turibdi. Botga o‘z ishlaringizni yuboring, ular o‘rnini egallaydi.', cover: 'Muqova', make_cover: 'Muqova qilish', set_link: 'Mijozlar uchun havola', copied: 'Havola nusxalandi', set_on: 'Yoqilgan', set_off: 'O‘chirilgan', set_lang: 'Til',
   save: 'Saqlash', saved: 'Saqlandi', add_service: 'Xizmat qo‘shish', delete: 'O‘chirish', delete_ask: 'Xizmat o‘chirilsinmi? Mavjud yozuvlar saqlanib qoladi.', hidden: 'Mijozlarga ko‘rinmaydi', visible: 'Mijozlarga ko‘rsatish',
   f_name: 'Nomi (ruscha)', f_name_uz: 'Nomi (o‘zbekcha)', f_category: 'Bo‘lim (ruscha)', f_category_uz: 'Bo‘lim (o‘zbekcha)', f_price: 'Narxi, so‘m', f_duration: 'Davomiyligi, daq', no_price: 'Narxni kiriting',
-  f_master: 'Ism (ruscha)', f_master_uz: 'Ism (o‘zbekcha)', f_master_gen: 'Ism «у кого?» shaklida (ruscha)', f_master_gen_hint: 'Masalan, Алины. Ruscha eslatmalar uchun kerak.', f_bio: 'O‘zingiz haqingizda', f_address: 'Manzil', f_map: 'Xarita havolasi', f_map_hint: 'Bo‘sh qoldirish mumkin: manzil bo‘yicha topiladi.', f_insta: 'Instagram', f_rating: 'Reyting', f_reviews: 'Sharhlar soni', f_photo: 'Rasmni almashtirish uchun uni bot chatiga yuboring.',
+  f_master: 'Ism (ruscha)', f_master_uz: 'Ism (o‘zbekcha)', f_master_gen: 'Ism «у кого?» shaklida (ruscha)', f_master_gen_hint: 'Masalan, Диёры. Ruscha eslatmalar uchun kerak.', f_bio: 'O‘zingiz haqingizda', f_address: 'Manzil', f_map: 'Xarita havolasi', f_map_hint: 'Bo‘sh qoldirish mumkin: manzil bo‘yicha topiladi.', f_insta: 'Instagram', f_rating: 'Reyting', f_reviews: 'Sharhlar soni',
   f_buffer: 'Mijozlar orasidagi tanaffus, daq', f_step: 'Vaqt qadami, daq', f_notice: 'Eng yaqin yozuv, necha daqiqa oldin', f_cutoff: 'Bepul bekor qilish, necha soat oldin',
   dep_toggle: 'Depozit olish', dep_amount: 'Summa, so‘m', dep_text: 'Mijoz Payme yoki Click orqali to‘laydi, vaqt 10 daqiqa saqlanadi. Siz bekor qilsangiz, depozit to‘liq qaytariladi.', dep_off: 'Depozitni yoqish uchun Payme yoki Clickni ulang. Qanday ulash qo‘llanmada yozilgan.',
-  d_client: 'Mijoz', d_master: 'Usta',
+  d_client: 'Mijoz', d_master: 'Diyora', d_msgs: 'Xabarlar', d_app: 'Ilova', d_her_phone: 'Diyoraning telefoni', d_client_phone: 'Mijozning telefoni', d_hint: 'Chapda yoziling, Diyora o‘ngda darhol xabar oladi. Ismlar, sharhlar va raqamlar namuna uchun.', d_mini: 'mini ilova', d_bot: 'bot', d_menu: 'Yozilish',
 
   errors: {
     server: 'Xatolik yuz berdi. Yana urinib ko‘ring.', network: 'Aloqa yo‘q. Internetni tekshiring.', open_in_telegram: 'Ilovani yopib, qayta oching.', forbidden: 'Kabinet faqat usta uchun.',

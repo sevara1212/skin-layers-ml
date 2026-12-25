@@ -7,7 +7,7 @@ import { AskSheet, Failed, Field, Icon, LangSwitch, MainAction, Row, Screen, She
 import { weekdayName } from '../client/Client.tsx';
 
 interface Data { settings: Settings; services: Service[]; hours: Hours[] }
-type Page = 'services' | 'hours' | 'rules' | 'deposit' | 'profile';
+type Page = 'services' | 'hours' | 'rules' | 'deposit' | 'photos' | 'profile';
 type Props = { d: Data; set: (d: Data) => void; back: () => void };
 
 export function SettingsTab({ bot, asClient }: { bot: string; asClient: () => void }) {
@@ -19,12 +19,14 @@ export function SettingsTab({ bot, asClient }: { bot: string; asClient: () => vo
   if (page === 'hours') return <HoursPage {...p} />;
   if (page === 'rules') return <Form {...p} title={T.set_rules} keys={['cancel_cutoff_min', 'buffer_min', 'slot_step_min', 'min_notice_min']} />;
   if (page === 'deposit') return <Deposit {...p} />;
-  if (page === 'profile') return <Form {...p} title={T.set_profile} keys={['name', 'name_uz', 'name_gen', 'bio', 'address', 'map_url', 'instagram', 'rating', 'reviews_count']} note={T.f_photo} />;
+  if (page === 'photos') return <Photos {...p} />;
+  if (page === 'profile') return <Form {...p} title={T.set_profile} keys={['name', 'name_uz', 'name_gen', 'bio', 'address', 'map_url', 'instagram', 'rating', 'reviews_count']} />;
   return (
     <main class="screen"><h1>{T.tab_settings}</h1>
       <button class="card linkcard" onClick={async () => { try { await navigator.clipboard.writeText('https://' + link); toast(T.copied); } catch { toast(link); } }}><span><span class="muted">{T.set_link}</span><b>{link}</b></span><Icon n="copy" /></button>
       <div class="card rows">
         <Row icon="plus" onClick={() => setPage('services')}>{T.set_services}</Row>
+        <Row icon="image" onClick={() => setPage('photos')}>{T.set_photos}</Row>
         <Row icon="clock" onClick={() => setPage('hours')}>{T.set_hours}</Row>
         <Row icon="cal" onClick={() => setPage('rules')}>{T.set_rules}</Row>
         <Row icon="lock" onClick={() => setPage('deposit')}>{T.set_deposit}<small class="muted">{d.settings.deposit_enabled && d.settings.payments_ready ? `${T.set_on}, ${money(d.settings.deposit_amount)}` : T.set_off}</small></Row>
@@ -40,7 +42,7 @@ const labels = (): Record<string, [string, string?]> => ({
   name: [T.f_master], name_uz: [T.f_master_uz], name_gen: [T.f_master_gen, T.f_master_gen_hint], bio: [T.f_bio], address: [T.f_address], map_url: [T.f_map, T.f_map_hint], instagram: [T.f_insta], rating: [T.f_rating], reviews_count: [T.f_reviews],
   buffer_min: [T.f_buffer], slot_step_min: [T.f_step], min_notice_min: [T.f_notice], cancel_cutoff_min: [T.f_cutoff],
 });
-function Form({ d, set, back, title, keys, note }: Props & { title: string; keys: (keyof Settings)[]; note?: string }) {
+function Form({ d, set, back, title, keys }: Props & { title: string; keys: (keyof Settings)[] }) {
   const show = (k: keyof Settings) => (k === 'cancel_cutoff_min' ? d.settings[k] / 60 : d.settings[k] ?? '');
   const [v, setV] = useState<Record<string, any>>(Object.fromEntries(keys.map((k) => [k, show(k)]))), [busy, go] = useAction();
   const save = () => go(async () => {
@@ -50,7 +52,6 @@ function Form({ d, set, back, title, keys, note }: Props & { title: string; keys
   });
   return (
     <Screen title={title} back={back}>
-      {note && <p class="muted under">{note}</p>}
       {keys.map((k) => { const num = /_min$|_count$|^rating$/.test(k), on = (e: any) => setV({ ...v, [k]: e.currentTarget.value }); return (
         <Field key={k} label={labels()[k][0]} hint={labels()[k][1]}>{k === 'bio' ? <textarea rows={3} value={v[k]} onInput={on} /> : <input inputMode={num ? 'decimal' : k === 'map_url' ? 'url' : 'text'} value={v[k]} onInput={on} />}</Field>); })}
       <MainAction text={T.save} busy={busy} onClick={save} />
@@ -82,6 +83,18 @@ function HoursPage({ d, set, back }: Props) {
         <div key={x.weekday}><Toggle label={name} on={!x.is_off} set={(v) => upd(i, { is_off: !v })} />
           {!x.is_off && <div class="pair"><input type="time" step={300} aria-label={`${name}, ${T.from}`} value={hhmm(x.start_min)} onInput={(e) => e.currentTarget.value && upd(i, { start_min: min(e.currentTarget.value) })} /><input type="time" step={300} aria-label={`${name}, ${T.to}`} value={hhmm(x.end_min % 1440)} onInput={(e) => e.currentTarget.value && upd(i, { end_min: min(e.currentTarget.value) || 1440 })} /></div>}</div>); })}</div>
       <MainAction text={T.save} busy={busy} onClick={() => go(async () => { const r = await api<Data & { conflicts: MasterBooking[] }>('PUT', '/m/hours', { hours: h }); set(r); toast(r.conflicts.length ? T.conflicts(r.conflicts.length) : T.saved, r.conflicts.length > 0); back(); })} />
+    </Screen>
+  );
+}
+
+function Photos({ d, set, back }: Props) {
+  const [busy, go] = useAction(), id = (src: string) => src.match(/^\/api\/photo\/(\d+)$/)?.[1], stock = !d.settings.photos.some(id);
+  return (
+    <Screen title={T.set_photos} back={back}>
+      <p class="muted under">{stock ? T.photos_stock : T.photos_how}</p>
+      <div class="photos">{d.settings.photos.map((src, i) => <figure key={src}><img src={src} alt={T.photo(i + 1, d.settings.photos.length)} />
+        {!stock && <figcaption>{i === 0 ? <span class="tag done">{T.cover}</span> : <button class="link" disabled={busy} onClick={() => go(async () => set(await api('POST', `/m/photos/${id(src)}/cover`)))}>{T.make_cover}</button>}
+          <button class="link" disabled={busy} onClick={() => go(async () => set(await api('DELETE', `/m/photos/${id(src)}`)))}>{T.delete}</button></figcaption>}</figure>)}</div>
     </Screen>
   );
 }

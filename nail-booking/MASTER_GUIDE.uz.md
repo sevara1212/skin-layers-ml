@@ -14,7 +14,7 @@ Botni oching va **Kabinetni ochish** tugmasini bosing.
 
 **Tashrifdan keyin** «Tashrif bo‘lib o‘tdi» yoki «Kelmadi»ni bosing. Unutsangiz, 3 soatdan keyin o‘zi yopiladi.
 
-**Profil rasmi.** Rasmni botga yuboring.
+**Ishlaringiz rasmlari.** Ularni botga yuboring. Muqovani tanlash yoki rasmni o‘chirish: Sozlamalar → Rasmlar.
 
 **Instagram uchun havola.** Sozlamalar → yuqoridagi havolani bosing, u nusxalanadi.
 

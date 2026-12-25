@@ -72,7 +72,7 @@ async function main() {
   globalThis.wlog = () => w.log;
   await until(async () => (await fetch(`http://127.0.0.1:${APP}/api/me`)).status === 401, 'worker', 45000);
 
-  const M = user(1, 'Алина'), A = user(101, 'Мадина'), B = user(102, 'Севинч'), C = user(103, '<b>Оля</b>');
+  const M = user(1, 'Диёра'), A = user(101, 'Мадина'), B = user(102, 'Севинч'), C = user(103, '<b>Оля</b>');
   if (process.argv.includes('--serve')) {
     const link = (u) => `http://127.0.0.1:${APP}/#tgWebAppVersion=8.0&tgWebAppPlatform=ios&tgWebAppThemeParams=%7B%7D&tgWebAppData=${encodeURIComponent(init(u))}`;
     console.log('client', link(user(101, 'Мадина')) + '\nmaster', link(M) + '\nCtrl+C stops it'); await new Promise(() => {});
@@ -141,11 +141,11 @@ async function main() {
 
   part('reminders');
   const setStart = (id, min) => psql(`update bookings set starts_at=now()+interval '${min} min', ends_at=now()+interval '${min + 90} min', busy_until=now()+interval '${min + 105} min', scheduled_at=now()-interval '3 days' where id='${id}'`);
-  setStart(h.id, 59); sent = []; await cron(); const r1 = await msg(101, /Через 1 час/); ok(/у вас маникюр \+ гель-лак \+ дизайн у Алины, в \d\d:\d\d\. Вы придёте\?/.test(r1.text) && /Да, буду/.test(r1.btn) && /Не смогу/.test(r1.btn), '1h text', r1.text);
+  setStart(h.id, 59); sent = []; await cron(); const r1 = await msg(101, /Через 1 час/); ok(/у вас маникюр \+ гель-лак \+ дизайн у Диёры, в \d\d:\d\d\. Вы придёте\?/.test(r1.text) && /Да, буду/.test(r1.btn) && /Не смогу/.test(r1.btn), '1h text', r1.text);
   await cron(); await new Promise((f) => setTimeout(f, 300)); eq(sent.filter((m) => /Через 1 час/.test(m.text)).length, 1, 'sent once');
   await press(A, `c:yes:${h.id}`); ok(db(h.id, 'client_confirmed_at'), '"yes" recorded');
   sent = []; await press(A, `c:no:${h.id}`); await msg(1, /Клиент отменил/); eq(db(h.id, 'status'), 'cancelled', '"can\'t" cancels and reopens');
-  const b2 = await book(B, [2], at(4, 11)); setStart(b2.id, 23 * 60); sent = []; await cron(); await msg(102, /Завтра в \d\d:\d\d у вас педикюр у Алины/);
+  const b2 = await book(B, [2], at(4, 11)); setStart(b2.id, 23 * 60); sent = []; await cron(); await msg(102, /Завтра в \d\d:\d\d у вас педикюр у Диёры/);
   const b3 = await book(C, [2], at(4, 15)); setStart(b3.id, 22 * 60 + 200); psql(`update bookings set scheduled_at=now() where id='${b3.id}'`); sent = []; await cron(); await new Promise((f) => setTimeout(f, 200)); eq(sent.filter((m) => /Завтра/.test(m.text)).length, 0, 'no 24h reminder right after booking');
   psql(`delete from bookings where id in ('${b2.id}','${b3.id}')`);
 
@@ -206,7 +206,7 @@ async function main() {
   part('settings');
   eq((await call(M, 'POST', '/m/services', { name: 'X', duration_min: 30, price: 0, active: true })).error, 'need_price', 'no service without a price');
   const sv = await call(M, 'PUT', '/m/services/5', { name: 'Снятие', category: 'Наращивание и дизайн', duration_min: 30, price: 60000, active: true, sort: 5 }); eq(sv.services.find((x) => x.id === 5).price, 60000, 'price edited'); eq((await call(A, 'GET', '/me')).services.length, 5, 'clients see it');
-  const pr2 = await call(M, 'PATCH', '/m/settings', { instagram: 'https://www.instagram.com/alina.nails/?x=1', rating: '4,9', deposit_enabled: false }); eq([pr2.settings.instagram, pr2.settings.rating], ['alina.nails', 4.9], 'profile cleaned');
+  const pr2 = await call(M, 'PATCH', '/m/settings', { instagram: 'https://www.instagram.com/diyora.nails/?x=1', rating: '4,9', deposit_enabled: false }); eq([pr2.settings.instagram, pr2.settings.rating], ['diyora.nails', 4.9], 'profile cleaned');
   eq((await call(M, 'PATCH', '/m/settings', { map_url: 'javascript:alert(1)' })).error, 'bad_link', 'bad link refused');
   const hrs = sv.hours.map((x) => ({ ...x, is_off: true })); await book(A, [1], at(10, 10)); eq((await call(M, 'PUT', '/m/hours', { hours: hrs })).conflicts.length, 1, 'day off flags the booking in it'); eq((await slots(A, '1', 11)).length, 0, 'days off close');
 
@@ -214,15 +214,18 @@ async function main() {
   const U = user(105, 'Dilnoza', { language_code: 'uz' }); await call(M, 'PUT', '/m/hours', { hours: hrs.map((x) => ({ ...x, is_off: false })) });
   eq((await call(U, 'GET', '/me')).lang, 'uz', 'Uzbek Telegram starts in Uzbek'); sent = []; const ub = await book(U, [1, 4], at(11, 14));
   const ut = await msg(105, /Siz yozildingiz/); ok(/Manikyur \+ gel-lak \+ Dizayn/.test(ut.text) && /so‘m/.test(ut.text) && !/[А-Яа-я]/.test(ut.text + ut.btn), 'fully Uzbek confirmation', ut.text + ut.btn); await msg(1, /Новая запись[\s\S]*Маникюр/);
-  setStart(ub.id, 59); await cron(); const u1 = await msg(105, /1 soatdan keyin/); ok(/Alina sizni kutadi: manikyur \+ gel-lak \+ dizayn\. Kelasizmi\?/.test(u1.text), 'Uzbek reminder', u1.text);
+  setStart(ub.id, 59); await cron(); const u1 = await msg(105, /1 soatdan keyin/); ok(/Diyora sizni kutadi: manikyur \+ gel-lak \+ dizayn\. Kelasizmi\?/.test(u1.text), 'Uzbek reminder', u1.text);
   await press(M, 'l:uz'); sent = []; await call(U, 'POST', `/bookings/${ub.id}/cancel`); ok(!/[А-Яа-я]/.test((await msg(1, /Mijoz yozuvni bekor qildi/)).text), 'master can use Uzbek too');
   eq((await call(U, 'POST', '/lang', { lang: 'ru' })).s, 200, 'switch'); eq([(await call(U, 'GET', '/me')).lang, (await call(M, 'GET', '/me')).lang], ['ru', 'uz'], 'languages are separate'); eq((await call(U, 'POST', '/lang', { lang: 'xx' })).s, 400, 'unknown language refused'); await call(M, 'POST', '/lang', { lang: 'ru' });
 
   part('bot');
   sent = []; await hook({ message: { chat: { id: 104, type: 'private' }, from: user(104, 'Нигора'), text: '/start' } }); ok(/web_app/.test((await msg(104, /Здравствуйте, Нигора/)).btn), 'start');
   await hook({ message: { chat: { id: 104, type: 'private' }, from: user(104, 'Нигора'), contact: { phone_number: '998901112233', user_id: 104 } } }); ok((await call(user(104, 'Нигора'), 'GET', '/me')).has_phone, 'phone through chat');
-  await hook({ message: { chat: { id: 104, type: 'private' }, from: user(104, 'Нигора'), photo: [{ file_id: 'evil', width: 90 }] } }); eq((await call(A, 'GET', '/me')).profile.has_photo, false, 'only the master sets the photo');
-  await hook({ message: { chat: { id: 1, type: 'private' }, from: M, photo: [{ file_id: 'pic', width: 800 }] } }); eq((await call(A, 'GET', '/me')).profile.has_photo, true, 'master photo');
+  await hook({ message: { chat: { id: 104, type: 'private' }, from: user(104, 'Нигора'), photo: [{ file_id: 'evil', width: 90 }] } }); eq((await call(A, 'GET', '/me')).profile.photos[0], '/photos/1.jpg', 'only the master adds photos; starter ones shown');
+  await hook({ message: { chat: { id: 1, type: 'private' }, from: M, photo: [{ file_id: 'pic', width: 800 }] } }); await hook({ message: { chat: { id: 1, type: 'private' }, from: M, photo: [{ file_id: 'pic2', width: 800 }] } });
+  const ph = (await call(A, 'GET', '/me')).profile.photos; eq(ph.length, 2, 'her photos replace the starter ones'); const pid = ph[1].split('/').pop();
+  eq((await call(A, 'DELETE', '/m/photos/' + pid)).s, 403, 'client cannot delete photos');
+  eq((await call(M, 'POST', `/m/photos/${pid}/cover`)).settings.photos[0], ph[1], 'choose the cover'); eq((await call(M, 'DELETE', '/m/photos/' + pid)).settings.photos, [ph[0]], 'delete a photo');
 }
 
 const stop = () => { for (const k of kids) try { process.kill(-k.pid, 'SIGTERM'); } catch { /* gone */ } };

@@ -39,7 +39,7 @@ const ru = {
   client_hint: 'Записаться, перенести или отменить можно здесь:',
 
   // ---- to the master
-  m_hello: 'Это ваш кабинет: записи, клиенты, цены и часы работы.\n\nЧтобы поменять фото профиля, просто отправьте его сюда.',
+  m_hello: 'Это ваш кабинет: записи, клиенты, цены и часы работы.\n\nЧтобы добавить фото своих работ, просто отправьте их сюда.',
   m_new: (w: When, who: string, price: number, deposit: number) => `💅 <b>Новая запись</b>\n\n${at(w)}\n${esc(w.what)}, ${sum(price)}${deposit ? `\nДепозит ${sum(deposit)} оплачен` : ''}\n\n${who}`,
   m_moved: (w: When, who: string) => `🔁 <b>Клиент перенёс запись</b>\n\nТеперь ${at(w)}\n${esc(w.what)}\n\n${who}`,
   m_cancelled: (w: When, who: string, kept: number) => `✖️ <b>Клиент отменил запись</b>\n\n${at(w)}\n${esc(w.what)}\n\n${who}\n\nВремя снова свободно.${kept ? ` Депозит ${sum(kept)} остаётся у вас.` : ''}`,
@@ -49,7 +49,7 @@ const ru = {
   m_refund_done: (n: number) => `Депозит ${sum(n)} возвращён клиенту.`,
   m_digest: (day: string, lines: string[]) => `☀️ <b>${longDay(day)}</b>\n\n${lines.join('\n')}`,
   m_acked: 'Подтверждено', m_day_acked: 'День подтверждён',
-  m_photo: 'Фото профиля обновлено.',
+  m_photo: 'Фото добавлено на вашу страницу.', m_photo_full: (n: number) => `На странице уже ${n} фото. Удалите лишние в кабинете: Настройки → Фото.`,
   yourId: (id: number) => `Ваш Telegram ID: <code>${id}</code>`,
 };
 export type Texts = typeof ru;
@@ -81,7 +81,7 @@ const uz: Texts = {
   phone_saved: 'Rahmat, raqamingiz saqlandi.',
   client_hint: 'Yozilish, vaqtni o‘zgartirish yoki bekor qilish shu yerda:',
 
-  m_hello: 'Bu sizning kabinetingiz: yozuvlar, mijozlar, narxlar va ish vaqti.\n\nProfil rasmini almashtirish uchun uni shu yerga yuboring.',
+  m_hello: 'Bu sizning kabinetingiz: yozuvlar, mijozlar, narxlar va ish vaqti.\n\nIshlaringiz rasmini qo‘shish uchun uni shu yerga yuboring.',
   m_new: (w, who, price, deposit) => `💅 <b>Yangi yozuv</b>\n\n${atUz(w)}\n${esc(w.what)}, ${som(price)}${deposit ? `\nDepozit ${som(deposit)} to‘langan` : ''}\n\n${who}`,
   m_moved: (w, who) => `🔁 <b>Mijoz vaqtni o‘zgartirdi</b>\n\nEndi ${atUz(w)}\n${esc(w.what)}\n\n${who}`,
   m_cancelled: (w, who, kept) => `✖️ <b>Mijoz yozuvni bekor qildi</b>\n\n${atUz(w)}\n${esc(w.what)}\n\n${who}\n\nBu vaqt yana bo‘sh.${kept ? ` Depozit ${som(kept)} sizda qoladi.` : ''}`,
@@ -91,7 +91,7 @@ const uz: Texts = {
   m_refund_done: (n) => `Depozit ${som(n)} mijozga qaytarildi.`,
   m_digest: (day, lines) => `☀️ <b>${longDay(day, 'uz')}</b>\n\n${lines.join('\n')}`,
   m_acked: 'Tasdiqlandi', m_day_acked: 'Kun tasdiqlandi',
-  m_photo: 'Profil rasmi yangilandi.',
+  m_photo: 'Rasm sahifangizga qo‘shildi.', m_photo_full: (n) => `Sahifada allaqachon ${n} ta rasm bor. Ortiqchasini kabinetda o‘chiring: Sozlamalar → Rasmlar.`,
   yourId: (id) => `Sizning Telegram ID: <code>${id}</code>`,
 };
 export const texts = (lang: Lang): Texts => (lang === 'uz' ? uz : ru);

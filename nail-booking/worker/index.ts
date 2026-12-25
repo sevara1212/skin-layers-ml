@@ -20,10 +20,10 @@ app.onError((e, c) => {
 app.use('*', async (c, next) => { c.set('salon', new Salon(c.env, (p) => c.executionCtx.waitUntil(p.catch((e) => console.error('background', e))))); await next(); });
 
 // ------------------------------------------------------------------ open endpoints
-app.get('/api/photo', async (c) => {
-  const s = c.get('salon'), id = (await s.master()).photo_file_id;
-  if (!id) return c.notFound();
-  const f = await s.tg.call('getFile', { file_id: id });
+app.get('/api/photo/:id', async (c) => {
+  const s = c.get('salon'), p = await s.db.one<{ file_id: string }>('photos', `id=eq.${Number(c.req.param('id')) || 0}`);
+  if (!p) return c.notFound();
+  const f = await s.tg.call('getFile', { file_id: p.file_id });
   if (!f.ok) return c.notFound();
   const r = await fetch(`${c.env.TG_API || 'https://api.telegram.org'}/file/bot${c.env.BOT_TOKEN}/${f.result.file_path}`);
   return new Response(r.body, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=604800' } });
@@ -55,7 +55,7 @@ app.get('/api/me', async (c) => {
   const s = c.get('salon'), cl = await clientOf(c);
   const [m, services, hours, rows, returning] = await Promise.all([s.master(), s.services(true), s.hours(),
     s.db.all<BookingRow>('bookings', `client_id=eq.${cl.id}&status=neq.held&or=(cancelled_by.is.null,cancelled_by.neq.system)&order=starts_at.desc&limit=20`), s.returning(cl)]);
-  return c.json<Me>({ is_master: s.isMaster(c.get('user').id), lang: s.isMaster(c.get('user').id) ? m.lang : cl.lang, name: cl.name, has_phone: !!cl.phone, can_message: cl.can_message, profile: s.profile(m), services, hours,
+  return c.json<Me>({ is_master: s.isMaster(c.get('user').id), lang: s.isMaster(c.get('user').id) ? m.lang : cl.lang, name: cl.name, has_phone: !!cl.phone, can_message: cl.can_message, profile: await s.profile(m), services, hours,
     bookings: await Promise.all(rows.map((b) => s.view(b))), pay: payReady(c.env), bot: c.env.BOT_USERNAME, returning });
 });
 app.post('/api/lang', async (c) => {
@@ -166,9 +166,16 @@ const settings = async (s: Salon) => {
   s = new Salon(s.env, s.bg); // re-read after a write
   const [m, services, hours] = await Promise.all([s.master(), s.services(false), s.hours()]);
   const { buffer_min, slot_step_min, min_notice_min, map_url, deposit_enabled } = m;
-  return { settings: { ...s.profile(m), map_url, deposit_enabled, buffer_min, slot_step_min, min_notice_min, payments_ready: s.canPay() }, services, hours };
+  return { settings: { ...await s.profile(m), map_url, deposit_enabled, buffer_min, slot_step_min, min_notice_min, payments_ready: s.canPay() }, services, hours };
 };
 app.get('/api/m/settings', async (c) => c.json(await settings(c.get('salon'))));
+
+app.post('/api/m/photos/:id/cover', async (c) => {
+  const s = c.get('salon'), [first] = await s.db.all<{ sort: string }>('photos', `master_id=eq.${MASTER}&order=sort,id&limit=1&select=sort`);
+  if (first) await s.db.patch('photos', `id=eq.${Number(c.req.param('id'))}&master_id=eq.${MASTER}`, { sort: iso(Date.parse(first.sort) - 1000) });
+  return c.json(await settings(s));
+});
+app.delete('/api/m/photos/:id', async (c) => { const s = c.get('salon'); await s.db.del('photos', `id=eq.${Number(c.req.param('id'))}&master_id=eq.${MASTER}`); return c.json(await settings(s)); });
 
 const int = (v: unknown, lo: number, hi: number) => { const n = Number(v); if (!Number.isInteger(n) || n < lo || n > hi) throw new AppError('bad_input'); return n; };
 const str = (v: unknown, max: number, required = false) => { const x = String(v ?? '').trim().slice(0, max); if (required && !x) throw new AppError('bad_input'); return x; };

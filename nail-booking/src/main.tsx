@@ -22,12 +22,6 @@ function App({ demoMaster }: { demoMaster?: boolean }) {
 const Outside = () => (
   <main class="screen outside"><LangSwitch save={false} /><Swatches /><h1>{T.open_tg}</h1><p class="muted">{T.open_tg_text}</p></main>
 );
-/** Preview build only: flips between the two sides. */
-function Demo() {
-  const [m, set] = useState(location.hash === '#master');
-  return <><div class="demo"><button aria-pressed={!m} onClick={() => set(false)}>{T.d_client}</button><button aria-pressed={m} onClick={() => set(true)}>{T.d_master}</button></div><App key={String(m)} demoMaster={m} /></>;
-}
-
 /** Re-renders the whole tree when the language changes; open screens and forms keep their state. */
 function Root({ view }: { view: () => ComponentChildren }) {
   const [, set] = useState(lang);
@@ -37,5 +31,11 @@ function Root({ view }: { view: () => ComponentChildren }) {
 
 initTelegram();
 const root = document.getElementById('app')!;
-if (__DEMO__) import('./demo.ts').then((d) => { useBackend(d.demoApi); render(<Root view={() => <Demo />} />, root); });
+if (__DEMO__) Promise.all([import('./demo.ts'), import('./stage.tsx')]).then(([d, { Stage, Pocket }]) => {
+  const framed = parent !== window && /^#(client|master)$/.test(location.hash);
+  useBackend(framed ? d.framedApi() : d.localApi);
+  const side = (master: boolean) => <App key={String(master)} demoMaster={master} />;
+  // On a real phone the app fills the screen; anywhere wider it is shown inside two phones.
+  render(<Root view={() => (framed ? side(location.hash === '#master') : innerWidth < 600 ? <Pocket side={side} /> : <Stage />)} />, root);
+});
 else render(<Root view={() => (tg ? <App /> : <Outside />)} />, root);

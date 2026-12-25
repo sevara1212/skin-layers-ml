@@ -1,17 +1,24 @@
 // Fake in-browser backend for the preview build (npm run demo). Sample people and numbers only.
 // Slot rules are the real ones; everything else is a small stand-in. Never part of the deployed app.
 import type { Block, Booking, Client, Hours, MasterBooking, Me, Service, Settings, Stats } from '../shared/types.ts';
-import { DAY, MIN, addDays, dayOf, dayStart } from '../shared/time.ts';
+import { DAY, MIN, addDays, dayOf, dayStart, timeOf, type Lang } from '../shared/time.ts';
 import { freeSlots, outsideHours } from '../shared/slots.ts';
 import { ApiError } from './api.ts';
 import { lang } from './i18n/index.ts';
+import { texts } from '../worker/texts.ts';
+import { esc } from '../worker/telegram.ts';
+import p1 from '../public/photos/1.jpg?inline';
+import p2 from '../public/photos/2.jpg?inline';
+import p3 from '../public/photos/3.jpg?inline';
+import p4 from '../public/photos/4.jpg?inline';
+import p5 from '../public/photos/5.jpg?inline';
 
 const OFF = 300, CARE = ['Маникюр и педикюр', 'Manikyur va pedikyur'], ART = ['Наращивание и дизайн', 'Uzaytirish va dizayn'], iso = (n: number) => new Date(n).toISOString(), ms = Date.parse;
 const svc = (id: number, name: string, name_uz: string, [category, category_uz]: string[], duration_min: number, price: number): Service => ({ id, name, name_uz, category, category_uz, duration_min, price, active: true, sort: id });
 let services = [svc(1, 'Маникюр + гель-лак', 'Manikyur + gel-lak', CARE, 90, 300000), svc(2, 'Педикюр', 'Pedikyur', CARE, 75, 350000), svc(3, 'Наращивание', 'Tirnoq uzaytirish', ART, 120, 250000), svc(4, 'Дизайн', 'Dizayn', ART, 30, 100000), svc(5, 'Снятие', 'Olib tashlash', ART, 30, 50000)];
 let hours: Hours[] = Array.from({ length: 7 }, (_, weekday) => ({ weekday, is_off: weekday === 6, start_min: 600, end_min: weekday === 5 ? 1080 : 1200 }));
-let settings: Settings = { name: 'Алина', name_uz: 'Alina', name_gen: 'Алины', bio: '', address: 'ул. Шота Руставели, 24', map_url: 'https://yandex.uz/maps/?text=' + encodeURIComponent('Ташкент, ул. Шота Руставели, 24'), instagram: 'alina.nails', rating: 4.9, reviews_count: 87, has_photo: false, photo_v: '', tz_offset_min: OFF, cancel_cutoff_min: 180, deposit_enabled: false, deposit_amount: 50000, buffer_min: 15, slot_step_min: 30, min_notice_min: 60, payments_ready: true };
-const people: Client[] = [['Мадина Рахимова', 'madina_r', '+998 90 000 00 01', 'Миндаль, нюд. Аллергии нет.'], ['Севинч', 'sevinch', '+998 90 000 00 02', ''], ['Ольга Ким', null, '+998 90 000 00 03', ''], ['Вы', 'you', '+998 90 000 00 04', '']]
+let settings: Settings = { name: 'Диёра', name_uz: 'Diyora', name_gen: 'Диёры', bio: '', address: 'ул. Шота Руставели, 24', map_url: 'https://yandex.uz/maps/?text=' + encodeURIComponent('Ташкент, ул. Шота Руставели, 24'), instagram: 'diyora.nails', rating: 4.9, reviews_count: 87, photos: [p1, p2, p3, p4, p5], tz_offset_min: OFF, cancel_cutoff_min: 180, deposit_enabled: false, deposit_amount: 50000, buffer_min: 15, slot_step_min: 30, min_notice_min: 60, payments_ready: true };
+const people: Client[] = [['Нигора Рахимова', 'nigora_r', '+998 90 000 00 01', 'Миндаль, нюд. Аллергии нет.'], ['Севинч', 'sevinch', '+998 90 000 00 02', ''], ['Ольга Ким', null, '+998 90 000 00 03', ''], ['Мадина', 'madina', '+998 90 000 00 04', '']]
   .map(([name, username, phone, notes], i) => ({ id: i + 1, name, username, phone, notes, can_message: true, visits: 0, no_shows: 0, last_visit: null }) as Client);
 type B = MasterBooking & { cid: number };
 let bookings: B[] = [], blocks: Block[] = [], n = 0, phone = false;
@@ -39,10 +46,66 @@ const view = (b: B): B => { const s = ms(b.starts_at), e = ms(b.ends_at); return
 const conflicts = () => bookings.map(view).filter((b) => b.conflict);
 const all = () => ({ settings, services, hours });
 
+// ---- bot messages, in the bot's real words
+export type Role = 'client' | 'master';
+type Kind = 'hello' | 'digest' | 'new' | 'moved' | 'cancelled' | 'booked' | 'remind' | 'm_cancelled' | 'offer' | 'thanks';
+interface Post { id: number; to: Role; kind: Kind; at: number; b?: B; done?: string }
+export interface Bubble { id: number; day: string; time: string; html: string; buttons: { text: string; act: string }[] }
+const feed: Post[] = [];
+const say = (to: Role, kind: Kind, b?: B, at = Date.now()) => feed.push({ id: feed.length + 1, to, kind, at, b: b && structuredClone(b) });
+const openers = new Set<() => void>();
+export const onChange = (f: () => void) => { openers.add(f); return () => { openers.delete(f); }; };
+const changed = () => openers.forEach((f) => f());
+{
+  const t = dayStart(dayOf(Date.now(), OFF), OFF), today = bookings.filter((b) => dayOf(ms(b.starts_at), OFF) === dayOf(Date.now(), OFF));
+  say('client', 'hello', undefined, Math.min(Date.now(), t + 9 * 60 * MIN));
+  say('master', 'new', today[2], t - 4 * 60 * MIN);
+  say('master', 'digest', undefined, t + 9 * 60 * MIN);
+}
+export function chat(to: Role, l: Lang): Bubble[] {
+  const t = texts(l), by = l === 'uz' ? settings.name_uz : settings.name, whatOf = (b: B) => b.items.map((i) => (l === 'uz' && i.name_uz) || i.name).join(' + ');
+  return feed.filter((p) => p.to === to).map((p) => {
+    const b = p.b, w = b ? { day: dayOf(ms(b.starts_at), OFF), time: timeOf(ms(b.starts_at), OFF), what: whatOf(b) } : { day: '', time: '', what: '' }, paid = b?.deposit_status === 'paid' ? b.deposit_amount : 0;
+    const who = b ? [esc(b.client.name), b.client.username && '@' + b.client.username, b.client.phone].filter(Boolean).join('\n') : '', day = dayOf(p.at, OFF);
+    const mapMove = [{ text: t.b_map, act: '' }, { text: t.b_move, act: 'open' }], ack = [{ text: t.b_confirm, act: 'ack' }, { text: t.b_message, act: '' }];
+    const [html, buttons] = ({
+      hello: () => [t.hello('Мадина', by), [{ text: t.b_book, act: 'open' }]],
+      digest: () => [t.m_digest(day, bookings.filter((x) => dayOf(ms(x.starts_at), OFF) === day && x.status !== 'cancelled' && x.status !== 'held').sort((x, y) => ms(x.starts_at) - ms(y.starts_at)).map((x) => `<b>${timeOf(ms(x.starts_at), OFF)}</b>  ${esc(whatOf(x))}, ${esc(x.client.name)}`)), [{ text: t.b_confirm_day, act: 'day' }, { text: t.b_cabinet, act: 'open' }]],
+      new: () => [t.m_new(w, who, b!.price, paid), ack], moved: () => [t.m_moved(w, who), ack], cancelled: () => [t.m_cancelled(w, who, b!.deposit_status === 'kept' ? b!.deposit_amount : 0), [{ text: t.b_message, act: '' }]],
+      booked: () => [t.booked(w, b!.price, settings.address, paid), mapMove],
+      remind: () => [t.remind1(w, l === 'uz' ? by : settings.name_gen), [{ text: t.b_yes, act: 'yes' }, { text: t.b_no, act: 'no' }]],
+      m_cancelled: () => [t.master_cancelled(w, by, paid), [{ text: t.b_other_time, act: 'open' }]], offer: () => [t.offer(w, by), [{ text: t.b_other_time, act: 'open' }]], thanks: () => [t.thanks, [{ text: t.b_again, act: 'open' }]],
+    } as Record<Kind, () => [string, { text: string; act: string }[]]>)[p.kind]();
+    return { id: p.id, day, time: timeOf(p.at, OFF), html: html + (p.done === 'yes' ? '\n\n' + t.see_you : p.done === 'no' ? '\n\n' + t.you_cancelled(0, 0) : ''), buttons: p.done ? buttons.filter((x) => x.act === 'open') : buttons };
+  });
+}
+/** A tap on a button under a bot message. */
+export function press(id: number, act: string) {
+  const p = feed.find((x) => x.id === id)!, b = bookings.find((x) => x.id === p.b?.id);
+  p.done = act;
+  if (act === 'ack' && b) b.master_confirmed_at = iso(Date.now());
+  if (act === 'day') for (const x of bookings) if (dayOf(ms(x.starts_at), OFF) === dayOf(p.at, OFF)) x.master_confirmed_at ??= iso(Date.now());
+  if (act === 'yes' && b) b.client_confirmed_at = iso(Date.now());
+  if (act === 'no' && b?.status === 'confirmed') { Object.assign(b, { status: 'cancelled', cancelled_by: 'client' }); say('master', 'cancelled', b); }
+  changed();
+}
+/** What the bot would send after this request. */
+function react(method: string, path: string, body: any) {
+  if (method !== 'POST') return;
+  const [, a, b, c, d] = path.split('/'), x = bookings.find((y) => y.id === (a === 'm' ? c : b));
+  if (!x) return;
+  if (a === 'bookings' && c === 'confirm') { say('client', 'booked', x); say('master', 'new', x); say('client', 'remind', x, ms(x.starts_at) - 60 * MIN); }
+  if (a === 'bookings' && c === 'move') { const old = feed.findIndex((p) => p.kind === 'remind' && p.b?.id === x.id && !p.done); if (old >= 0) feed.splice(old, 1); say('client', 'moved', x); say('master', 'moved', x); say('client', 'remind', { ...x, starts_at: body.starts_at }, ms(body.starts_at) - 60 * MIN); }
+  if (a === 'bookings' && c === 'cancel') say('master', 'cancelled', x);
+  if (a === 'm' && x.cid === 4 && d === 'cancel') say('client', 'm_cancelled', x);
+  if (a === 'm' && x.cid === 4 && d === 'offer') say('client', 'offer', x);
+  if (a === 'm' && x.cid === 4 && d === 'complete') say('client', 'thanks', x);
+}
+
 function handle(method: string, path: string, body: any): unknown {
   const u = new URL('http://x' + path), [, a, b, c, d] = u.pathname.split('/'), q = u.searchParams;
   const get = (id: string) => bookings.find((x) => x.id === id) ?? (() => { throw new ApiError('not_found'); })();
-  if (a === 'me') return { is_master: false, lang, name: 'Вы', has_phone: phone, can_message: true, profile: settings, services: services.filter((s) => s.active), hours, bookings: bookings.filter((x) => x.cid === 4 && x.status !== 'held' && x.cancelled_by !== 'system').map(view).reverse(), pay: { payme: true, click: true }, bot: 'alina_nails_bot', returning: false } satisfies Me;
+  if (a === 'me') return { is_master: false, lang, name: 'Мадина', has_phone: phone, can_message: true, profile: settings, services: services.filter((s) => s.active), hours, bookings: bookings.filter((x) => x.cid === 4 && x.status !== 'held' && x.cancelled_by !== 'system').map(view).reverse(), pay: { payme: true, click: true }, bot: 'diyora_nails_bot', returning: false } satisfies Me;
   if (a === 'lang') return {};
   if (a === 'days') { const id = q.get('booking') ?? undefined, dur = (id ? get(id).items : services.filter((s) => q.get('services')!.split(',').includes(String(s.id)))).reduce((x, i) => x + i.duration_min, 0), t = q.get('from') ?? dayOf(Date.now(), OFF); return Array.from({ length: 14 }, (_, i) => addDays(t, i)).map((day) => ({ day, off: false, slots: slots(day, dur, id) })); }
   if (a === 'hold') { bookings = bookings.filter((x) => !(x.cid === 4 && x.status === 'held')); return add(4, body.services, ms(body.starts_at), { status: 'held', hold_expires_at: iso(Date.now() + 10 * MIN), deposit_amount: settings.deposit_enabled ? settings.deposit_amount : 0 }); }
@@ -70,4 +133,29 @@ function handle(method: string, path: string, body: any): unknown {
   }
   throw new ApiError('not_found');
 }
-export const demoApi = async <T,>(method: string, path: string, body?: unknown): Promise<T> => { await new Promise((r) => setTimeout(r, 120)); return structuredClone(handle(method, path, body)) as T; };
+/** The shared store behind both phones. */
+export function call(method: string, path: string, body?: unknown): unknown {
+  const r = structuredClone(handle(method, path, body));
+  react(method, path, body);
+  if (method !== 'GET') changed();
+  return r;
+}
+export const localApi = async <T,>(method: string, path: string, body?: unknown): Promise<T> => { await new Promise((r) => setTimeout(r, 120)); return call(method, path, body) as T; };
+
+/** Inside a phone frame the store lives in the page around it, so the two phones see each other's changes. */
+export function framedApi() {
+  const wait = new Map<number, [(x: any) => void, (e: Error) => void]>();
+  let id = 0, own: Lang = lang;
+  addEventListener('message', (e) => {
+    const d = e.data;
+    if (e.source !== parent || !d?.demo) return;
+    if (d.demo === 'reply') { const w = wait.get(d.id); wait.delete(d.id); d.error ? w?.[1](new ApiError(d.error)) : w?.[0](d.result); }
+    if (d.demo === 'changed') document.dispatchEvent(new Event('visibilitychange')); // screens reload on this
+    if (d.demo === 'lang') { own = d.lang; document.dispatchEvent(new Event('visibilitychange')); }
+  });
+  return <T,>(method: string, path: string, body?: any): Promise<T> => {
+    if (path === '/lang') own = body.lang;
+    return new Promise<T>((ok, no) => { wait.set(++id, [ok, no]); parent.postMessage({ demo: 'call', id, method, path, body }, '*'); })
+      .then((r) => (path === '/me' ? { ...r, lang: own } : r));
+  };
+}

@@ -7,7 +7,7 @@ import { DAY, MIN, addDays, dayOf, dayStart, timeOf, weekday, type Lang } from '
 import { freeSlots, outsideHours, type Busy } from '../shared/slots.ts';
 import { reverseClick } from './pay.ts';
 
-export interface MasterRow extends Omit<Settings, 'has_photo' | 'photo_v' | 'payments_ready'> { id: number; photo_file_id: string | null; lang: Lang }
+export interface MasterRow extends Omit<Settings, 'photos' | 'payments_ready'> { id: number; lang: Lang }
 export interface ClientRow { id: number; tg_id: number; name: string; username: string | null; phone: string | null; lang: Lang; notes: string; can_message: boolean }
 export interface BookingRow extends Omit<Booking, 'can_move' | 'late'> {
   client_id: number; busy_until: string; cancelled_at: string | null; payment_id: number | null;
@@ -15,6 +15,9 @@ export interface BookingRow extends Omit<Booking, 'can_move' | 'late'> {
 }
 type Joined = BookingRow & { clients: ClientRow };
 
+/** Stock pictures from public/photos, shown until she adds her own. */
+const STARTER = [1, 2, 3, 4, 5].map((n) => `/photos/${n}.jpg`);
+export const MAX_PHOTOS = 12;
 const HOLD_MIN = 10, WINDOW = 14, WINDOW_RETURNING = 45, MAX_UPCOMING = 5;
 export const HOLD_MS = HOLD_MIN * MIN;
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -31,10 +34,12 @@ export class Salon {
   services(onlyActive: boolean) { return this.db.all<Service>('services', `master_id=eq.${MASTER}&deleted=is.false${onlyActive ? '&active=is.true' : ''}&order=sort,id&select=id,name,name_uz,category,category_uz,duration_min,price,active,sort`); }
   isMaster(tgId: number) { return String(tgId) === String(this.env.MASTER_TG_ID); }
 
-  profile(m: MasterRow): Profile {
+  photos() { return this.db.all<{ id: number }>('photos', `master_id=eq.${MASTER}&order=sort,id&select=id`); }
+  async profile(m: MasterRow): Promise<Profile> {
+    const own = await this.photos();
     const { name, name_uz, name_gen, bio, address, instagram, rating, reviews_count, tz_offset_min, cancel_cutoff_min, deposit_enabled, deposit_amount } = m;
     return { name, name_uz, name_gen, bio, address, map_url: mapUrl(m), instagram, rating, reviews_count, tz_offset_min, cancel_cutoff_min,
-      deposit_enabled: deposit_enabled && this.canPay(), deposit_amount, has_photo: !!m.photo_file_id, photo_v: (m.photo_file_id ?? '').slice(-12) };
+      deposit_enabled: deposit_enabled && this.canPay(), deposit_amount, photos: own.length ? own.map((p) => `/api/photo/${p.id}`) : STARTER };
   }
   canPay() { const p = payReady(this.env); return p.payme || p.click; }
 
