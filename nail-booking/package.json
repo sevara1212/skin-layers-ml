@@ -1,0 +1,28 @@
+{
+  "name": "nail-booking",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite build && wrangler dev",
+    "build": "tsc --noEmit && vite build",
+    "deploy": "npm run build && wrangler deploy",
+    "setup-bot": "node scripts/setup-bot.mjs",
+    "demo": "vite --mode demo",
+    "build:demo": "vite build --mode demo --outDir dist-demo",
+    "test": "node test/run.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/onest": "^5.3.2",
+    "hono": "^5.0.5",
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261223.1",
+    "@preact/preset-vite": "^2.10.6",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-singlefile": "^2.3.4",
+    "wrangler": "^4.177.0"
+  }
+}

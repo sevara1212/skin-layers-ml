@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "module": "ESNext", "moduleResolution": "bundler", "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["@cloudflare/workers-types", "vite/client", "node"],
+    "jsx": "react-jsx", "jsxImportSource": "preact",
+    "strict": true, "noUnusedLocals": true, "noUnusedParameters": true, "skipLibCheck": true,
+    "resolveJsonModule": true, "noEmit": true, "allowImportingTsExtensions": true
+  },
+  "include": ["shared", "worker", "src", "vite.config.ts"]
+}
