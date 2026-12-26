@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<title>Glow Shade prototype</title>
+<meta name="claude:search" content="Clickable phone prototype of a foundation shade finder. A person adds photos, answers 15 one-tap questions, sees their tone and color season, then chooses one of three paid plans and opens a sample report. Soft pink with skin-toned blocks and makeup smears. Uzbek, Russian and English.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;650&family=Yeseva+One&display=swap">
+<style>
+:root{color-scheme:light;--paper:#fffafb;--petal:#fbe1e9;--berry:#8e1744;--ink:#3a0f22;--mute:#815c6b;--mist:#dfe9f3;--line:#f0cfda;--skin:#d9ab86}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--petal);color:var(--ink);font:16px/1.5 Onest,system-ui,sans-serif;overflow-x:clip}
+#app{max-width:430px;min-height:100dvh;margin:auto;background:var(--paper);display:flex;flex-direction:column}
+h1,h2{font-family:"Yeseva One",Georgia,serif;font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:34px}h2{font-size:24px;margin-top:36px}h3{font-size:16px;font-weight:650;margin:20px 0 6px}
+p{margin:10px 0 0;text-wrap:pretty}small,.note{font-size:14px;color:var(--mute)}
+button,a.go{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--berry);outline-offset:2px}
+header{display:flex;align-items:center;gap:4px;padding:8px 12px 8px 20px;min-height:60px}
+header .brand{font:19px "Yeseva One",serif;background:none;border:0;padding:10px 0;margin-right:auto}
+header .lang{background:none;border:0;min-width:44px;min-height:44px;font-size:14px;border-radius:22px;color:var(--mute)}
+header .lang[aria-pressed=true]{background:var(--petal);color:var(--ink);font-weight:650}
+main{flex:1;padding:8px 20px 28px}
+.skin{background:var(--skin);margin:-8px -20px 24px;padding:24px 20px;color:var(--on,var(--ink))}
+.skin small{color:inherit}
+footer{position:sticky;bottom:0;background:var(--paper);padding:12px 20px 18px;border-top:1px solid var(--line);z-index:2}
+.go{display:block;width:100%;min-height:54px;padding:14px 18px;border:0;border-radius:14px;background:var(--berry);color:#fff!important;font-weight:650;text-align:center;text-decoration:none}
+.go:disabled{background:var(--petal);color:var(--mute)!important;cursor:default}
+.link{display:block;margin:6px auto 0;background:none;border:0;min-height:44px;padding:8px 12px;text-decoration:underline;text-underline-offset:3px;color:var(--berry)}
+/* start */
+.jaw{height:min(46dvh,370px);display:grid;grid-template:minmax(0,1fr)/repeat(3,1fr);gap:14px;padding:26px 24px 16px}
+.jaw div{display:flex;flex-direction:column;height:100%;text-align:center;font-size:14px;font-weight:500;line-height:1.25}
+.jaw span{min-height:2.5em}.jaw svg{flex:1;width:100%;min-height:0;margin-bottom:10px}
+.melt path:first-child{animation:melt 2.6s .7s both ease-in-out}
+@keyframes melt{from{fill:#f0c9ad}to{fill:#dbae8a}}
+/* photo */
+.slot{display:grid;grid-template-columns:76px 1fr;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.slot span.pic{width:76px;height:92px;border-radius:38px 38px 14px 14px;background:var(--petal) center/cover;display:grid;place-items:center;font-size:30px;font-weight:400;color:var(--berry)}
+.slot b{display:block;font-weight:650}.slot input{position:absolute;opacity:0;width:1px;height:1px}
+.slot:focus-within{outline:3px solid var(--berry);outline-offset:2px}
+.bad{color:#a3182e;font-weight:500;font-size:14px}.ok{color:var(--berry);font-weight:500;font-size:14px}
+/* quiz */
+.bar{height:6px;border-radius:3px;background:var(--petal);margin:4px 0 26px}.bar i{display:block;height:100%;border-radius:3px;background:var(--berry)}
+.opts{display:grid;gap:10px;margin-top:24px}
+.opt{display:flex;align-items:center;gap:14px;text-align:left;min-height:58px;padding:10px 16px;background:#fff;border:1.5px solid var(--line);border-radius:14px}
+.opt[aria-pressed=true]{border-color:var(--berry);background:var(--petal)}
+.dot{flex:none;width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 1px #3a0f2222}
+.tones{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:22px}
+.tones button{height:76px;border:3px solid #fff;border-radius:12px;box-shadow:0 0 0 1.5px var(--line)}.tones button[aria-pressed=true]{box-shadow:0 0 0 3px var(--berry)}
+.steps{list-style:none;padding:0;margin:26px 0}.steps li{padding:15px 0;border-bottom:1px solid var(--line);color:var(--mute);display:flex;justify-content:space-between}
+.steps .on{color:var(--ink);font-weight:650}
+/* color */
+.pal{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 12px;margin-top:16px}
+figure{margin:0;font-size:14px;line-height:1.25}figure svg{display:block;width:100%;height:46px;margin-bottom:4px}
+.fact{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;margin:20px 0 0}.fact dt{color:var(--mute)}.fact dd{margin:0;font-weight:650}
+/* bag */
+.item{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line)}
+.item svg{width:52px;height:34px}.item b{font-weight:650;display:block}.item .num{white-space:nowrap;font-size:14px}
+.blur{filter:blur(6px);user-select:none;display:inline-block}
+.tot{display:grid;grid-template-columns:1fr auto;padding:12px 0;border-bottom:1px solid var(--line)}.tot b{font-weight:650}
+.now{color:var(--berry)}
+/* plans */
+.plan{display:block;width:100%;text-align:left;padding:16px 18px;margin-top:12px;background:#fff;border:1.5px solid var(--line);border-radius:16px}
+.plan.best{background:var(--petal);border-color:var(--petal)}
+.plan[aria-pressed=true]{border-color:var(--berry);box-shadow:inset 0 0 0 1.5px var(--berry)}
+.plan .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.plan .top b{font:24px "Yeseva One",serif}.plan .top span{font-weight:650;white-space:nowrap}
+.tag{display:inline-block;background:var(--berry);color:#fff;border-radius:6px;padding:2px 9px;font-size:14px;font-weight:650;margin-bottom:6px}
+.plan ul{margin:8px 0 0;padding-left:18px}.plan li{margin:3px 0}
+.info{background:var(--mist);border-radius:12px;padding:14px 16px;margin-top:20px}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.chips button{width:46px;height:46px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px var(--line)}.chips button[aria-pressed=true]{box-shadow:0 0 0 3px var(--berry)}
+.chips .txt{width:auto;border-radius:12px;padding:0 16px;background:#fff;border-width:0}
+.aud{padding:12px 0;border-bottom:1px solid var(--line)}.aud b{font-weight:650}
+dialog{border:0;border-radius:18px;padding:20px;max-width:min(390px,92vw);color:var(--ink);background:var(--paper)}dialog::backdrop{background:#3a0f2299}
+dialog img{width:100%;border-radius:10px;display:block;margin-bottom:12px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}.melt path:first-child{fill:#dbae8a}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="rough" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".035 .11" numOctaves="3" seed="4"/><feDisplacementMap in="SourceGraphic" scale="9"/></filter></svg>
+<div id="app"></div>
+<dialog id="dlg"></dialog>
+<script>
+{
+/* ---------- SETTINGS: edit these before sharing ---------- */
+const TELEGRAM = "";   // your Telegram username without @. Empty = the pre-order screen offers "Copy message" instead.
+const PRICE = {match:99000, glow:249000, plus:299000};
+const WRONG_SHADE_COST = 216000;
+
+/* ---------- words: [uz, ru, en] ---------- */
+const LANGS=["uz","ru","en"];
+const T={
+start_h:["O'zingga mos tonni top","Найди свой точный оттенок","Find your exact shade"],
+start_p:["Suratlar va 15 ta tez savol. Toning va rang fasling bepul.","Фото и 15 быстрых вопросов. Тон и цветотип бесплатно.","Photos and 15 quick questions. Your tone and color season are free."],
+s1:["Juda pushti","Слишком розовый","Too pink"],s2:["Juda to'q","Слишком тёмный","Too dark"],s3:["Seniki: ko'rinmaydi","Твой: не видно","Yours: it disappears"],
+privacy:["Suratlaring hech qayerda e'lon qilinmaydi.","Твои фото нигде не публикуются.","Your photos are never posted."],
+start:["Boshlash","Начать","Start"],next:["Davom etish","Дальше","Continue"],back:["Orqaga","Назад","Back"],
+con_h:["Suratlaring bilan nima bo'ladi","Что будет с твоими фото","What happens to your photos"],
+con1:["Suratlar faqat teri toning va ranglaringni aniqlash uchun ishlatiladi.","Фото нужны только для определения тона кожи и твоих цветов.","We use them only to find your skin tone and colors."],
+con2:["Tahlildan so'ng asl suratlar o'chiriladi. Faqat natija saqlanadi.","После анализа исходные фото удаляются. Остаётся только результат.","The original photos are deleted after analysis. Only your result is kept."],
+con3:["Alohida ruxsatingsiz hech narsa e'lon qilinmaydi, reklama yoki AI o'qitish uchun ishlatilmaydi.","Без отдельного согласия ничего не публикуется и не идёт в рекламу или обучение ИИ.","Nothing is posted, or used for ads or AI training, unless you separately agree."],
+con4:["Ma'lumotlaringni istalgan payt o'chira olasan.","Ты можешь удалить свои данные в любой момент.","You can delete your data at any time."],
+proto_photo:["Bu sinov versiyasi: suratlar telefoningdan chiqmaydi va ulardan ton aniqlanmaydi. Natija javoblaringdan olinadi.","Это тестовая версия: фото не покидают телефон, и тон по ним не определяется. Результат строится по ответам.","This is a test version: photos never leave your phone and are not used to read your tone. The result comes from your answers."],
+agree:["Roziman","Согласна","I agree"],
+ph_h:["Suratlaringni qo'sh","Добавь фото","Add your photos"],
+ph_p:["Deraza yonida, kunduzgi yorug'likda, filtrsiz va makiyajsiz. Sochni yuzdan ol.","У окна, при дневном свете, без фильтров и макияжа. Убери волосы с лица.","By a window in daylight, no filter, no makeup. Hair off your face."],
+ph1:["Yuz, old tomondan","Лицо прямо","Face, from the front"],ph1p:["Ko'zoynaksiz, jag' va bo'yin ko'rinsin","Без очков, видны челюсть и шея","No glasses, jaw and neck visible"],
+ph2:["Jag' va bo'yin yaqindan","Челюсть и шея крупно","Jaw and neck, close up"],ph2p:["Ton shu yerda tekshiriladi","Здесь проверяют тон","This is where a shade is tested"],
+ph3:["Bilak tomirlari","Вены на запястье","Wrist veins"],ph3p:["Sariq chiroqsiz","Без жёлтой лампы","Away from yellow lamps"],
+q_ok:["Yorug'lik yaxshi","Свет подходит","Light looks good"],q_dark:["Juda qorong'i. Derazaga yaqinroq turib qayta ol.","Слишком темно. Встань ближе к окну и сними ещё раз.","Too dark. Move closer to a window and retake it."],
+q_bright:["Juda yorug'. To'g'ridan-to'g'ri quyoshdan chetga o'tib qayta ol.","Слишком ярко. Уйди с прямого солнца и сними ещё раз.","Too bright. Step out of direct sun and retake it."],
+q_yellow:["Yorug'lik sariq. Chiroqni o'chir va kunduzi qayta ol.","Свет жёлтый. Выключи лампу и сними при дневном свете.","The light is yellow. Turn off the lamp and retake it in daylight."],
+q_small:["Surat juda kichik. Asl suratni tanla.","Фото слишком маленькое. Выбери оригинал.","The photo is too small. Choose the original."],
+q_err:["Surat ochilmadi. JPG yoki PNG tanla.","Фото не открылось. Выбери JPG или PNG.","That photo didn't open. Choose a JPG or PNG."],
+skipph:["Suratsiz sinab ko'rish","Попробовать без фото","Try without photos"],
+own_h:["Uyda nimalaring bor?","Что у тебя уже есть?","What do you already own?"],own_p:["Hisobotda qaysi biri qolishini aytamiz. Bir nechtasini tanlash mumkin.","В отчёте скажем, что оставить. Можно выбрать несколько.","Your report will say what to keep. Choose as many as you like."],own_skip:["Hech biri yo'q, davom etish","Ничего нет, дальше","None of these, continue"],
+an_h:["Ranglaring aniqlanmoqda","Определяем твои цвета","Finding your colors"],an1:["Ton osti rangi","Подтон кожи","Checking undertone"],an2:["Tonlarni solishtirish","Подбор оттенков","Matching shades"],an3:["Byudjet bo'yicha saralash","Отбор по бюджету","Filtering by budget"],an4:["Do'konlarni tekshirish","Проверка магазинов","Checking stores"],done:["tayyor","готово","done"],
+undertone:["Ton","Подтон","Tone"],season:["Rang fasli","Цветотип","Color season"],conf:["Ishonchlilik","Уверенность","Confidence"],depth:["Teri to'qligi","Глубина тона","Skin depth"],
+conf_n:["Suratsiz natija taxminiy. Tonni albatta jag'da sinab ko'r.","Без анализа фото результат приблизительный. Обязательно проверь оттенок на линии челюсти.","Without photo analysis this is an estimate. Always test a shade on your jaw."],
+wear:["Senga yarashadigan ranglar","Твои цвета","Colors to wear"],avoid:["Yuz yonida kiymaslik kerak","Лучше не у лица","Keep away from your face"],
+share:["Natijani ulashish","Поделиться результатом","Share my result"],seebag:["Tonlarimni ko'rish","Посмотреть мои оттенки","See my shades"],hold:["Saqlash uchun rasmni bosib tur.","Удерживай картинку, чтобы сохранить.","Press and hold the image to save it."],close:["Yopish","Закрыть","Close"],
+bag_h:["Sumkang tayyor","Твоя подборка готова","Your bag is ready"],bag_p:["Senga mos ikkitadan ton topildi. Nomlari hisobotda ochiladi.","Нашли по два подходящих оттенка. Названия откроются в отчёте.","We found two shades to test for each product. Their names open in your report."],
+found:["Tonal krem","Тональный крем","Foundation"],conc:["Konsiler","Консилер","Concealer"],blush:["Rumyana","Румяна","Blush"],bronz:["Bronzer","Бронзер","Bronzer"],lip:["Lab bo'yog'i","Помада","Lip"],eye:["Ko'z soyasi","Тени","Eyeshadow"],
+best:["Eng mos","Лучшее совпадение","Best match"],test:["Buni ham sinab ko'r","Проверь и этот","Test this too"],unlock:["Tonlarimni ochish","Открыть мои оттенки","Unlock my shades"],
+sample:["Namuna: mahsulot nomlari va narxlar haqiqiy emas. Haqiqiy versiyada ular tekshirilgan jadvaldan olinadi.","Пример: названия и цены вымышлены. В готовой версии они берутся из проверенной таблицы.","Sample: product names and prices here are made up. The real version uses a checked shade table."],
+pay_h:["Hisobotingni tanla","Выбери свой отчёт","Choose your report"],anchor:["Bitta noto'g'ri tonal krem {x} turishi mumkin.","Один неподходящий тональный может стоить {x}.","One wrong foundation can cost {x}."],
+once:["Bir marta to'lov. Obuna emas.","Разовая оплата. Без подписки.","One payment. No subscription."],bestv:["Eng foydali","Самый выгодный","Best value"],
+honest:["Har bir mahsulot uchun ikkita ton beramiz. Ikkalasi ham mos kelmasa, bir marta bepul qayta tanlaymiz.","Даём два оттенка на каждый продукт. Если оба не подойдут, один раз подберём заново бесплатно.","You get two shades to test per product. If neither fits, we match you again once for free."],
+local:["Bloom va M Cosmetic do'konlaridagi aniq tonlar, sening byudjetingda.","Точные оттенки из Bloom и M Cosmetic в твоём бюджете.","Exact shades from Bloom and M Cosmetic, within your budget."],
+pick:["Birini tanla","Выбери вариант","Pick one"],cont:["{p}: {x}","{p}: {x}","Get {p} for {x}"],
+pre_h:["Sen {p} tanlading","Ты выбрала {p}","You chose {p}"],pre_p:["Pul yechilmadi: to'lov hali ochilmagan. Oldindan buyurtma uchun bizga yozib qo'y.","Деньги не списаны: оплата ещё не открыта. Напиши нам, чтобы оформить предзаказ.","You were not charged: payment isn't open yet. Send us a message to pre-order."],
+pre_go:["Telegramda oldindan buyurtma","Предзаказ в Telegram","Pre-order in Telegram"],pre_copy:["Xabarni nusxalash","Скопировать сообщение","Copy message"],copied:["Nusxalandi","Скопировано","Copied"],nocopy:["Nusxalanmadi. Matnni belgilab, qo'lda nusxala.","Не скопировалось. Выдели текст и скопируй вручную.","Couldn't copy. Select the text and copy it yourself."],
+pre_msg:["Salom! Glow Shade {p} uchun oldindan buyurtma bermoqchiman ({x}).","Привет! Хочу оформить предзаказ Glow Shade {p} ({x}).","Hi! I'd like to pre-order Glow Shade {p} ({x})."],
+see:["Namuna hisobotni ko'rish","Посмотреть пример отчёта","See the sample report"],other:["Boshqasini tanlash","Выбрать другой","Choose a different one"],
+rep_h:["Sening hisoboting","Твой отчёт","Your report"],shades:["Sening tonlaring","Твои оттенки","Your shades"],jaw:["Ikkalasini jag' chizig'iga surt va kunduzgi yorug'likda qara. Yo'qolib ketgani seniki.","Нанеси оба на линию челюсти и посмотри при дневном свете. Твой тот, что исчезнет.","Put both on your jaw and look in daylight. Yours is the one that disappears."],
+mk:["Makiyaj uslubing","Твой макияж","Your makeup style"],mk2:["Ranglar sening teri toningda","Цвета на твоём тоне кожи","The colors on your skin tone"],hair:["Soch rangi","Цвет волос","Hair direction"],audit:["Uydagi mahsulotlaring","Твоя косметика","What you already own"],audit0:["Hech narsa belgilamading.","Ты ничего не отметила.","You didn't select any products."],
+keep:["Qoldir","Оставь","Keep"],diff:["Boshqacha ishlat","Используй иначе","Use differently"],rep:["Almashtir","Замени","Replace"],
+keep_r:["Rangi toningga mos.","Цвет подходит твоему подтону.","The color suits your undertone."],diff_r:["Yupqa qatlam surt yoki mosroq rang bilan aralashtir.","Наноси тонким слоем или смешивай с более подходящим цветом.","Use a thin layer or mix it with a better-suited color."],rep_r:["Teringda ajralib turadi. Keyingi xaridda yuqoridagi rangni ol.","На твоей коже будет выделяться. В следующий раз бери цвет из списка выше.","It will stand out on your skin. Next time, buy the color shown above."],
+bags:["Uch xil byudjetdagi sumka","Подборка в трёх бюджетах","Your bag in three budgets"],bagsn:["6 ta mahsulot","6 продуктов","6 products"],yours:["sening byudjeting","твой бюджет","your budget"],
+dress:["Kiyinish uslubing","Твой стиль одежды","Your dressing style"],outfit:["Kiyim rangini tekshir","Проверь цвет одежды","Check an outfit color"],outfit_p:["Kiyim rangini bos.","Нажми на цвет вещи.","Tap the color of the piece."],
+o_y:["Ha. Yuz yonida kiy.","Да. Носи у лица.","Yes. Wear it near your face."],o_m:["Mumkin. Yaxshisi shim, yubka yoki sumkada.","Можно. Лучше в брюках, юбке или сумке.","Fine, but better as trousers, a skirt or a bag."],o_n:["Yuzdan uzoqroqda kiy, yoniga {c} ro'mol qo'sh.","Держи подальше от лица и добавь платок цвета: {c}.","Keep it away from your face and add a scarf in {c}."],
+upd:["12 oy davomida: rang yoki soch o'zgarsa qayta tahlil, yangi ton va narx tushishi haqida xabar.","12 месяцев: повторный анализ, если изменится загар или волосы, новые оттенки и снижение цен.","For 12 months: re-analysis when your tan or hair changes, plus new-shade and price-drop alerts."],
+re_q:["Ikkala ton ham mos kelmadimi?","Оба оттенка не подошли?","Neither shade fits?"],re_p:["Nimasi noto'g'ri ekanini tanla. Bir marta bepul qayta tanlaymiz.","Выбери, что не так. Один раз подберём заново бесплатно.","Tell us what was wrong. One new match is free."],re_d:["Yangi tonlar yuqorida. Bepul qayta tanlash ishlatildi.","Новые оттенки выше. Бесплатный повторный подбор использован.","Your new shades are above. The free re-match is used."],
+light:["Juda och","Слишком светлый","Too light"],dark:["Juda to'q","Слишком тёмный","Too dark"],yellow:["Juda sariq","Слишком жёлтый","Too yellow"],pink:["Juda pushti","Слишком розовый","Too pink"],
+save:["Hisobotimga o'tish","К моему отчёту","Go to my report"],my_h:["Mening hisobotim","Мой отчёт","My report"],open:["Hisobotni ochish","Открыть отчёт","Open report"],again:["Qayta tahlil","Пройти заново","Start again"],del:["Surat va ma'lumotlarimni o'chirish","Удалить мои фото и данные","Delete my photos and data"],del_q:["Suratlar, javoblar va hisobot o'chirilsinmi? Qaytarib bo'lmaydi.","Удалить фото, ответы и отчёт? Это нельзя отменить.","Delete your photos, answers and report? This can't be undone."],del_y:["O'chirish","Удалить","Delete"],del_n:["Bekor qilish","Отмена","Cancel"],
+nofound:["Tonal krem ishlatmayman","Не пользуюсь тональным","I don't use foundation"],fshade:["Hozirgi kreming qaysi biriga yaqin?","К какому ближе твой нынешний тон?","Which is closest to your current shade?"],ffail:["Teringda qanday ko'rinadi?","Как он смотрится на коже?","How does it look on you?"],fits:["Yaxshi mos","Хорошо подходит","It fits well"]
+};
+const TIER={match:["Match",["2 tadan tonal krem va konsiler toni","Tanlagan do'koning va byudjeting bo'yicha","Saqlangan ton kartasi"],["По 2 оттенка тонального и консилера","По твоему магазину и бюджету","Сохранённая карта оттенков"],["2 foundation and 2 concealer shades per product","Filtered by your store and budget","Saved shade card"]],
+glow:["Glow",["Match'dagi hammasi","Makiyaj uslubi va soch rangi","Rumyana, bronzer, lab va ko'z ranglari","Uydagi kosmetikang tahlili","3 byudjetda xarid ro'yxati"],["Всё из Match","Стиль макияжа и цвет волос","Румяна, бронзер, помада и тени","Разбор твоей косметики","Список покупок в 3 бюджетах"],["Everything in Match","Makeup style and hair direction","Blush, bronzer, lip and eyeshadow shades","A check of what you already own","Shopping bag in 3 budgets"]],
+plus:["Glow+",["Glow'dagi hammasi","Kiyinish uslubi va kiyim ranglari","Kiyim rangini tekshirish","Rang yoki soch o'zgarsa qayta tahlil","12 oy yangi ton va narx xabarlari"],["Всё из Glow","Стиль одежды и палитра","Проверка цвета одежды","Повторный анализ при смене загара или волос","12 месяцев новостей об оттенках и ценах"],["Everything in Glow","Dressing style and outfit palette","Outfit color checker","Re-analysis when your tan or hair changes","12 months of new-shade and price alerts"]]};
+const UT={warm:["Iliq","Тёплый","Warm"],cool:["Sovuq","Холодный","Cool"],neutral:["Neytral","Нейтральный","Neutral"],olive:["Zaytun","Оливковый","Olive"]};
+
+/* ---------- colors: hex, uz, ru, en ---------- */
+const C={ivory:["#f3e5cb","sutrang","айвори","ivory"],camel:["#c19a6b","tuya rang","кэмел","camel"],terracotta:["#b8583a","terrakota","терракота","terracotta"],olive:["#7a7a3c","zaytun","оливковый","olive"],teal:["#1f6f72","to'q firuza","тёмная бирюза","teal"],mustard:["#c9972b","xantal","горчичный","mustard"],choc:["#5a3524","shokolad","шоколад","chocolate"],coral:["#ec6f5a","marjon","коралл","coral"],peach:["#f4a987","shaftoli","персик","peach"],aqua:["#6cc5c1","firuza","бирюза","aqua"],leaf:["#7da453","yangi barg","молодая зелень","leaf green"],rose:["#c08a93","kulrang pushti","пыльная роза","dusty rose"],lavender:["#a9a0cc","lavanda","лаванда","lavender"],slate:["#6f86a0","kulrang ko'k","серо-голубой","slate blue"],sage:["#98a58a","shalfey","шалфей","sage"],navy:["#3b4a66","to'q ko'k","тёмно-синий","soft navy"],greige:["#b9ada0","kulrang bej","серо-бежевый","greige"],burgundy:["#7a1f35","bordo","бордо","burgundy"],emerald:["#0e7a5a","zumrad","изумруд","emerald"],white:["#ffffff","oppoq","белоснежный","bright white"],black:["#17130f","qora","чёрный","black"],royal:["#2544a8","yorqin ko'k","ярко-синий","royal blue"],fuchsia:["#c7267a","fuksiya","фуксия","fuchsia"],icy:["#cfe3f2","muzdek ko'k","ледяной голубой","icy blue"],orange:["#f27a1a","to'q sariq","оранжевый","orange"],neon:["#ff3fa4","neon pushti","неоновый розовый","neon pink"],silver:["#aeb4bd","kumush kulrang","серебристо-серый","silver grey"],
+softpeach:["#d98f78","mayin shaftoli","мягкий персик","soft peach"],gold:["#b0713f","tilla jigarrang","золотистый","golden bronze"],coolbr:["#8d6a57","sovuq jigarrang","холодный коричневый","cool brown"],nude:["#b0644f","iliq nyud","тёплый нюд","warm nude"],rnude:["#ac656c","pushti nyud","розовый нюд","rose nude"],brick:["#93392a","g'isht rang","кирпичный","brick"],berry:["#a83a5c","rezavor","ягодный","berry"]};
+/* name, wear, avoid, makeup[blush,bronzer,lip,eye], style line, hair line */
+const SEASON={
+bright_spring:[["Yorqin bahor","Яркая весна","Bright Spring"],["peach","coral","aqua","leaf","ivory","camel"],["black","burgundy","silver"],["peach","gold","coral","camel"],["Yengil, porloq teri va yorqin iliq lablar.","Лёгкая сияющая кожа и яркие тёплые губы.","Light, glowing skin with a bright warm lip."],["Asal va tilla ohanglar. Kulrang blonddan qoch.","Медовые и золотистые тона. Избегай пепельного блонда.","Honey and golden tones. Avoid ash blonde."]],
+soft_autumn:[["Mayin kuz","Мягкая осень","Soft Autumn"],["camel","sage","teal","ivory","greige","terracotta"],["neon","black","royal"],["softpeach","gold","nude","choc"],["Mayin glam: iliq nyud lablar va jigarrang ko'z.","Мягкий глэм: тёплые нюдовые губы и коричневые глаза.","Soft glam: a warm nude lip and brown eyes."],["Iliq jigarrang va karamel. Kulrang blonddan qoch.","Тёплый каштан и карамель. Избегай пепельного блонда.","Warm brown and caramel. Avoid ash blonde."]],
+deep_autumn:[["To'q kuz","Глубокая осень","Deep Autumn"],["terracotta","olive","teal","mustard","choc","ivory"],["icy","neon","silver"],["softpeach","gold","brick","olive"],["G'isht rang lablar va zaytun-bronza ko'z.","Кирпичные губы и оливково-бронзовые глаза.","A brick lip with olive-bronze eyes."],["Shokolad va kashtan. Sovuq qoradan qoch.","Шоколад и каштан. Избегай иссиня-чёрного.","Chocolate and chestnut. Avoid blue-black."]],
+soft_summer:[["Mayin yoz","Мягкое лето","Soft Summer"],["rose","lavender","slate","sage","navy","greige"],["orange","mustard","black"],["rose","coolbr","rnude","greige"],["Tabiiy pushti lablar va kulrang-bej ko'z.","Естественные розовые губы и серо-бежевые глаза.","A natural rose lip with greige eyes."],["Sovuq och jigarrang. Mis rangdan qoch.","Холодный русый. Избегай медного.","Cool light brown. Avoid copper."]],
+deep_winter:[["To'q qish","Глубокая зима","Deep Winter"],["white","black","emerald","royal","burgundy","fuchsia"],["mustard","camel","orange"],["berry","coolbr","burgundy","navy"],["Toza teri, aniq strelka va bordo lablar.","Чистая кожа, чёткая стрелка и бордовые губы.","Clean skin, a crisp liner and a burgundy lip."],["To'q sovuq jigarrang yoki qora. Tilla tolalardan qoch.","Тёмный холодный каштан или чёрный. Избегай золотых прядей.","Dark cool brown or black. Avoid golden highlights."]]};
+const DRESS={classic:["To'g'ri bichim, 3 ta rang, bitta sifatli sumka.","Прямой крой, 3 цвета, одна хорошая сумка.","Straight cuts, three colors at most, one good bag."],soft:["Yumshoq mato va belni ko'rsatadigan bichim.","Мягкие ткани и акцент на талии.","Soft fabrics and a defined waist."],casual:["Oddiy ust kiyim, yaxshi jinsi va palitrangdan bitta rang.","Простой верх, хорошие джинсы и один цвет из палитры.","A simple top, good jeans and one color from your palette."],modest:["Uzun qatlamlar. Ro'mol uchun palitrangning eng yaxshi rangini tanla.","Длинные слои. Для платка бери лучший цвет палитры.","Long layers. Save your best palette color for the scarf."],bold:["Bitta yorqin kiyim, qolgani tinch rangda.","Одна яркая вещь, остальное спокойное.","One bright piece, with everything else quiet."]};
+/* owned items: color temperature */
+const OWN=[["blush","warm",["Shaftoli rumyana","Персиковые румяна","Peach blush"]],["blush","cool",["Sovuq pushti rumyana","Холодные розовые румяна","Cool pink blush"]],["bronz","warm",["Tilla bronzer","Золотистый бронзер","Golden bronzer"]],["bronz","cool",["Kulrang-jigarrang bronzer","Серо-коричневый бронзер","Grey-brown bronzer"]],["lip","warm",["Iliq nyud pomada","Тёплая нюдовая помада","Warm nude lipstick"]],["lip","cool",["Ko'kish qizil pomada","Холодная красная помада","Blue-red lipstick"]]];
+
+/* ---------- quiz: id, question, options[id, uz, ru, en, swatch] ---------- */
+const Q=[
+["metal",["Qaysi taqinchoq yuzingni ochadi?","Какие украшения тебя освежают?","Which jewelry brightens your face?"],[["gold","Tilla","Золото","Gold","#d9ac4a"],["silver","Kumush","Серебро","Silver","#c2c7cf"],["both","Ikkalasi ham","И то, и другое","Both"]]],
+["vein",["Bilagingdagi tomirlar qanday rangda?","Какого цвета вены на запястье?","What color are your wrist veins?"],[["green","Yashil","Зелёные","Green","#6f9a72"],["blue","Ko'k yoki binafsha","Синие или фиолетовые","Blue or purple","#6675ad"],["mix","Aralash","И такие, и такие","A mix"]]],
+["sun",["Quyoshda tering qanday bo'ladi?","Как кожа реагирует на солнце?","What does your skin do in the sun?"],[["burn","Tez kuyadi","Быстро сгорает","It burns quickly"],["mix","Avval qizaradi, keyin qorayadi","Сначала краснеет, потом загорает","It reddens, then tans"],["tan","Oson qorayadi","Легко загорает","It tans easily"]]],
+["white",["Qaysi oq rang senga ko'proq yarashadi?","Какой белый тебе идёт больше?","Which white looks better on you?"],[["cream","Sutrang","Кремовый","Cream","#f3e5cb"],["bright","Oppoq","Белоснежный","Bright white","#ffffff"],["both","Farqi yo'q","Без разницы","No difference"]]],
+["lips",["Har kuni qaysi pomadani surtasan?","Какая помада у тебя на каждый день?","What's your everyday lipstick?"],[["nude","Shaftoli yoki iliq nyud","Персик или тёплый нюд","Peach or warm nude","#c07a5f"],["pink","Pushti yoki rezavor","Розовая или ягодная","Pink or berry","#b8516f"],["red","Qizil","Красная","Red","#b3202c"],["none","Surtmayman","Не крашу губы","I don't wear one"]]],
+["flush",["Yuzing qizarganda qanday rang bo'ladi?","Какого цвета твой румянец?","What color do you blush?"],[["peach","Shaftoli","Персиковый","Peach","#f0a080"],["pink","Pushti","Розовый","Pink","#e58ca0"],["none","Deyarli bilinmaydi","Почти не видно","You can barely see it"]]],
+["hair",["Tabiiy soch ranging?","Натуральный цвет волос?","What's your natural hair color?"],[["black","Qora","Чёрный","Black","#1d1614"],["dbrown","To'q jigarrang","Тёмно-каштановый","Dark brown","#3f2a20"],["brown","Jigarrang","Каштановый","Brown","#76513a"],["light","Och jigarrang yoki sariq","Русый или светлый","Light brown or blonde","#c09a68"]]],
+["eye",["Ko'zing qanday rangda?","Какого цвета глаза?","What color are your eyes?"],[["dark","To'q jigarrang yoki qora","Тёмно-карие или чёрные","Dark brown or black","#2c1a12"],["brown","Och jigarrang","Светло-карие","Light brown","#8a5a34"],["green","Yashil","Зелёные","Green","#6e8558"],["blue","Ko'k yoki kulrang","Голубые или серые","Blue or grey","#7e98ad"]]],
+["found",["Hozirgi tonal kreming","Твой нынешний тональный","Your current foundation"],[]],
+["skin",["Tering qanday?","Какая у тебя кожа?","What's your skin type?"],[["oily","Yog'li","Жирная","Oily"],["dry","Quruq","Сухая","Dry"],["comb","Aralash","Комбинированная","Combination"],["normal","Oddiy","Нормальная","Normal"]]],
+["finish",["Teri qanday ko'rinsin?","Какой финиш любишь?","What finish do you like?"],[["matte","Matoviy","Матовый","Matte"],["satin","Tabiiy","Естественный","Natural"],["dewy","Porloq","Сияющий","Dewy"]]],
+["cover",["Qanchalik yopsin?","Какое нужно покрытие?","How much coverage?"],[["light","Yengil","Лёгкое","Light"],["medium","O'rtacha","Среднее","Medium"],["full","To'liq","Плотное","Full"]]],
+["budget",["Kosmetika byudjeting?","Какой у тебя бюджет?","What's your budget?"],[["student","Talaba","Студенческий","Student"],["middle","O'rtacha","Средний","Middle"],["premium","Premium","Премиум","Premium"]]],
+["store",["Qayerdan olasan?","Где покупаешь?","Where do you shop?"],[["bloom","Bloom","Bloom","Bloom"],["mc","M Cosmetic","M Cosmetic","M Cosmetic"],["both","Ikkalasidan ham","В обоих","Both"]]],
+["style",["Qanday kiyinasan?","Как ты одеваешься?","How do you dress?"],[["classic","Klassik","Классика","Classic"],["soft","Nafis, ayollik","Женственно","Soft and feminine"],["casual","Kundalik, qulay","Повседневно","Casual"],["modest","Yopiq kiyim","Закрыто","Modest"],["bold","Yorqin","Ярко","Bold"]]]];
+const EXTRA=["extra",["Belgilaring aralash chiqdi. Yuzing yoniga qaysi rang yaxshiroq?","Признаки смешанные. Какой цвет лучше у лица?","Your answers point both ways. Which looks better by your face?"],[["warm","Shaftoli rang","Персиковый","Peach","#f4a987"],["cool","Sovuq pushti","Холодный розовый","Cool pink","#eaa4bd"],["same","Farqi yo'q","Без разницы","No difference"]]];
+
+/* ---------- rules: answers -> result (no AI, same in every run) ---------- */
+const DEPTH=["#f6e0d0","#f0d2bc","#e8c3a6","#deb18f","#d19f7a","#bd8862","#a06f4c","#80563a","#62402b","#452c1f"];
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+function analyze(a,adj){
+  const W={metal:{gold:1,silver:-1},vein:{green:1.5,blue:-1.5},sun:{tan:.5,burn:-.5},white:{cream:1,bright:-1},lips:{nude:.5,pink:-.5},flush:{peach:.5,pink:-.5},extra:{warm:2,cool:-2}};
+  let s=0,abs=0; for(const k in W){const v=W[k][a[k]]||0;s+=v;abs+=Math.abs(v)}
+  /* current foundation is the strongest signal: too yellow means she is cooler than it, too pink means warmer */
+  const f=a.fail; if(f=="yellow"){s-=2;abs+=2} if(f=="pink"){s+=2;abs+=2}
+  let u=s>=1.5?"warm":s<=-1.5?"cool":"neutral";
+  if(a.vein!="blue"&&a.sun=="tan"&&f=="pink"&&a.metal!="silver")u="olive";
+  const agree=abs?Math.abs(s)/abs:0;
+  let c=u=="neutral"?.75-.05*abs:.5+.35*agree; if(a.fshade==null)c-=.08; if(a.extra)c=Math.max(c,.62);
+  let d=a.fshade!=null?a.fshade:({burn:2,mix:4,tan:5}[a.sun]||4); if(f=="light")d++; if(f=="dark")d--;
+  const deep=/black|dbrown/.test(a.hair)&&a.eye=="dark",lean=u=="cool"||(u=="neutral"&&s<0);
+  const season=lean?(deep&&u=="cool"?"deep_winter":"soft_summer"):(deep&&u!="neutral"?"deep_autumn":a.hair=="light"?"bright_spring":"soft_autumn");
+  /* free re-match: moves the shade one step, never the color season */
+  if(adj=="light")d++; if(adj=="dark")d--;
+  if(adj=="yellow")u=u=="neutral"?"cool":"neutral"; if(adj=="pink")u={cool:"neutral",neutral:"warm",warm:"olive",olive:"warm"}[u];
+  d=clamp(d,1,10);
+  return{u,d,season,conf:clamp(c,.3,.85)};
+}
+function skin(d,u){const h=DEPTH[d-1],n=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),k={warm:[3,1,-9],cool:[1,-5,5],olive:[-7,1,-9],neutral:[0,0,0]}[u];return"#"+n.map((v,i)=>clamp(v+k[i],0,255).toString(16).padStart(2,"0")).join("")}
+
+/* ---------- SAMPLE catalog. Replace with verified rows from shades_template.csv ---------- */
+const COST={found:[89,169,329],conc:[59,119,239],blush:[49,99,219],bronz:[55,109,229],lip:[45,95,199],eye:[69,139,289]};
+const BUD=["student","middle","premium"];
+function picks(cat){ // two candidate shades per product, one product per chosen store
+  const r=R(),b=BUD.indexOf(S.a.budget),L1={warm:"W",cool:"C",neutral:"N",olive:"O"};
+  const one=[r.d,r.u],two=cat=="conc"?[clamp(r.d-1,1,10),r.u]:r.u=="neutral"?[clamp(r.d+1,1,10),r.u]:[r.d,"neutral"];
+  if(two[0]==r.d&&two[1]==r.u)two[1]="warm";
+  return (S.a.store=="both"?["bloom","mc"]:[S.a.store]).map(st=>({store:st=="mc"?"M\u00a0Cosmetic":"Bloom",name:["Namuna","Образец","Sample"][li()]+" "+(st=="mc"?"B":"A")+(b+1),price:COST[cat][b]*1000,sh:[one,two].map(([d,u])=>[d*10+L1[u],skin(d,u)])}));
+}
+
+/* ---------- state ---------- */
+const fresh=()=>({v:"start",q:0,a:{},ph:{},own:[],tier:null,adj:null,out:null,run:Date.now()});
+let S=fresh(),lang="uz",photos={},timer=0,taps=0;
+const li=()=>LANGS.indexOf(lang);
+const uzfix=s=>lang=="uz"?s.replace(/([oOgG])'/g,"$1‘").replace(/'/g,"’"):s;
+const pickL=a=>uzfix(a[li()]);
+const t=(k,o={})=>{let s=T[k][li()];for(const x in o)s=s.replace("{"+x+"}",o[x]);return uzfix(s)};
+const cn=k=>uzfix(C[k][li()+1]);
+const som=n=>uzfix(String(n).replace(/\B(?=(\d{3})+$)/g,lang=="en"?",":"\u00a0")+"\u00a0"+["so'm","сум","so'm"][li()]);
+const R=()=>analyze(S.a,S.adj);
+const app=document.getElementById("app"),dlg=document.getElementById("dlg");
+
+/* ---------- counts kept on this phone only (tap the logo 5 times to see them) ---------- */
+const ORDER=["start","consent","photo","quiz","owned","analyzing","reveal","bag","paywall"];
+const runs=()=>{try{return JSON.parse(localStorage.glow_runs||"[]")}catch{return[]}};
+function log(o){try{const l=runs();let r=l.find(x=>x.id==S.run);if(!r)l.push(r={id:S.run,step:0});if(o.step!=null)o.step=Math.max(o.step,r.step);Object.assign(r,o,{lang});localStorage.glow_runs=JSON.stringify(l)}catch{}}
+
+/* ---------- pieces ---------- */
+const smearSvg=hex=>`<svg viewBox="0 0 120 46" preserveAspectRatio="none" aria-hidden="true"><path fill="${hex}" filter="url(#rough)" d="M8 15Q30 5 62 9T113 13Q118 24 108 34Q70 42 40 37T9 34Q3 24 8 15Z"/><path d="M18 19Q58 12 100 19" stroke="#fff" stroke-opacity=".28" stroke-width="3" fill="none" stroke-linecap="round" filter="url(#rough)"/></svg>`;
+const tall=(hex,cls="")=>`<svg class="${cls}" viewBox="0 0 90 260" preserveAspectRatio="none" aria-hidden="true"><path fill="${hex}" filter="url(#rough)" d="M17 14Q45 2 73 13Q82 90 76 160Q80 215 66 246Q44 258 24 245Q12 190 17 130Q10 60 17 14Z"/><path d="M38 24Q33 120 40 230" stroke="#fff" stroke-opacity=".13" stroke-width="15" fill="none" stroke-linecap="round" filter="url(#rough)"/></svg>`;
+const fig=(k,cap)=>`<figure>${smearSvg(C[k][0])}<figcaption>${cap?cap+": ":""}${cn(k)}</figcaption></figure>`;
+const pal=ks=>`<div class="pal">${ks.map(k=>fig(k)).join("")}</div>`;
+const btn=(k,act,dis)=>`<button class="go" data-act="${act}" ${dis?"disabled":""}>${t(k)}</button>`;
+const link=(k,act)=>`<button class="link" data-act="${act}">${t(k)}</button>`;
+const onSkin=d=>d>=7?"#fff":"#3a0f22";
+const skinBlock=(r,html)=>`<div class="skin" style="--skin:${skin(r.d,r.u)};--on:${onSkin(r.d)}">${html}</div>`;
+const items=(cat,open)=>`<h3>${t(cat)}</h3>`+picks(cat).map(p=>p.sh.map(([code,hex],i)=>`<div class="item">${smearSvg(hex)}<div><b>${open?`${p.name}, ${code}`:`<span class="blur" aria-hidden="true">xxxxxx xx 00</span>`}</b><small>${t(i?"test":"best")}, ${p.store}</small></div><span class="num">${som(p.price)}</span></div>`).join("")).join("");
+
+/* ---------- screens: each returns [body, footer] ---------- */
+const V={
+start:()=>[`<div class="skin jaw" style="--skin:#d9ab86"><div>${tall("#eaa9a3")}<span>${t("s1")}</span></div><div>${tall("#a9704a")}<span>${t("s2")}</span></div><div>${tall("#dbae8a","melt")}<span>${t("s3")}</span></div></div><h1>${t("start_h")}</h1><p>${t("start_p")}</p><p class="note">${t("privacy")}</p>`,btn("start","consent")],
+consent:()=>[`<h1>${t("con_h")}</h1>${["con1","con2","con3","con4"].map(k=>`<p>${t(k)}</p>`).join("")}<p class="info">${t("proto_photo")}</p>`,btn("agree","photo")],
+photo:()=>{const st=S.ph;return[`<h1>${t("ph_h")}</h1><p>${t("ph_p")}</p>${[1,2,3].map(i=>`<label class="slot"><span class="pic" ${photos[i]?`style="background-image:url(${photos[i]})"`:""}>${photos[i]?"":"+"}</span><span><b>${t("ph"+i)}</b><small>${t("ph"+i+"p")}</small>${st[i]?`<span style="display:block" class="${st[i]=="ok"?"ok":"bad"}">${t("q_"+st[i])}</span>`:""}</span><input type="file" accept="image/*" data-ph="${i}"></label>`).join("")}`,btn("next","quiz",st[1]!="ok")+(st[1]=="ok"?"":link("skipph","quiz"))]},
+quiz:()=>{const q=S.q<15?Q[S.q]:EXTRA,a=S.a;let body;
+  if(q[0]=="found")body=`<p>${t("fshade")}</p><div class="tones">${[2,3,5,7,9].map(d=>`<button data-tone="${d}" aria-label="${t("depth")} ${d}" aria-pressed="${a.fshade==d}" style="background:${DEPTH[d-1]}"></button>`).join("")}</div><p style="margin-top:22px">${t("ffail")}</p><div class="opts" style="margin-top:12px">${["fits","yellow","pink","light","dark"].map(f=>`<button class="opt" data-fail="${f}" aria-pressed="${a.fail==f}">${t(f)}</button>`).join("")}</div>${link("nofound","nofound")}`;
+  else body=`<div class="opts">${q[2].map(o=>`<button class="opt" data-ans="${o[0]}" aria-pressed="${a[q[0]]==o[0]}">${o[4]?`<span class="dot" style="background:${o[4]}"></span>`:""}${uzfix(o[li()+1])}</button>`).join("")}</div>`;
+  return[`<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="15" aria-valuenow="${Math.min(S.q+1,15)}"><i style="width:${Math.min(S.q+1,15)/15*100}%"></i></div><h1>${pickL(q[1])}</h1>${body}${link("back","qback")}`,""]},
+owned:()=>[`<h1>${t("own_h")}</h1><p>${t("own_p")}</p><div class="opts">${OWN.map((o,i)=>`<button class="opt" data-own="${i}" aria-pressed="${S.own.includes(i)}">${pickL(o[2])}</button>`).join("")}</div>`,btn(S.own.length?"next":"own_skip","analyzing")],
+analyzing:()=>[`<h1>${t("an_h")}</h1><ul class="steps" aria-live="polite">${[1,2,3,4].map(i=>`<li id="st${i}"><span>${t("an"+i)}</span><span></span></li>`).join("")}</ul>`,""],
+reveal:()=>{const r=R(),s=SEASON[r.season];return[skinBlock(r,`<h1>${pickL(UT[r.u])}, ${pickL(s[0])}</h1>${pal(s[1])}`)+`<dl class="fact" style="margin-top:0"><dt>${t("undertone")}</dt><dd>${pickL(UT[r.u])}</dd><dt>${t("season")}</dt><dd>${pickL(s[0])}</dd><dt>${t("depth")}</dt><dd>${r.d} / 10</dd><dt>${t("conf")}</dt><dd>${Math.round(r.conf*100)}%</dd></dl><p class="note">${t("conf_n")}</p>${link("share","share")}`,btn("seebag","bag")]},
+bag:()=>{const m=SEASON[R().season][3];return[`<h1>${t("bag_h")}</h1><p>${t("bag_p")}</p>${items("found")}${items("conc")}<h3>${t("mk")}</h3><div class="pal">${["blush","bronz","lip"].map((c,i)=>`<figure>${smearSvg(C[m[i]][0])}<figcaption>${t(c)} <span class="blur" aria-hidden="true">xxxx</span></figcaption></figure>`).join("")}</div><p class="note">${t("sample")}</p>`,btn("unlock","paywall")]},
+paywall:()=>[`<h1>${t("pay_h")}</h1><p>${t("anchor",{x:som(WRONG_SHADE_COST)})} ${t("local")}</p>${Object.keys(TIER).map(k=>`<button class="plan ${k=="plus"?"best":""}" data-tier="${k}" aria-pressed="${S.tier==k}">${k=="plus"?`<span class="tag">${t("bestv")}</span>`:""}<span class="top"><b>${TIER[k][0]}</b><span>${som(PRICE[k])}</span></span><ul>${TIER[k][li()+1].map(x=>`<li>${uzfix(x)}</li>`).join("")}</ul></button>`).join("")}<p>${t("once")}</p><p class="info">${t("honest")}</p>`,S.tier?`<button class="go" data-act="preorder">${t("cont",{p:TIER[S.tier][0],x:som(PRICE[S.tier])})}</button>`:btn("pick","",1)],
+preorder:()=>{const o={p:TIER[S.tier][0],x:som(PRICE[S.tier])},m=t("pre_msg",o);return[`<h1>${t("pre_h",o)}</h1><p>${t("pre_p")}</p><p class="info" id="msg">${m}</p><p id="cp" class="ok" role="status"></p>${link("see","report")}${link("other","paywall")}`,TELEGRAM?`<a class="go" data-pre target="_blank" rel="noopener" href="https://t.me/${TELEGRAM}?text=${encodeURIComponent(m)}">${t("pre_go")}</a>`:btn("pre_copy","copy")]},
+report:()=>{const r=R(),s=SEASON[r.season],g=S.tier!="match",p=S.tier=="plus",cats=["blush","bronz","lip","eye"];
+  let h=skinBlock(r,`<h1>${t("rep_h")}</h1><p>${pickL(UT[r.u])}, ${pickL(s[0])}. ${t("depth")} ${r.d}/10. ${t("conf")} ${Math.round(r.conf*100)}%.</p>`)+`<p class="note">${t("sample")}</p><h2>${t("shades")}</h2>${items("found",1)}${items("conc",1)}<p class="info">${t("jaw")}</p><h3>${t("re_q")}</h3>`+(S.adj?`<p>${t("re_d")}</p>`:`<p style="margin:0">${t("re_p")}</p><div class="chips">${["light","dark","yellow","pink"].map(x=>`<button class="txt" data-adj="${x}">${t(x)}</button>`).join("")}</div>`);
+  if(g){h+=`<h2>${t("mk")}</h2><p>${pickL(s[4])}</p><h3>${t("mk2")}</h3><div class="skin" style="--skin:${skin(r.d,r.u)};--on:${onSkin(r.d)};margin:10px -20px 0"><div class="pal" style="grid-template-columns:1fr 1fr;margin:0">${s[3].map((k,i)=>fig(k,t(cats[i]))).join("")}</div></div><h2>${t("wear")}</h2>${pal(s[1])}<h2>${t("avoid")}</h2>${pal(s[2])}<h2>${t("hair")}</h2><p>${pickL(s[5])}</p>
+   <h2>${t("audit")}</h2>${S.own.length?S.own.map(i=>{const o=OWN[i],cool=C[s[3][{blush:0,bronz:1,lip:2}[o[0]]]]&&/summer|winter/.test(r.season)?"cool":"warm",v=o[1]==cool?"keep":r.u=="neutral"||o[0]=="lip"?"diff":"rep";return`<div class="aud"><b>${pickL(o[2])}: ${t(v)}</b><br>${t(v+"_r")}</div>`}).join(""):`<p>${t("audit0")}</p>`}
+   <h2>${t("bags")}</h2><p class="note">${t("bagsn")}: ${Object.keys(COST).map(c=>t(c)).join(", ")}</p>${BUD.map((b,i)=>{const mine=S.a.budget==b;return`<div class="tot ${mine?"now":""}"><span>${uzfix(Q[12][2][i][li()+1])}${mine?`, ${t("yours")}`:""}</span><b>${som(Object.values(COST).reduce((n,c)=>n+c[i],0)*1000)}</b></div>`}).join("")}`}
+  if(p){h+=`<h2>${t("dress")}</h2><p>${pickL(DRESS[S.a.style])}</p><h3>${t("outfit")}</h3><p style="margin:0">${t("outfit_p")}</p><div class="chips">${["white","black","ivory","camel","mustard","orange","terracotta","burgundy","fuchsia","rose","lavender","royal","navy","teal","emerald","olive","sage","silver"].map(k=>`<button data-out="${k}" aria-label="${cn(k)}" aria-pressed="${S.out==k}" style="background:${C[k][0]}"></button>`).join("")}</div>${S.out?`<p class="info" role="status"><b>${cn(S.out)}.</b> ${s[1].includes(S.out)?t("o_y"):s[2].includes(S.out)?t("o_n",{c:cn(s[1][0])}):t("o_m")}</p>`:""}<p>${t("upd")}</p>`}
+  return[h,btn("save","my")]},
+my:()=>{const r=R(),s=SEASON[r.season];return[skinBlock(r,`<h1>${pickL(UT[r.u])}, ${pickL(s[0])}</h1>${pal(s[1])}`)+`<h1 style="font-size:26px">${t("my_h")}: ${TIER[S.tier][0]}</h1>${link("share","share")}${link("again","restart")}${link("del","ask")}`,btn("open","report")]},
+tally:()=>{const l=runs(),n=f=>l.filter(f).length,row=(a,b)=>`<div class="tot"><span>${a}</span><b>${b}</b></div>`;return[`<h1>Test results on this phone</h1><p class="note">Only runs on this phone are counted. People who open the link on their own phones are not included.</p><h2>Funnel</h2>${row("Tapped start",l.length)}${row("Started the quiz",n(r=>r.step>=3))}${row("Saw free result",n(r=>r.step>=6))}${row("Saw prices",n(r=>r.step>=8))}${row("Chose a plan",n(r=>r.tier))}${row("Tapped pre-order",n(r=>r.pre))}<h2>Plan chosen</h2>${Object.keys(TIER).map(k=>row(TIER[k][0],n(r=>r.tier==k))).join("")}<p class="note">A tap is not a deposit. Count deposits by hand.</p>`,`<button class="go" data-act="restart">Next person</button><button class="link" data-act="clear">Clear these counts</button>`]}
+};
+
+function draw(top){
+  document.documentElement.lang=lang;
+  const [b,f]=V[S.v]();
+  app.innerHTML=`<header><button class="brand" data-act="logo">Glow Shade</button>${LANGS.map(l=>`<button class="lang" data-lang="${l}" aria-pressed="${l==lang}">${l.toUpperCase()}</button>`).join("")}</header><main>${b}</main>${f?`<footer>${f}</footer>`:""}`;
+  if(top)scrollTo(0,0);
+}
+function go(v){
+  clearTimeout(timer);S.v=v;const i=ORDER.indexOf(v);if(i>0)log({step:i});draw(1);
+  if(v=="analyzing")step(1);
+}
+function step(i){const e=document.getElementById("st"+i),p=document.getElementById("st"+(i-1));if(p){p.className="";p.lastChild.textContent=t("done")}if(!e){timer=setTimeout(()=>go("reveal"),350);return}e.className="on";timer=setTimeout(()=>step(i+1),800)}
+function nextQ(){ // 15 questions, plus one more only when confidence is under 0.6
+  S.q++;if(S.q<15)return draw(1);
+  if(S.q==15&&!S.a.extra&&analyze(S.a).conf<.6)return draw(1);
+  go("owned");
+}
+function reset(){Object.values(photos).forEach(u=>URL.revokeObjectURL(u));photos={};S=fresh();go("start")}
+
+async function check(i,file){
+  let r="ok";
+  try{
+    const url=URL.createObjectURL(file),im=new Image();im.src=url;await im.decode();
+    if(photos[i])URL.revokeObjectURL(photos[i]);photos[i]=url;
+    const c=document.createElement("canvas");c.width=c.height=48;const x=c.getContext("2d");x.drawImage(im,0,0,48,48);
+    const d=x.getImageData(0,0,48,48).data;let R0=0,G=0,B=0;for(let j=0;j<d.length;j+=4){R0+=d[j];G+=d[j+1];B+=d[j+2]}
+    const n=d.length/4,l=(.3*R0+.59*G+.11*B)/n;
+    if(Math.min(im.naturalWidth,im.naturalHeight)<400)r="small";else if(l<65)r="dark";else if(l>228)r="bright";else if(B/R0<.42)r="yellow";
+  }catch{r="err"}
+  S.ph[i]=r;if(S.v=="photo")draw();
+}
+async function share(){
+  const r=R(),s=SEASON[r.season],c=document.createElement("canvas");c.width=1080;c.height=1350;const x=c.getContext("2d"),on=onSkin(r.d);
+  try{await document.fonts.load('90px "Yeseva One"',"Aя")}catch{}
+  x.fillStyle=skin(r.d,r.u);x.fillRect(0,0,1080,1350);x.fillStyle=on;x.textBaseline="top";
+  const fit=(str,y,z,f)=>{do{x.font=z+"px "+f;z-=4}while(x.measureText(str).width>920);x.fillText(str,80,y)};
+  fit(pickL(UT[r.u]),110,150,'"Yeseva One",serif');fit(pickL(s[0]),290,120,'"Yeseva One",serif');
+  s[1].forEach((k,i)=>{const X=80+(i%3)*313,Y=520+(i>2?300:0);x.fillStyle=C[k][0];x.beginPath();x.moveTo(X+10,Y+34);x.bezierCurveTo(X+80,Y-6,X+200,Y+22,X+280,Y+8);x.bezierCurveTo(X+300,Y+80,X+288,Y+130,X+270,Y+172);x.bezierCurveTo(X+190,Y+200,X+90,Y+164,X+14,Y+184);x.bezierCurveTo(X-8,Y+120,X-4,Y+80,X+10,Y+34);x.fill();x.fillStyle=on;let z=34;do{x.font=z+"px Onest,sans-serif";z-=2}while(x.measureText(cn(k)).width>285);x.fillText(cn(k),X+6,Y+206)});
+  x.fillStyle=on;fit("Glow Shade",1210,56,'"Yeseva One",serif');
+  dlg.innerHTML=`<img alt="${pickL(UT[r.u])}, ${pickL(s[0])}" src="${c.toDataURL("image/png")}"><p class="note" style="margin:0 0 12px">${t("hold")}</p>${btn("close","close")}`;dlg.showModal();
+}
+const ACT={
+  logo(){if(++taps>=5){taps=0;go("tally")}},restart:reset,close(){dlg.close()},share,
+  quiz(){S.q=0;go("quiz")},qback(){S.q?(S.q--,draw(1)):go("photo")},
+  nofound(){delete S.a.fshade;S.a.fail="none";nextQ()},
+  preorder(){log({tier:S.tier});go("preorder")},
+  async copy(){let k="copied";try{await navigator.clipboard.writeText(document.getElementById("msg").textContent);log({pre:1})}catch{k="nocopy"}const e=document.getElementById("cp");if(e)e.textContent=t(k)},
+  ask(){dlg.innerHTML=`<p style="margin:0 0 16px">${t("del_q")}</p>${btn("del_y","wipe")}${link("del_n","close")}`;dlg.showModal()},
+  wipe(){dlg.close();reset()},
+  clear(){try{localStorage.removeItem("glow_runs")}catch{}draw()}
+};
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-act],[data-lang],[data-ans],[data-tone],[data-fail],[data-own],[data-tier],[data-adj],[data-out],[data-pre]");if(!b)return;const d=b.dataset;
+  if(d.act!="logo")taps=0;
+  if(d.act)ACT[d.act]?ACT[d.act]():go(d.act);
+  else if(d.lang){lang=d.lang;clearTimeout(timer);draw();if(S.v=="analyzing")step(1)}
+  else if(d.ans){S.a[(Q[S.q]||EXTRA)[0]]=d.ans;nextQ()}
+  else if(d.tone||d.fail){if(S.a.fail=="none")delete S.a.fail;if(d.tone)S.a.fshade=+d.tone;else S.a.fail=d.fail;S.a.fshade&&S.a.fail?nextQ():draw()}
+  else if(d.own){const i=+d.own;S.own=S.own.includes(i)?S.own.filter(x=>x!=i):[...S.own,i];draw()}
+  else if(d.tier){S.tier=d.tier;draw()}
+  else if(d.adj){S.adj=d.adj;draw(1)}
+  else if(d.out){S.out=d.out;draw()}
+  else if("pre" in d)log({pre:1});
+});
+document.addEventListener("change",e=>{const i=e.target.dataset.ph;if(i&&e.target.files[0])check(i,e.target.files[0])});
+window.claude?.hot?.snapshot(()=>({S:{...S,ph:{}},lang}));
+const boot=d=>{if(d?.S){S=d.S;lang=d.lang||lang}go(S.v)};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
