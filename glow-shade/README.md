@@ -1,11 +1,12 @@
 # Rangim
 
-Scans a face, asks what she likes, and finds foundation and concealer shades from Bloom and M Cosmetic that fit her skin,
-finish (matte, natural, glowy), budget and brands. Then gives a face report: hairstyles, brows, makeup placement, colors.
-"Rangim" is Uzbek for "my color".
+An app that finds a girl's exact style. She swipes outfit photos, answers short questions and scans her face. She gets four tabs:
+**Style** (her style mix, outfits in her colors), **Face** (shape, hairstyles, brows, makeup on her own photo), **Shades** (real foundation and concealer
+from Bloom and M Cosmetic for her finish, budget and brands) and **Colors**. "Rangim" is Uzbek for "my color".
 
-- `site/`: the website. Plain HTML, CSS and JavaScript, no build step. Also opens inside Telegram.
-  `scan.js` camera and skin color, `face.js` face shape and drawings, `ikat.js` the silk pattern, `rules.js` undertone and season, `copy.js` all words.
+- `site/`: the app. Plain HTML, CSS and JavaScript, no build step. Also opens inside Telegram.
+  `app.js` screens, `style.js` styles, outfits and scoring, `words.js` and `copy.js` all words, `scan.js` camera and skin color,
+  `face.js` face shape and drawings, `rules.js` undertone and season, `img/` photos.
 - `server/`: the database and API for Cloudflare (Workers and D1).
 - `shades.csv`: the product table. The site only recommends products from this file.
 - `tools/import_mcosmetic.py`: refreshes M Cosmetic prices and colors. `tools/build_products.py`: checks `shades.csv`, writes `site/products.js` and `server/seed.sql`. Run it after every edit.
@@ -49,9 +50,23 @@ There is no request limit yet. Add a Cloudflare rate-limiting rule for `/api/*` 
 ## Settings, top of `site/app.js`
 
 - `TELEGRAM`: your username without @. Used for pre-orders when the database is off.
+- `FACE_API`: the address of your own face-analysis service. Empty means demo: everything is measured on the phone, without AI.
 - `CAP`: the most she spends on one product for each budget (130,000 / 300,000 / no limit).
 - `OPEN_REPORTS`: full reports are open only in the private Claude preview. On your site they stay locked until payments work.
   The lock is on the page only: the product table is public, so real locking has to happen on the server when payments are added.
+
+## Connecting a face API later
+
+Set `FACE_API`, for example to `"api/face"`, and add that route to `server/worker.js`, so the secret key stays on the server and never in the page.
+The app sends `{"image":"data:image/jpeg;base64,..."}` and accepts any of
+`{"depth":1-10, "lean":-1|0|1, "hex":"#rrggbb", "shape":"oval|round|square|heart|oblong|diamond"}` (`lean`: -1 cool, 1 warm).
+Anything missing, or a failed call, falls back to the phone's own measurement. The privacy text on the scan screen changes by itself.
+If the API is on another address, it must allow requests from your site.
+
+## Photos
+
+All from Unsplash, under its license (free for commercial use). The people in them don't endorse Rangim, so don't present them as customers.
+Before a big launch, replace them with your own shoot: there is only one headscarf photo, and few models look local.
 
 ## What to know about the data
 
