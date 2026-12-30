@@ -1,59 +1,46 @@
 /* All words: [uz, ru, en] */
 const LANGS=["uz","ru","en"];
 const T={
-start_h:["O'zingga mos tonni top","Найди свой точный оттенок","Find your exact shade"],
-start_p:["Suratlar va 15 ta tez savol. Toning va rang fasling bepul.","Фото и 15 быстрых вопросов. Тон и цветотип бесплатно.","Photos and 15 quick questions. Your tone and color season are free."],
-s1:["Juda pushti","Слишком розовый","Too pink"],s2:["Juda to'q","Слишком тёмный","Too dark"],s3:["Seniki: ko'rinmaydi","Твой: не видно","Yours: it disappears"],
-privacy:["Suratlaring hech qayerda e'lon qilinmaydi.","Твои фото нигде не публикуются.","Your photos are never posted."],
-start:["Boshlash","Начать","Start"],next:["Davom etish","Дальше","Continue"],back:["Orqaga","Назад","Back"],
-con_h:["Suratlaring bilan nima bo'ladi","Что будет с твоими фото","What happens to your photos"],
-con1:["Suratlar faqat teri toning va ranglaringni aniqlash uchun ishlatiladi.","Фото нужны только для определения тона кожи и твоих цветов.","We use them only to find your skin tone and colors."],
-con2:["Tahlildan so'ng asl suratlar o'chiriladi. Faqat natija saqlanadi.","После анализа исходные фото удаляются. Остаётся только результат.","The original photos are deleted after analysis. Only your result is kept."],
-con3:["Alohida ruxsatingsiz hech narsa e'lon qilinmaydi, reklama yoki AI o'qitish uchun ishlatilmaydi.","Без отдельного согласия ничего не публикуется и не идёт в рекламу или обучение ИИ.","Nothing is posted, or used for ads or AI training, unless you separately agree."],
-con4:["Ma'lumotlaringni istalgan payt o'chira olasan.","Ты можешь удалить свои данные в любой момент.","You can delete your data at any time."],
-proto_photo:["Bu sinov versiyasi: suratlar telefoningdan chiqmaydi va ulardan ton aniqlanmaydi. Natija javoblaringdan olinadi.","Это тестовая версия: фото не покидают телефон, и тон по ним не определяется. Результат строится по ответам.","This is a test version: photos never leave your phone and are not used to read your tone. The result comes from your answers."],
-agree:["Roziman","Согласна","I agree"],
-ph_h:["Suratlaringni qo'sh","Добавь фото","Add your photos"],
-ph_p:["Deraza yonida, kunduzgi yorug'likda, filtrsiz va makiyajsiz. Sochni yuzdan ol.","У окна, при дневном свете, без фильтров и макияжа. Убери волосы с лица.","By a window in daylight, no filter, no makeup. Hair off your face."],
-ph1:["Yuz, old tomondan","Лицо прямо","Face, from the front"],ph1p:["Ko'zoynaksiz, jag' va bo'yin ko'rinsin","Без очков, видны челюсть и шея","No glasses, jaw and neck visible"],
-ph2:["Jag' va bo'yin yaqindan","Челюсть и шея крупно","Jaw and neck, close up"],ph2p:["Ton shu yerda tekshiriladi","Здесь проверяют тон","This is where a shade is tested"],
-ph3:["Bilak tomirlari","Вены на запястье","Wrist veins"],ph3p:["Sariq chiroqsiz","Без жёлтой лампы","Away from yellow lamps"],
-q_ok:["Yorug'lik yaxshi","Свет подходит","Light looks good"],q_dark:["Juda qorong'i. Derazaga yaqinroq turib qayta ol.","Слишком темно. Встань ближе к окну и сними ещё раз.","Too dark. Move closer to a window and retake it."],
-q_bright:["Juda yorug'. To'g'ridan-to'g'ri quyoshdan chetga o'tib qayta ol.","Слишком ярко. Уйди с прямого солнца и сними ещё раз.","Too bright. Step out of direct sun and retake it."],
-q_yellow:["Yorug'lik sariq. Chiroqni o'chir va kunduzi qayta ol.","Свет жёлтый. Выключи лампу и сними при дневном свете.","The light is yellow. Turn off the lamp and retake it in daylight."],
-q_small:["Surat juda kichik. Asl suratni tanla.","Фото слишком маленькое. Выбери оригинал.","The photo is too small. Choose the original."],
-q_err:["Surat ochilmadi. JPG yoki PNG tanla.","Фото не открылось. Выбери JPG или PNG.","That photo didn't open. Choose a JPG or PNG."],
-skipph:["Suratsiz sinab ko'rish","Попробовать без фото","Try without photos"],
-own_h:["Uyda nimalaring bor?","Что у тебя уже есть?","What do you already own?"],own_p:["Hisobotda qaysi biri qolishini aytamiz. Bir nechtasini tanlash mumkin.","В отчёте скажем, что оставить. Можно выбрать несколько.","Your report will say what to keep. Choose as many as you like."],own_skip:["Hech biri yo'q, davom etish","Ничего нет, дальше","None of these, continue"],
-an_h:["Ranglaring aniqlanmoqda","Определяем твои цвета","Finding your colors"],an1:["Ton osti rangi","Подтон кожи","Checking undertone"],an2:["Tonlarni solishtirish","Подбор оттенков","Matching shades"],an3:["Byudjet bo'yicha saralash","Отбор по бюджету","Filtering by budget"],an4:["Do'konlarni tekshirish","Проверка магазинов","Checking stores"],done:["tayyor","готово","done"],
-undertone:["Ton","Подтон","Tone"],season:["Rang fasli","Цветотип","Color season"],conf:["Ishonchlilik","Уверенность","Confidence"],depth:["Teri to'qligi","Глубина тона","Skin depth"],
+
+s2:["Juda to'q","Слишком тёмный","Too dark"],
+
+next:["Davom etish","Дальше","Continue"],back:["Orqaga","Назад","Back"],
+
+ph1p:["Ko'zoynaksiz, jag' va bo'yin ko'rinsin","Без очков, видны челюсть и шея","No glasses, jaw and neck visible"],
+ph2p:["Ton shu yerda tekshiriladi","Здесь проверяют тон","This is where a shade is tested"],
+ph3p:["Sariq chiroqsiz","Без жёлтой лампы","Away from yellow lamps"],
+q_dark:["Juda qorong'i. Derazaga yaqinroq turib qayta ol.","Слишком темно. Встань ближе к окну и сними ещё раз.","Too dark. Move closer to a window and retake it."],
+
+own_p:["Hisobotda qaysi biri qolishini aytamiz. Bir nechtasini tanlash mumkin.","В отчёте скажем, что оставить. Можно выбрать несколько.","Your report will say what to keep. Choose as many as you like."],
+an1:["Ton osti rangi","Подтон кожи","Checking undertone"],an3:["Byudjet bo'yicha saralash","Отбор по бюджету","Filtering by budget"],done:["tayyor","готово","done"],
+season:["Rang fasli","Цветотип","Color season"],conf:["Ishonchlilik","Уверенность","Confidence"],depth:["Teri to'qligi","Глубина тона","Skin depth"],
 conf_n:["Suratsiz natija taxminiy. Tonni albatta jag'da sinab ko'r.","Без анализа фото результат приблизительный. Обязательно проверь оттенок на линии челюсти.","Without photo analysis this is an estimate. Always test a shade on your jaw."],
-wear:["Senga yarashadigan ranglar","Твои цвета","Colors to wear"],avoid:["Yuz yonida kiymaslik kerak","Лучше не у лица","Keep away from your face"],
+avoid:["Yuz yonida kiymaslik kerak","Лучше не у лица","Keep away from your face"],
 share:["Natijani ulashish","Поделиться результатом","Share my result"],seebag:["Tonlarimni ko'rish","Посмотреть мои оттенки","See my shades"],hold:["Saqlash uchun rasmni bosib tur.","Удерживай картинку, чтобы сохранить.","Press and hold the image to save it."],close:["Yopish","Закрыть","Close"],
-bag_h:["Sumkang tayyor","Твоя подборка готова","Your bag is ready"],bag_p:["Senga mos ikkitadan ton topildi. Nomlari hisobotda ochiladi.","Нашли по два подходящих оттенка. Названия откроются в отчёте.","We found two shades to test for each product. Their names open in your report."],
+bag_p:["Senga mos ikkitadan ton topildi. Nomlari hisobotda ochiladi.","Нашли по два подходящих оттенка. Названия откроются в отчёте.","We found two shades to test for each product. Their names open in your report."],
 found:["Tonal krem","Тональный крем","Foundation"],conc:["Konsiler","Консилер","Concealer"],blush:["Rumyana","Румяна","Blush"],bronz:["Bronzer","Бронзер","Bronzer"],lip:["Lab bo'yog'i","Помада","Lip"],eye:["Ko'z soyasi","Тени","Eyeshadow"],
-best:["Eng mos","Лучшее совпадение","Best match"],test:["Buni ham sinab ko'r","Проверь и этот","Test this too"],unlock:["Tonlarimni ochish","Открыть мои оттенки","Unlock my shades"],
+best:["Eng mos","Лучшее совпадение","Best match"],test:["Buni ham sinab ko'r","Проверь и этот","Test this too"],
 sample:["Namuna: mahsulot nomlari va narxlar haqiqiy emas. Haqiqiy versiyada ular tekshirilgan jadvaldan olinadi.","Пример: названия и цены вымышлены. В готовой версии они берутся из проверенной таблицы.","Sample: product names and prices here are made up. The real version uses a checked shade table."],
 pay_h:["Hisobotingni tanla","Выбери свой отчёт","Choose your report"],anchor:["Bitta noto'g'ri tonal krem {x} turishi mumkin.","Один неподходящий тональный может стоить {x}.","One wrong foundation can cost {x}."],
 once:["Bir marta to'lov. Obuna emas.","Разовая оплата. Без подписки.","One payment. No subscription."],bestv:["Eng foydali","Самый выгодный","Best value"],
 honest:["Har bir mahsulot uchun ikkita ton beramiz. Ikkalasi ham mos kelmasa, bir marta bepul qayta tanlaymiz.","Даём два оттенка на каждый продукт. Если оба не подойдут, один раз подберём заново бесплатно.","You get two shades to test per product. If neither fits, we match you again once for free."],
-local:["Bloom va M Cosmetic do'konlaridagi aniq tonlar, sening byudjetingda.","Точные оттенки из Bloom и M Cosmetic в твоём бюджете.","Exact shades from Bloom and M Cosmetic, within your budget."],
+
 pick:["Birini tanla","Выбери вариант","Pick one"],cont:["{p}: {x}","{p}: {x}","Get {p} for {x}"],
 pre_h:["Sen {p} tanlading","Ты выбрала {p}","You chose {p}"],pre_p:["Pul yechilmadi: to'lov hali ochilmagan. Oldindan buyurtma uchun bizga yozib qo'y.","Деньги не списаны: оплата ещё не открыта. Напиши нам, чтобы оформить предзаказ.","You were not charged: payment isn't open yet. Send us a message to pre-order."],
 pre_go:["Telegramda oldindan buyurtma","Предзаказ в Telegram","Pre-order in Telegram"],pre_copy:["Xabarni nusxalash","Скопировать сообщение","Copy message"],copied:["Nusxalandi","Скопировано","Copied"],nocopy:["Nusxalanmadi. Matnni belgilab, qo'lda nusxala.","Не скопировалось. Выдели текст и скопируй вручную.","Couldn't copy. Select the text and copy it yourself."],
 pre_msg:["Salom! Rangim {p} uchun oldindan buyurtma bermoqchiman ({x}).","Привет! Хочу оформить предзаказ Rangim {p} ({x}).","Hi! I'd like to pre-order Rangim {p} ({x})."],
-see:["Namuna hisobotni ko'rish","Посмотреть пример отчёта","See the sample report"],other:["Boshqasini tanlash","Выбрать другой","Choose a different one"],
-rep_h:["Sening hisoboting","Твой отчёт","Your report"],shades:["Sening tonlaring","Твои оттенки","Your shades"],jaw:["Ikkalasini jag' chizig'iga surt va kunduzgi yorug'likda qara. Yo'qolib ketgani seniki.","Нанеси оба на линию челюсти и посмотри при дневном свете. Твой тот, что исчезнет.","Put both on your jaw and look in daylight. Yours is the one that disappears."],
-mk:["Makiyaj uslubing","Твой макияж","Your makeup style"],mk2:["Ranglar sening teri toningda","Цвета на твоём тоне кожи","The colors on your skin tone"],hair:["Soch rangi","Цвет волос","Hair direction"],audit:["Uydagi mahsulotlaring","Твоя косметика","What you already own"],audit0:["Hech narsa belgilamading.","Ты ничего не отметила.","You didn't select any products."],
-keep:["Qoldir","Оставь","Keep"],diff:["Boshqacha ishlat","Используй иначе","Use differently"],rep:["Almashtir","Замени","Replace"],
-keep_r:["Rangi toningga mos.","Цвет подходит твоему подтону.","The color suits your undertone."],diff_r:["Yupqa qatlam surt yoki mosroq rang bilan aralashtir.","Наноси тонким слоем или смешивай с более подходящим цветом.","Use a thin layer or mix it with a better-suited color."],rep_r:["Teringda ajralib turadi. Keyingi xaridda yuqoridagi rangni ol.","На твоей коже будет выделяться. В следующий раз бери цвет из списка выше.","It will stand out on your skin. Next time, buy the color shown above."],
-bags:["Uch xil byudjetdagi sumka","Подборка в трёх бюджетах","Your bag in three budgets"],bagsn:["6 ta mahsulot","6 продуктов","6 products"],yours:["sening byudjeting","твой бюджет","your budget"],
-dress:["Kiyinish uslubing","Твой стиль одежды","Your dressing style"],outfit:["Kiyim rangini tekshir","Проверь цвет одежды","Check an outfit color"],outfit_p:["Kiyim rangini bos.","Нажми на цвет вещи.","Tap the color of the piece."],
+other:["Boshqasini tanlash","Выбрать другой","Choose a different one"],
+shades:["Sening tonlaring","Твои оттенки","Your shades"],jaw:["Ikkalasini jag' chizig'iga surt va kunduzgi yorug'likda qara. Yo'qolib ketgani seniki.","Нанеси оба на линию челюсти и посмотри при дневном свете. Твой тот, что исчезнет.","Put both on your jaw and look in daylight. Yours is the one that disappears."],
+mk:["Makiyaj uslubing","Твой макияж","Your makeup style"],mk2:["Ranglar sening teri toningda","Цвета на твоём тоне кожи","The colors on your skin tone"],hair:["Soch rangi","Цвет волос","Hair direction"],audit:["Uydagi mahsulotlaring","Твоя косметика","What you already own"],
+diff:["Boshqacha ishlat","Используй иначе","Use differently"],rep:["Almashtir","Замени","Replace"],
+diff_r:["Yupqa qatlam surt yoki mosroq rang bilan aralashtir.","Наноси тонким слоем или смешивай с более подходящим цветом.","Use a thin layer or mix it with a better-suited color."],
+bagsn:["6 ta mahsulot","6 продуктов","6 products"],
+outfit:["Kiyim rangini tekshir","Проверь цвет одежды","Check an outfit color"],
 o_y:["Ha. Yuz yonida kiy.","Да. Носи у лица.","Yes. Wear it near your face."],o_m:["Mumkin. Yaxshisi shim, yubka yoki sumkada.","Можно. Лучше в брюках, юбке или сумке.","Fine, but better as trousers, a skirt or a bag."],o_n:["Yuzdan uzoqroqda kiy, yoniga {c} ro'mol qo'sh.","Держи подальше от лица и добавь платок цвета: {c}.","Keep it away from your face and add a scarf in {c}."],
-upd:["12 oy davomida: rang yoki soch o'zgarsa qayta tahlil, yangi ton va narx tushishi haqida xabar.","12 месяцев: повторный анализ, если изменится загар или волосы, новые оттенки и снижение цен.","For 12 months: re-analysis when your tan or hair changes, plus new-shade and price-drop alerts."],
+
 re_q:["Ikkala ton ham mos kelmadimi?","Оба оттенка не подошли?","Neither shade fits?"],re_p:["Nimasi noto'g'ri ekanini tanla. Bir marta bepul qayta tanlaymiz.","Выбери, что не так. Один раз подберём заново бесплатно.","Tell us what was wrong. One new match is free."],re_d:["Yangi tonlar yuqorida. Bepul qayta tanlash ishlatildi.","Новые оттенки выше. Бесплатный повторный подбор использован.","Your new shades are above. The free re-match is used."],
 light:["Juda och","Слишком светлый","Too light"],dark:["Juda to'q","Слишком тёмный","Too dark"],yellow:["Juda sariq","Слишком жёлтый","Too yellow"],pink:["Juda pushti","Слишком розовый","Too pink"],
-save:["Hisobotimga o'tish","К моему отчёту","Go to my report"],my_h:["Mening hisobotim","Мой отчёт","My report"],open:["Hisobotni ochish","Открыть отчёт","Open report"],again:["Qayta tahlil","Пройти заново","Start again"],del:["Surat va ma'lumotlarimni o'chirish","Удалить мои фото и данные","Delete my photos and data"],del_q:["Suratlar, javoblar va hisobot o'chirilsinmi? Qaytarib bo'lmaydi.","Удалить фото, ответы и отчёт? Это нельзя отменить.","Delete your photos, answers and report? This can't be undone."],del_y:["O'chirish","Удалить","Delete"],del_n:["Bekor qilish","Отмена","Cancel"],
+my_h:["Mening hisobotim","Мой отчёт","My report"],again:["Qayta tahlil","Пройти заново","Start again"],del:["Surat va ma'lumotlarimni o'chirish","Удалить мои фото и данные","Delete my photos and data"],del_q:["Suratlar, javoblar va hisobot o'chirilsinmi? Qaytarib bo'lmaydi.","Удалить фото, ответы и отчёт? Это нельзя отменить.","Delete your photos, answers and report? This can't be undone."],del_y:["O'chirish","Удалить","Delete"],del_n:["Bekor qilish","Отмена","Cancel"],
 nofound:["Tonal krem ishlatmayman","Не пользуюсь тональным","I don't use foundation"],fshade:["Hozirgi kreming qaysi biriga yaqin?","К какому ближе твой нынешний тон?","Which is closest to your current shade?"],ffail:["Teringda qanday ko'rinadi?","Как он смотрится на коже?","How does it look on you?"],fits:["Yaxshi mos","Хорошо подходит","It fits well"]
 };
 const TIER={match:["Match",["2 tadan tonal krem va konsiler toni","Tanlagan do'koning va byudjeting bo'yicha","Saqlangan ton kartasi"],["По 2 оттенка тонального и консилера","По твоему магазину и бюджету","Сохранённая карта оттенков"],["2 foundation and 2 concealer shades per product","Filtered by your store and budget","Saved shade card"]],
@@ -71,9 +58,7 @@ soft_autumn:[["Mayin kuz","Мягкая осень","Soft Autumn"],["camel","sag
 deep_autumn:[["To'q kuz","Глубокая осень","Deep Autumn"],["terracotta","olive","teal","mustard","choc","ivory"],["icy","neon","silver"],["softpeach","gold","brick","olive"],["G'isht rang lablar va zaytun-bronza ko'z.","Кирпичные губы и оливково-бронзовые глаза.","A brick lip with olive-bronze eyes."],["Shokolad va kashtan. Sovuq qoradan qoch.","Шоколад и каштан. Избегай иссиня-чёрного.","Chocolate and chestnut. Avoid blue-black."]],
 soft_summer:[["Mayin yoz","Мягкое лето","Soft Summer"],["rose","lavender","slate","sage","navy","greige"],["orange","mustard","black"],["rose","coolbr","rnude","greige"],["Tabiiy pushti lablar va kulrang-bej ko'z.","Естественные розовые губы и серо-бежевые глаза.","A natural rose lip with greige eyes."],["Sovuq och jigarrang. Mis rangdan qoch.","Холодный русый. Избегай медного.","Cool light brown. Avoid copper."]],
 deep_winter:[["To'q qish","Глубокая зима","Deep Winter"],["white","black","emerald","royal","burgundy","fuchsia"],["mustard","camel","orange"],["berry","coolbr","burgundy","navy"],["Toza teri, aniq strelka va bordo lablar.","Чистая кожа, чёткая стрелка и бордовые губы.","Clean skin, a crisp liner and a burgundy lip."],["To'q sovuq jigarrang yoki qora. Tilla tolalardan qoch.","Тёмный холодный каштан или чёрный. Избегай золотых прядей.","Dark cool brown or black. Avoid golden highlights."]]};
-const DRESS={classic:["To'g'ri bichim, 3 ta rang, bitta sifatli sumka.","Прямой крой, 3 цвета, одна хорошая сумка.","Straight cuts, three colors at most, one good bag."],soft:["Yumshoq mato va belni ko'rsatadigan bichim.","Мягкие ткани и акцент на талии.","Soft fabrics and a defined waist."],casual:["Oddiy ust kiyim, yaxshi jinsi va palitrangdan bitta rang.","Простой верх, хорошие джинсы и один цвет из палитры.","A simple top, good jeans and one color from your palette."],modest:["Uzun qatlamlar. Ro'mol uchun palitrangning eng yaxshi rangini tanla.","Длинные слои. Для платка бери лучший цвет палитры.","Long layers. Save your best palette color for the scarf."],bold:["Bitta yorqin kiyim, qolgani tinch rangda.","Одна яркая вещь, остальное спокойное.","One bright piece, with everything else quiet."]};
 /* owned items: color temperature */
-const OWN=[["blush","warm",["Shaftoli rumyana","Персиковые румяна","Peach blush"]],["blush","cool",["Sovuq pushti rumyana","Холодные розовые румяна","Cool pink blush"]],["bronz","warm",["Tilla bronzer","Золотистый бронзер","Golden bronzer"]],["bronz","cool",["Kulrang-jigarrang bronzer","Серо-коричневый бронзер","Grey-brown bronzer"]],["lip","warm",["Iliq nyud pomada","Тёплая нюдовая помада","Warm nude lipstick"]],["lip","cool",["Ko'kish qizil pomada","Холодная красная помада","Blue-red lipstick"]]];
 
 /* ---------- quiz: id, question, options[id, uz, ru, en, swatch] ---------- */
 const Q=[
@@ -94,56 +79,44 @@ const Q=[
 ["style",["Qanday kiyinasan?","Как ты одеваешься?","How do you dress?"],[["classic","Klassik","Классика","Classic"],["soft","Nafis, ayollik","Женственно","Soft and feminine"],["casual","Kundalik, qulay","Повседневно","Casual"],["modest","Yopiq kiyim","Закрыто","Modest"],["bold","Yorqin","Ярко","Bold"]]]];
 const EXTRA=["extra",["Belgilaring aralash chiqdi. Yuzing yoniga qaysi rang yaxshiroq?","Признаки смешанные. Какой цвет лучше у лица?","Your answers point both ways. Which looks better by your face?"],[["warm","Shaftoli rang","Персиковый","Peach","#f4a987"],["cool","Sovuq pushti","Холодный розовый","Cool pink","#eaa4bd"],["same","Farqi yo'q","Без разницы","No difference"]]];
 
-
 /* ---------- website words ---------- */
 Object.assign(T,{
-hero_h:["Yuzingda yo'qoladigan tonni top","Найди тон, который исчезает на коже","Find the shade that disappears"],
-hero_p:["Bloom va M Cosmetic'dagi tonal krem va konsilerlar orasidan senga mosini tanlaymiz.","Подберём тональный и консилер из Bloom и M Cosmetic под твою кожу и бюджет.","We match foundation and concealer from Bloom and M Cosmetic to your skin and budget."],
-hero_go:["Tonimni topish","Найти мой тон","Find my shade"],slide:["Terining rangiga sur","Сдвинь к своему тону кожи","Slide to your skin tone"],
-nav1:["Tonlar","Оттенки","Shades"],nav2:["Ranglar","Цвета","Colors"],nav3:["Narxlar","Цены","Prices"],
-wall_h:["Sen boradigan do'konlardagi tonlar","Оттенки из твоих магазинов","Shades from stores you already visit"],
-wall_p:["Hozircha {n} ta mahsulot. Har birini bossang, do'kon sahifasi ochiladi.","Пока {n} продуктов. Нажми, чтобы открыть страницу магазина.","{n} products so far. Tap one to open it at the store."],
+
+slide:["Terining rangiga sur","Сдвинь к своему тону кожи","Slide to your skin tone"],
+nav2:["Ranglar","Цвета","Colors"],
+
 all:["Hammasi","Все","All"],
-sea_h:["Qaysi ranglar seniki?","Какие цвета твои?","Which colors are yours?"],sea_p:["Besh xil rang fasli bor. Seniki bepul aniqlanadi.","Есть пять цветотипов. Свой узнаешь бесплатно.","There are five color seasons. Finding yours is free."],
-how_h:["Uch qadam, ikki daqiqa","Три шага, пара минут","Three steps, about two minutes"],
-h1:["Surat qo'sh","Добавь фото","Add photos"],h1p:["Kunduzgi yorug'likda, filtrsiz. Suratsiz ham sinab ko'rsa bo'ladi.","При дневном свете, без фильтров. Можно попробовать и без фото.","In daylight, no filter. You can also try it without photos."],
-h2:["15 savolga javob ber","Ответь на 15 вопросов","Answer 15 questions"],h2p:["Terining rangi, byudjeting, do'koning va sevimli brendlaring.","О коже, бюджете, магазине и любимых брендах.","Your skin, your budget, your store and the brands you like."],
-h3:["Ikkita tonni sinab ko'r","Проверь два оттенка","Test two shades"],h3p:["Do'konda jag' chizig'iga surt. Yo'qolgani seniki.","Нанеси в магазине на линию челюсти. Твой тот, что исчез.","Try them on your jaw in the store. Yours is the one that disappears."],
-pl_h:["Tonal kremdan arzon xato","Дешевле, чем ошибка с тоном","Cheaper than one wrong foundation"],
-sample_go:["Namuna hisobotni ko'rish","Посмотреть пример отчёта","See a sample report"],
-faq_h:["Savollar","Вопросы","Questions"],
-fin_h:["Toning seni kutyapti","Твой тон уже ждёт","Your shade is waiting"],
+sea_p:["Besh xil rang fasli bor. Seniki bepul aniqlanadi.","Есть пять цветотипов. Свой узнаешь бесплатно.","There are five color seasons. Finding yours is free."],
+
+h1p:["Kunduzgi yorug'likda, filtrsiz. Suratsiz ham sinab ko'rsa bo'ladi.","При дневном свете, без фильтров. Можно попробовать и без фото.","In daylight, no filter. You can also try it without photos."],
+h2p:["Terining rangi, byudjeting, do'koning va sevimli brendlaring.","О коже, бюджете, магазине и любимых брендах.","Your skin, your budget, your store and the brands you like."],
+h3p:["Do'konda jag' chizig'iga surt. Yo'qolgani seniki.","Нанеси в магазине на линию челюсти. Твой тот, что исчез.","Try them on your jaw in the store. Yours is the one that disappears."],
+
 foot:["Rangim mustaqil xizmat. Bloom va M Cosmetic bilan hamkorlik qilmaydi. Swatch ranglari taxminiy.","Rangim независимый сервис и не связан с Bloom и M Cosmetic. Цвета свотчей приблизительные.","Rangim is independent and not affiliated with Bloom or M Cosmetic. Swatch colors are approximate."],
-exit:["Yopish","Закрыть","Close"],mirror:["Sening terining","Твоя кожа","Your skin"],
-b_h:["Bitta mahsulotga qancha sarflaysan?","Сколько готова потратить на один продукт?","How much would you spend on one product?"],
+mirror:["Sening terining","Твоя кожа","Your skin"],
+
 b1:["{x} gacha","до {x}","Up to {x}"],b2:["{x} gacha","до {x}","Up to {x}"],b3:["Chegarasiz","Без лимита","No limit"],
-b_n:["{n} ta mahsulot","Продуктов: {n}","{n} products"],
-br_h:["Qaysi brendlarni yoqtirasan?","Какие бренды тебе нравятся?","Which brands do you like?"],
-br_p:["Bir nechtasini tanla yoki hammasini qoldir. Faqat tanlagan do'koning va byudjetingdagilar.","Выбери несколько или оставь все. Здесь только твой магазин и бюджет.","Choose a few or keep them all. These fit your store and budget."],
+
 br_all:["Barcha brendlar","Все бренды","All brands"],
 shop:["Do'konda ochish","Открыть в магазине","Open at the store"],
 far:["Bu eng yaqini, lekin aniq mos emas. Do'konda boshqa tonni so'ra.","Это ближайший, но не точный оттенок. Спроси в магазине другой.","This is the nearest we have, not a close match. Ask in store for another shade."],
 rel_brand:["Boshqa brend","Другой бренд","Another brand"],rel_store:["Boshqa do'kon","Другой магазин","Another store"],rel_budget:["Byudjetdan yuqori","Выше бюджета","Over your budget"],
 src:["Narxlar 30.12.2026 kuni do'kon e'lonlarida ko'rilgan. Borishdan oldin narx va mavjudligini tekshir. Ton rangi nomiga qarab taxmin qilingan.","Цены из объявлений магазинов от 30.12.2026. Перед походом проверь цену и наличие. Цвет оценён по названию тона.","Prices were seen in store listings on 30 Dec 2026. Check price and stock before you go. Shade colors are estimated from shade names."],
-sam_h:["Namuna hisobot","Пример отчёта","Sample report"],sam_p:["Bu boshqa qizning namunasi: iliq ton, o'rtacha byudjet. Seniki o'z javoblaringdan tuziladi.","Это пример для другой девушки: тёплый подтон, средний бюджет. Твой соберётся из твоих ответов.","This is an example for someone else: warm tone, middle budget. Yours is built from your answers."],
+sam_p:["Bu boshqa qizning namunasi: iliq ton, o'rtacha byudjet. Seniki o'z javoblaringdan tuziladi.","Это пример для другой девушки: тёплый подтон, средний бюджет. Твой соберётся из твоих ответов.","This is an example for someone else: warm tone, middle budget. Yours is built from your answers."],
 sam_go:["O'z tonimni topish","Найти мой тон","Find my own shade"],choose:["Hisobotimni tanlash","Выбрать мой отчёт","Choose my report"],
-total:["Jami","Итого","Total"],cont_res:["Natijamni ochish","Открыть мой результат","Open my result"],noprod:["Mos mahsulot hali yo'q. Rangi bo'yicha qidir.","Подходящего продукта пока нет. Ищи по цвету.","No matching product yet. Look for this color."],
+cont_res:["Natijamni ochish","Открыть мой результат","Open my result"],noprod:["Mos mahsulot hali yo'q. Rangi bo'yicha qidir.","Подходящего продукта пока нет. Ищи по цвету.","No matching product yet. Look for this color."],
 legal:["Sinov versiyasi. To'lov hali ochilmagan.","Тестовая версия. Оплата ещё не открыта.","Test version. Payment isn't open yet."]
 });
 /* ---------- scan, finish and face report ---------- */
 Object.assign(T,{
-hero_p:["Yuzingni skaner qil, matoviy yoki porloq tonni tanla. Bloom va M Cosmetic'dan byudjetingga mosini topamiz.","Отсканируй лицо, выбери матовый или сияющий тон. Подберём из Bloom и M Cosmetic под твой бюджет.","Scan your face, choose matte or glowy, and get shades from Bloom and M Cosmetic that fit your budget."],
-nav0:["Yuz tahlili","Разбор лица","Face report"],
-f_h:["Tering qanday ko'rinsin?","Какой ты хочешь видеть кожу?","How should your skin look?"],f_p:["Bittasini tanla. Faqat shunday tonal kremlarni qidiramiz.","Выбери вариант, и мы будем искать только такие тональные.","Pick one and we only look for foundations that do that."],
-fd_matte:["Yaltiramaydi. Yog'li teriga qulay.","Без блеска. Удобно для жирной кожи.","No shine. Good for oily skin."],fd_satin:["O'z teringdek, biroz jonli.","Как своя кожа, чуть живее.","Like your own skin, a little fresher."],fd_dewy:["Nam va yorqin. Quruq teriga qulay.","Влажный блеск. Удобно для сухой кожи.","Wet-looking light. Good for dry skin."],fd_any:["Eng mos rangni tanlaymiz.","Выберем самый близкий цвет.","We go by the closest color."],
-f_n:["{n} ta tonal krem toni","Оттенков тонального: {n}","{n} foundation shades"],
-face_h:["Yuz shakling va unga mos soch","Форма лица и причёски к ней","Your face shape, and hair that suits it"],face_p:["Skaner yuz shaklini o'lchaydi. Keyin soch turmagi, qosh, rumyana joyi va lab rangini ko'rsatamiz.","Скан измеряет форму лица. Потом покажем причёски, брови, место для румян и цвет губ.","The scan measures your face shape. Then we show hairstyles, brows, where blush goes and lip color."],face_n:["Ball ham, \"kamchiliklar\" ro'yxati ham yo'q.","Без оценок и без списка «недостатков».","No score, and no list of flaws."],
-wall_p:["Hozircha {n} ta ton. Birini bossang, do'kon sahifasi ochiladi.","Пока {n} оттенков. Нажми, чтобы открыть страницу магазина.","{n} shades so far. Tap one to open it at the store."],more:["Yana ko'rsatish","Показать ещё","Show more"],none_here:["Bunday ton hali yo'q. Boshqa filtrni tanla.","Таких оттенков пока нет. Выбери другой фильтр.","No shades like that yet. Try another filter."],
-h1:["Yuzingni skaner qil","Отсканируй лицо","Scan your face"],h1p:["Deraza yonida, makiyajsiz. Bir necha soniya. Suratsiz ham bo'ladi.","У окна, без макияжа. Несколько секунд. Можно и без скана.","By a window, no makeup. It takes a few seconds, or skip it."],
-con_h:["Yuzingni skaner qilamiz","Сканируем лицо","Let's scan your face"],
-con1:["Kamera teri rangingni va yuz shaklingni o'lchaydi. Hammasi telefoningning o'zida bo'ladi.","Камера измеряет цвет кожи и форму лица. Всё происходит в твоём телефоне.","The camera measures your skin color and face shape. It all happens on your own device."],
-con2:["Surat hech qayerga yuborilmaydi va saqlanmaydi. Sahifani yopsang, yo'qoladi.","Снимок никуда не отправляется и не сохраняется. Закроешь страницу, и он исчезнет.","Your picture is never sent or saved. Close the page and it's gone."],
-con3:["Javoblaring va natijang keyin ochish uchun saqlanadi. Istalgan payt o'chira olasan.","Ответы и результат сохраняются, чтобы ты могла вернуться. Удалить можно в любой момент.","Your answers and result are saved so you can come back. Delete them any time."],
+
+f_p:["Bittasini tanla. Faqat shunday tonal kremlarni qidiramiz.","Выбери вариант, и мы будем искать только такие тональные.","Pick one and we only look for foundations that do that."],
+fd_satin:["O'z teringdek, biroz jonli.","Как своя кожа, чуть живее.","Like your own skin, a little fresher."],fd_any:["Eng mos rangni tanlaymiz.","Выберем самый близкий цвет.","We go by the closest color."],
+
+face_p:["Skaner yuz shaklini o'lchaydi. Keyin soch turmagi, qosh, rumyana joyi va lab rangini ko'rsatamiz.","Скан измеряет форму лица. Потом покажем причёски, брови, место для румян и цвет губ.","The scan measures your face shape. Then we show hairstyles, brows, where blush goes and lip color."],
+more:["Yana ko'rsatish","Показать ещё","Show more"],
+h1p:["Deraza yonida, makiyajsiz. Bir necha soniya. Suratsiz ham bo'ladi.","У окна, без макияжа. Несколько секунд. Можно и без скана.","By a window, no makeup. It takes a few seconds, or skip it."],
+
 sc_tip:["Deraza yonida, kunduzgi yorug'likda, makiyajsiz va filtrsiz. Sochni yuzdan ol, ko'zoynakni yech.","У окна, при дневном свете, без макияжа и фильтров. Убери волосы с лица и сними очки.","Sit by a window in daylight, no makeup, no filter. Hair off your face, glasses off."],
 sc_go:["Kamerani yoqish","Включить камеру","Start the camera"],sc_file:["Surat yuklash","Загрузить фото","Use a photo"],sc_skip:["Skanersiz davom etish","Продолжить без скана","Continue without a scan"],
 sc_load:["Skaner yuklanmoqda. Birinchi marta biroz vaqt oladi.","Загружаем сканер. В первый раз это займёт время.","Loading the scanner. The first time takes a little longer."],
@@ -151,21 +124,18 @@ sc_ok:["Zo'r, qimirlama","Отлично, не двигайся","Good, hold sti
 sc_dark:["Juda qorong'i. Derazaga yaqinroq o'tir.","Слишком темно. Сядь ближе к окну.","Too dark. Move closer to a window."],sc_bright:["Juda yorug'. Quyoshdan chetga o't.","Слишком ярко. Уйди с прямого солнца.","Too bright. Move out of direct sun."],sc_even:["Yorug'lik bir tomondan tushyapti. Derazaga yuzlan.","Свет только с одной стороны. Повернись к окну.","The light is from one side. Turn to face the window."],sc_yellow:["Yorug'lik sariq. Chiroqni o'chir.","Свет жёлтый. Выключи лампу.","The light is yellow. Turn off the lamp."],sc_tint:["Yorug'lik rangli. Kunduzgi yorug'likka o't.","Свет цветной. Перейди к дневному свету.","The light is tinted. Find daylight."],
 sc_nocam:["Kamera bu yerda ochilmadi. Surat yukla yoki skanersiz davom et.","Камера здесь не открылась. Загрузи фото или продолжи без скана.","The camera didn't open here. Use a photo or continue without a scan."],sc_err:["Skaner ishlamadi. Yana urinib ko'r yoki skanersiz davom et.","Сканер не сработал. Попробуй ещё раз или продолжи без скана.","The scanner didn't work. Try again or continue without it."],
 sc_done:["Skaner tayyor","Скан готов","Your scan is ready"],sc_saw:["Kamera shu rangni ko'rdi. Yorug'lik rangni o'zgartiradi, shuning uchun noto'g'ri bo'lsa, pastda to'g'rila.","Камера увидела такой цвет. Свет его меняет, поэтому поправь ниже, если не похоже.","The camera saw this color. Light changes it, so correct it below if it looks off."],sc_again:["Qayta skaner qilish","Сканировать ещё раз","Scan again"],
-sh_h:["Yuzing qaysi biriga yaqin?","На какую форму похоже твоё лицо?","Which face is closest to yours?"],sh_p:["Sochni orqaga yig'ib, ko'zguga qara.","Убери волосы назад и посмотри в зеркало.","Pull your hair back and look in a mirror."],sh_skip:["Bilmayman","Не знаю","I'm not sure"],sh_fix:["Yuz shaklini o'zgartirish","Изменить форму лица","Change face shape"],
+sh_p:["Sochni orqaga yig'ib, ko'zguga qara.","Убери волосы назад и посмотри в зеркало.","Pull your hair back and look in a mirror."],sh_fix:["Yuz shaklini o'zgartirish","Изменить форму лица","Change face shape"],
 conf_n:["Bu taxminiy natija. Tonni albatta jag'da sinab ko'r.","Это приблизительный результат. Обязательно проверь оттенок на линии челюсти.","This is an estimate. Always test a shade on your jaw."],
 shape:["Yuz shakli","Форма лица","Face shape"],cloth:["Bu sening ranglaringdan to'qilgan atlas.","Это твой атлас: он соткан из твоих цветов.","This is your own atlas silk, woven from your colors."],
-seeface:["Yuz tahlilini ko'rish","Посмотреть разбор лица","See my face report"],
-fr_h:["Yuz tahliling","Разбор твоего лица","Your face report"],fr_lock:["Yana ikki soch turmagi, qosh, rumyana joyi va lab rangi Glow hisobotida.","Ещё две причёски, брови, румяна и цвет губ в отчёте Glow.","Two more hairstyles, brows, blush placement and lip color are in the Glow report."],
-v_shades:["Tonlar","Оттенки","Shades"],v_makeup:["Makiyaj","Макияж","Makeup"],v_brows:["Qosh","Брови","Brows"],v_shape:["Shakl","Форма","Shape"],
-vn_shades:["Ikki ton jag'ingda taxminan shunday turadi. 1 eng mosi. Do'konda haqiqiysini sinab ko'r.","Примерно так два оттенка смотрятся на челюсти. 1 подходит лучше. Проверь вживую в магазине.","Roughly how your two shades sit on your jaw. 1 is the best match. Test the real ones in store."],
-vn_makeup:["Rumyana, kontur, yorituvchi va lab rangi senga mos joyda. Ranglar palitrangdan.","Румяна, контур, хайлайтер и помада там, где они идут тебе. Цвета из твоей палитры.","Blush, contour, highlight and lip color placed for your face, in your own colors."],
-vn_brows:["Nuqtalar qosh qayerdan boshlanishi, qayerda ko'tarilishi va qayerda tugashini ko'rsatadi.","Точки показывают, где бровь начинается, где изгиб и где конец.","The dots show where a brow starts, where it arches and where it ends."],
-vn_shape:["Bo'y va uch xil kenglik: peshona, yonoq, jag'.","Длина и три ширины: лоб, скулы, челюсть.","Length and three widths: forehead, cheekbones and jaw."],
-hair_h:["Senga yarashadigan soch turmaklari","Причёски, которые тебе идут","Hairstyles that suit you"],hair_no:["Senga kamroq mos","Подходит меньше","Suits you less"],scarf_h:["Ro'mol uchun","Для платка","For a headscarf"],hair_c:["Soch rangi","Цвет волос","Hair color"],
-tip_h:["Qosh, ko'z va lab","Брови, глаза и губы","Brows, eyes and lips"],brow:["Qosh","Брови","Brows"],blushp:["Rumyana","Румяна","Blush"],contp:["Kontur","Контур","Contour"],eyes:["Ko'z","Глаза","Eyes"],lipsp:["Lab","Губы","Lips"],
+
+fr_lock:["Yana ikki soch turmagi, qosh, rumyana joyi va lab rangi Glow hisobotida.","Ещё две причёски, брови, румяна и цвет губ в отчёте Glow.","Two more hairstyles, brows, blush placement and lip color are in the Glow report."],
+v_makeup:["Makiyaj","Макияж","Makeup"],v_shape:["Shakl","Форма","Shape"],
+
+hair_no:["Senga kamroq mos","Подходит меньше","Suits you less"],hair_c:["Soch rangi","Цвет волос","Hair color"],
+brow:["Qosh","Брови","Brows"],blushp:["Rumyana","Румяна","Blush"],contp:["Kontur","Контур","Contour"],eyes:["Ko'z","Глаза","Eyes"],lipsp:["Lab","Губы","Lips"],
 rel_finish:["Boshqa teri effekti: {f}","Другой финиш: {f}","Different finish: {f}"],rel_nofin:["Do'kon matoviy yoki porloqligini yozmagan","Магазин не указал финиш","The store doesn't state the finish"],
 src:["M Cosmetic narxlari va ranglari 30.12.2026 kuni do'kon sahifalaridan olingan, Bloom narxlari qidiruv natijalaridan. Bloom ton ranglari nomiga qarab taxmin qilingan. Borishdan oldin narx va mavjudligini tekshir.","Цены и цвета M Cosmetic взяты со страниц магазина 30.12.2026, цены Bloom из результатов поиска. Цвета Bloom оценены по названию тона. Перед походом проверь цену и наличие.","M Cosmetic prices and colors are from its store pages on 30 Dec 2026. Bloom prices are from search listings and its colors are estimated from shade names. Check price and stock before you go."],
-pick_shade:["Sahifada tonni tanla: {c}","На странице выбери тон: {c}","On the page, choose shade {c}"],
+
 con_l:["Telegram yoki telefon raqaming","Твой Telegram или номер телефона","Your Telegram or phone number"],con_ph:["@username","@username","@username"],con_go:["Oldindan buyurtma berish","Оформить предзаказ","Pre-order"],con_ok:["Buyurtma saqlandi. To'lov ochilganda senga yozamiz.","Предзаказ сохранён. Напишем, когда откроется оплата.","Your pre-order is saved. We'll message you when payment opens."],con_bad:["Telegram nomini @username ko'rinishida yoki telefon raqamini to'liq yoz.","Напиши Telegram в виде @username или полный номер телефона.","Enter your Telegram as @username or a full phone number."],con_err:["Saqlanmadi. Internetni tekshirib, yana bos.","Не сохранилось. Проверь интернет и нажми ещё раз.","That didn't save. Check your connection and try again."],pre_p2:["Pul yechilmadi: to'lov hali ochilmagan. Kontaktingni qoldir.","Деньги не списаны: оплата ещё не открыта. Оставь контакт.","You were not charged: payment isn't open yet. Leave a contact."],
 del:["Ma'lumotlarimni o'chirish","Удалить мои данные","Delete my data"],del_q:["Javoblaring, natijang va buyurtmang o'chirilsinmi? Qaytarib bo'lmaydi.","Удалить ответы, результат и предзаказ? Это нельзя отменить.","Delete your answers, result and pre-order? This can't be undone."],del_err:["O'chirilmadi. Internetni tekshirib, yana urinib ko'r.","Не удалилось. Проверь интернет и попробуй ещё раз.","That didn't delete. Check your connection and try again."]
 });
@@ -188,10 +158,3 @@ const FEAT={
 set:{close:["Ko'zlaring yaqinroq joylashgan. Ichki burchakka och rang, tashqi burchakka to'q rang sur.","Глаза посажены близко. Светлый оттенок во внутренний уголок, тёмный во внешний.","Your eyes sit close together. Light shade on the inner corner, darker on the outer."],wide:["Ko'zlaring kengroq joylashgan. To'q rangni ichki burchakka yaqinroq boshla.","Глаза посажены широко. Начинай тёмный оттенок ближе к внутреннему уголку.","Your eyes sit wide apart. Start the darker shade closer to the inner corner."],even:["Ko'zlaring orasi teng. Soyani istagan joyingdan boshlashing mumkin.","Расстояние между глазами ровное. Тени можно начинать где угодно.","Your eyes are evenly spaced. You can start shadow anywhere."]},
 lift:{up:["Tashqi burchagi ko'tarilgan: ingichka strelka yetarli.","Внешний уголок приподнят: хватит тонкой стрелки.","The outer corner lifts, so a thin liner is enough."],down:["Strelka uchini biroz yuqoriga tort.","Выводи кончик стрелки чуть вверх.","Pull the end of your liner slightly up."],level:["Klassik strelka yarashadi.","Подойдёт классическая стрелка.","A classic wing suits you."]},
 lips:{lower:["Pastki labing to'laroq. Tepa lab chizig'ini aniqroq chiz.","Нижняя губа полнее. Чётче прорисуй контур верхней.","Your lower lip is fuller. Define the line of the upper one."],upper:["Tepa labing to'laroq. Pastki lab o'rtasiga yaltiroq sur.","Верхняя губа полнее. Добавь блеск в центр нижней.","Your upper lip is fuller. Add gloss to the middle of the lower one."],equal:["Lablaring teng. O'z chizig'idan chiqma.","Губы ровные. Держись своего контура.","Your lips are even. Follow your natural line."]}};
-const FAQ=[
-[["Tonni qanday aniqlaysizlar?","Как вы определяете тон?","How do you find my shade?"],["Skaner teri rangini o'lchaydi, javoblaring ton osti rangini ko'rsatadi. Hozirgi kreming teringda qanday ko'rinishi eng kuchli belgi. Yorug'lik kamera rangini o'zgartiradi, shuning uchun ikkita ton beramiz.","Скан измеряет цвет кожи, ответы показывают подтон. Самый сильный признак: как на тебе смотрится нынешний тональный. Свет меняет цвет в камере, поэтому даём два оттенка.","The scan measures your skin color and your answers show your undertone. How your current foundation looks on you counts most. Light changes what a camera sees, so you get two shades to test."]],
-[["Suratim qayerda saqlanadi?","Где хранится моё фото?","Where does my picture go?"],["Hech qayerda. Skaner telefoningda ishlaydi, surat yuborilmaydi va saqlanmaydi.","Нигде. Скан работает в твоём телефоне, снимок не отправляется и не сохраняется.","Nowhere. The scan runs on your device, and the picture is never sent or saved."]],
-[["Yuzimga ball qo'yasizlarmi?","Вы ставите лицу оценку?","Do you rate my face?"],["Yo'q. Yuz shaklini o'lchab, senga nima yarashishini aytamiz.","Нет. Мы измеряем форму и говорим, что тебе идёт.","No. We measure its shape and tell you what suits it."]],
-[["Ikkala ton ham mos kelmasa-chi?","А если оба оттенка не подойдут?","What if neither shade fits?"],["Nimasi noto'g'ri ekanini aytasan, biz bir marta bepul qayta tanlaymiz.","Скажи, что не так, и мы один раз подберём заново бесплатно.","Tell us what was wrong and we match you again once, for free."]],
-[["Mahsulotni sizdan sotib olamanmi?","Косметику покупать у вас?","Do I buy the makeup from you?"],["Yo'q. Havola do'kon sahifasiga olib boradi, xaridni o'sha yerda qilasan.","Нет. Ссылка ведёт на страницу магазина, покупка там.","No. Each link opens the store's own page and you buy there."]]
-];

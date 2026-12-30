@@ -36,45 +36,112 @@ function outline(shape){
   return`<svg viewBox="0 0 120 122" aria-hidden="true"><path class="o" d="${spline(p,1)}"/><path class="l" d="M60 8V${y(1)}M${60-f} ${y(.24)}H${60+f}M${60-c} ${y(.5)}H${60+c}M${60-j} ${y(.8)}H${60+j}"/></svg>`;
 }
 
-/* drawings on top of her own picture. f={cv,p}: picture and points stay in memory only */
+/* ---------- her picture. f={cv,p}: picture and points stay in memory only ---------- */
 const LINE={oval:[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109],
-  lips:[61,146,91,181,84,17,314,405,321,375,291,409,270,269,267,0,37,39,40,185],mouth:[78,95,88,178,87,14,317,402,318,324,308,415,310,311,312,13,82,81,80,191]};
+  lips:[61,146,91,181,84,17,314,405,321,375,291,409,270,269,267,0,37,39,40,185],mouth:[78,95,88,178,87,14,317,402,318,324,308,415,310,311,312,13,82,81,80,191],
+  lidR:[33,246,161,160,159,158,157,173,133],lowR:[155,154,153,145,144,163,7],foldR:[190,56,28,27,29,30,247,130],
+  lidL:[263,466,388,387,386,385,384,398,362],lowL:[382,381,380,374,373,390,249],foldL:[414,286,258,257,259,260,467,359],
+  browR:[70,63,105,66,107,55,65,52,53,46],browL:[300,293,334,296,336,285,295,282,283,276]};
+const SKIN_AT=[50,280,205,425,151,199]; // where the scan reads skin color
 const ZONES={ // where contour goes for each shape
   oval:[[234,93,132],[454,323,361]],round:[[127,234,93,132,58,172],[356,454,323,361,288,397]],square:[[58,172,136,150],[288,397,365,379]],
   heart:[[103,54,21,162],[332,284,251,389]],oblong:[[103,67,109,10,338,297,332],[176,148,152,377,400]],diamond:[[162,127,234],[389,356,454]]};
-function cropFace(f){ // keep the face and a margin around it, in the same 4:5 frame every time
+const FACE_W=1000,FACE_H=1250; // every picture is cut to 4:5 and drawn in these units
+function cropFace(f){
   const w=f.cv.width,h=f.cv.height,xs=LINE.oval.map(i=>f.p[i].x*w),ys=LINE.oval.map(i=>f.p[i].y*h),fw=Math.max(...xs)-Math.min(...xs),cx=(Math.max(...xs)+Math.min(...xs))/2,cy=(Math.max(...ys)+Math.min(...ys))/2;
-  const W=Math.min(w,h*.8,fw*2),H=W*1.25,X=clamp(cx-W/2,0,w-W),Y=clamp(cy-H*.53,0,h-H),cv=document.createElement("canvas"),k=Math.max(1,720/W);
+  const W=Math.min(w,h*.8,fw*2.15),H=W*1.25,X=clamp(cx-W/2,0,w-W),Y=clamp(cy-H*.5,0,h-H),cv=document.createElement("canvas"),k=clamp(1000/W,1,1.6);
   cv.width=W*k;cv.height=H*k;cv.getContext("2d").drawImage(f.cv,X,Y,W,H,0,0,cv.width,cv.height);
   return{cv,p:f.p.map(q=>({x:(q.x*w-X)/W,y:(q.y*h-Y)/H}))};
 }
-function paint(out,f,view,o){
+const mid2=(a,b,t=.5)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+const blushAt=(P,shape)=>[[50,127],[280,356]].map(([a,b])=>({c:mid2(P(a),P(b),/round|square|heart/.test(shape)?.32:shape=="oblong"?.1:.2),r:shape=="oblong"?0:Math.atan2(P(b)[1]-P(a)[1],P(b)[0]-P(a)[0])}));
+
+/* color on her picture. mode: makeup | shades | drape */
+function paint(out,f,mode,o){
   const w=f.cv.width,h=f.cv.height,x=out.getContext("2d");out.width=w;out.height=h;x.drawImage(f.cv,0,0);
-  const P=i=>mp(f.p,i,w,h),mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],size=dist(P(234),P(454)),lw=Math.max(1.2,size/220);
-  const trace=(ids,close)=>{x.beginPath();ids.forEach((i,n)=>x[n?"lineTo":"moveTo"](...P(i)));if(close)x.closePath()};
-  const soft=(c,rx,ry,rot,col,al)=>{x.save();x.translate(...c);x.rotate(rot);x.scale(rx,ry);const g=x.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,col+al);g.addColorStop(.5,col+Math.round(parseInt(al,16)*.6).toString(16).padStart(2,"0"));g.addColorStop(1,col+"00");x.fillStyle=g;x.beginPath();x.arc(0,0,1,0,7);x.fill();x.restore()};
-  const dot=(p,r=size/75)=>{x.beginPath();x.arc(...p,r,0,7);x.fill()};
-  if(view=="shape"){
-    x.strokeStyle="#fff";x.lineWidth=lw;trace(LINE.oval,1);x.stroke();
-    x.strokeStyle="#ffffff";for(const[a,b]of[[10,152],[54,284],[234,454],[172,397]]){x.beginPath();x.moveTo(...P(a));x.lineTo(...P(b));x.stroke()}
-    x.fillStyle="#ffffff";[10,152,54,284,234,454,172,397].forEach(i=>dot(P(i)));
+  const P=i=>mp(f.p,i,w,h),size=dist(P(234),P(454));
+  /* draws small and stretches back: a soft edge that works in every browser */
+  const soft=(k,how,al,draw)=>{const c=document.createElement("canvas"),y=c.getContext("2d");c.width=Math.ceil(w/k);c.height=Math.ceil(h/k);y.scale(c.width/w,c.height/h);y.lineCap=y.lineJoin="round";draw(y);x.save();x.imageSmoothingQuality="high";x.globalCompositeOperation=how;x.globalAlpha=al;x.drawImage(c,0,0,w,h);x.restore()};
+  const run=(y,ids,close,add)=>{if(!add)y.beginPath();ids.forEach((i,n)=>y[n?"lineTo":"moveTo"](...(Array.isArray(i)?i:P(i))));if(close)y.closePath()};
+  const glow=(y,c,rx,ry,rot,col)=>{y.save();y.translate(...c);y.rotate(rot);y.scale(rx,ry);const g=y.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,col+"ff");g.addColorStop(.45,col+"99");g.addColorStop(1,col+"00");y.fillStyle=g;y.beginPath();y.arc(0,0,1,0,7);y.fill();y.restore()};
+  if(mode=="makeup"){
+    const eve=o.look=="evening",noEye=y=>{y.beginPath();y.rect(0,0,w,h);for(const s of["R","L"])run(y,[...LINE["lid"+s],...LINE["low"+s]],1,1);y.clip("evenodd")};
+    soft(size/16,"multiply",eve?.5:.32,y=>{y.save();run(y,LINE.oval,1);y.clip();y.strokeStyle=o.contour;y.lineWidth=size*.1;ZONES[o.shape].forEach(z=>{run(y,z);y.stroke()});y.restore()});
+    soft(4,"multiply",eve?.62:.46,y=>{for(const b of blushAt(P,o.shape))glow(y,b.c,size*.21,size*.13,b.r,o.blush)});
+    soft(size/70,"multiply",eve?.72:.4,y=>{noEye(y);y.fillStyle=o.eye;for(const s of["R","L"]){run(y,[...LINE["lid"+s],...LINE["fold"+s]],1);y.fill()}});
+    if(eve)soft(size/60,"multiply",.4,y=>{noEye(y);for(const[a,b]of[[33,247],[263,467]])glow(y,mid2(P(a),P(b),.4),size*.075,size*.045,0,o.contour)});
+    soft(size/260,"multiply",eve?.92:.6,y=>{y.fillStyle="#2a1713";for(const[s,out,inn]of[["R",33,133],["L",263,362]]){const l=LINE["lid"+s],a=P(out),b=P(inn),dx=a[0]-b[0],dy=a[1]-b[1],L=Math.hypot(dx,dy),t=eve?.2:.09,sg=Math.sign(dx),up=[dy/L*sg,-dx/L*sg],tip=[a[0]+dx*t+up[0]*L*t*.75,a[1]+dy*t+up[1]*L*t*.75],th=eve?.055:.03;
+      const low=l.map(i=>P(i)),top=low.map((q,n)=>{const k=th*L*(1-n/(low.length-1))**.7;return[q[0]+up[0]*k,q[1]+up[1]*k]});run(y,[tip,...low,...top.reverse()],1);y.fill()}});
+    soft(size/110,"multiply",.2,y=>{y.fillStyle="#4a3026";for(const s of["R","L"]){run(y,LINE["brow"+s],1);y.fill()}});
+    soft(size/200,"multiply",eve?.82:.4,y=>{y.fillStyle=o.lip;y.beginPath();run(y,LINE.lips,1,1);run(y,LINE.mouth,1,1);y.fill("evenodd")});
+    soft(4,"soft-light",.4,y=>{for(const i of[117,346])glow(y,P(i),size*.12,size*.075,0,"#ffffff");glow(y,P(6),size*.022,size*.1,0,"#ffffff");glow(y,mid2(P(14),P(17),.45),size*.06,size*.016,0,"#ffffff")});
   }
-  if(view=="brows"){ // from the edge of the nose past the inner corner, the iris and the outer corner of the eye
-    for(const[wing,inn,iris,outn,browI,browM,browO]of[[129,133,468,33,55,52,46],[358,362,473,263,285,282,276]]){
-      const a=P(wing);[[inn,browI],[iris,browM],[outn,browO]].forEach(([e,b])=>{const q=P(f.p[e]?e:inn),B=P(b),t=n=>(q[1]-a[1])?(B[1]-size*.03-a[1])/(q[1]-a[1]):1.4,end=mix(a,q,clamp(t(),1,2.6));x.strokeStyle="#fff";x.lineWidth=lw;x.beginPath();x.moveTo(...a);x.lineTo(...end);x.stroke();x.fillStyle="#ffffff";dot(end,size/48)});
+  if(mode=="shades"){ // both suggested shades, striped from the lower cheek to the jaw
+    const right=dist(P(1),P(454))>=dist(P(1),P(234)),a=P(right?425:205),b=P(right?397:172),sg=right?1:-1;
+    o.hex.forEach((c,n)=>{const s=(n-.5)*size*.15,p=[a[0]+s*.7+sg*size*.04,a[1]-s*sg*.1],q=[b[0]+s*.7-sg*size*.13,b[1]+size*.01-s*sg*.3];soft(size/170,"source-over",.93,y=>{y.lineWidth=size*.095;y.strokeStyle=c;y.beginPath();y.moveTo(...p);y.lineTo(...q);y.stroke()})});
+  }
+  if(mode=="drape"){ // a cloth of that color under her chin, the way color tests are done
+    const c=P(152),n=size*.36,top=c[1]+size*.06,dip=c[1]+size*.25,side=c[1]+size*.2;
+    x.beginPath();x.moveTo(0,h);x.lineTo(0,side);x.bezierCurveTo(c[0]*.35,side-size*.03,c[0]-n*1.25,top+size*.14,c[0]-n,top);x.bezierCurveTo(c[0]-n*.75,dip,c[0]-n*.3,dip,c[0],dip);x.bezierCurveTo(c[0]+n*.3,dip,c[0]+n*.75,dip,c[0]+n,top);x.bezierCurveTo(c[0]+n*1.25,top+size*.14,w-(w-c[0])*.35,side-size*.03,w,side);x.lineTo(w,h);x.closePath();
+    x.save();x.shadowColor="#00000055";x.shadowBlur=size*.05;x.fillStyle=o.hex;x.fill();x.restore();x.save();x.clip();
+    soft(size/40,"multiply",.13,y=>{y.strokeStyle="#4a3a40";y.lineWidth=size*.07;for(const k of[-1.5,-1,-.55,.55,1,1.5]){y.beginPath();y.moveTo(c[0]+k*n,top+size*.02);y.quadraticCurveTo(c[0]+k*n*1.12,dip+size*.12,c[0]+k*n*.7,h);y.stroke()}});
+    soft(size/40,"soft-light",.3,y=>{y.strokeStyle="#ffffff";y.lineWidth=size*.04;for(const k of[-1.25,-.78,.78,1.25]){y.beginPath();y.moveTo(c[0]+k*n,top+size*.04);y.quadraticCurveTo(c[0]+k*n*1.12,dip+size*.12,c[0]+k*n*.75,h);y.stroke()}});x.restore();
+  }
+}
+
+/* measuring lines for each part of the face. Returns svg and labels [x,y,text] */
+function lines(f,part,m,shape){
+  const P=i=>mp(f.p,i,FACE_W,FACE_H),size=dist(P(234),P(454)),r=v=>v.map(n=>n.toFixed(1)).join(" "),seg=(a,b,c="")=>`<path class="${c}" pathLength="1" d="M${r(a)}L${r(b)}"/>`,poly=(ids,c="")=>`<path class="${c}" pathLength="1" d="${spline(ids.map(P),1)}"/>`,pts=l=>l.map(q=>`<path class="pt" d="M${r(q)}h.01"/>`).join("");
+  let s="",tags=[];
+  if(part=="face"){
+    s=poly(LINE.oval)+[[10,152],[54,284],[234,454],[172,397]].map(([a,b])=>seg(P(a),P(b),"in")).join("")+pts([10,152,54,284,234,454,172,397].map(P));
+    tags=[[P(10),m.long.toFixed(2)],[P(454),"1.00"],[P(397),m.jaw.toFixed(2)],[P(284),m.fore.toFixed(2)]];
+  }
+  if(part=="eyes"){
+    for(const k of["R","L"])s+=poly([...LINE["lid"+k],...LINE["low"+k]]);
+    const a=P(133),b=P(362),ang=Math.atan2(b[1]-a[1],b[0]-a[0]),far=size*.4,lift=v=>`${v>0?"+":""}${v.toFixed(0)}°`;
+    s+=seg([a[0]-Math.cos(ang)*far,a[1]-Math.sin(ang)*far],[b[0]+Math.cos(ang)*far,b[1]+Math.sin(ang)*far],"dash")+seg(a,mid2(a,P(33),1.35))+seg(b,mid2(b,P(263),1.35))+pts([133,362,33,263].map(P));
+    tags=[[mid2(b,P(263),1.35),lift(m.lift)],[mid2(a,b),m.set.toFixed(2)]];
+  }
+  if(part=="brows")for(const[wing,inn,iris,out,a,b,c]of[[129,133,468,33,55,105,46],[358,362,473,263,285,334,276]]){
+    const o=P(wing);[[inn,a],[iris,b],[out,c]].forEach(([e,t],n)=>{const q=P(e),B=P(t),k=n==2?1.45:clamp((B[1]-size*.035-o[1])/(q[1]-o[1]),1,2.4),end=mid2(o,q,k);s+=seg(o,end,"in")+pts([end]);if(wing==358)tags.push([end,String(n+1)])});
+  }
+  if(part=="cheeks"){
+    for(const b of blushAt(P,shape))s+=`<ellipse class="fill" cx="${b.c[0].toFixed(1)}" cy="${b.c[1].toFixed(1)}" rx="${(size*.17).toFixed(1)}" ry="${(size*.095).toFixed(1)}" transform="rotate(${(b.r*57.3).toFixed(1)} ${r(b.c)})"/>`;
+    s+=ZONES[shape].map(z=>`<path class="dash" d="${spline(z.map(P))}"/>`).join("");
+    tags=[[blushAt(P,shape)[1].c,"blushp"],[P(ZONES[shape][1][ZONES[shape][1].length-1]),"contp"]];
+  }
+  if(part=="lips"){
+    s=poly(LINE.lips)+poly(LINE.mouth,"in")+seg(P(61),P(291),"dash")+seg(P(0),P(17),"in")+pts([61,291,0,17].map(P));
+    tags=[[P(291),m.upper.toFixed(2)]];
+  }
+  if(part=="skin"||part=="shades")s=part=="skin"?SKIN_AT.map(i=>`<circle cx="${P(i)[0].toFixed(1)}" cy="${P(i)[1].toFixed(1)}" r="${(size*.055).toFixed(1)}"/>`).join("")+pts(SKIN_AT.map(P)):"";
+  if(part=="hair")s=poly(LINE.oval,"dash");
+  if(part=="shades"){const right=dist(P(1),P(454))>=dist(P(1),P(234)),b=P(right?397:172),sg=right?1:-1;tags=[0,1].map(n=>{const k=(n-.5)*size*.15;return[[b[0]+k*.7-sg*size*.13,b[1]+size*.06-k*sg*.3],String(n+1),1]})}
+  return{s,tags};
+}
+const LOOK_AT={ // points to bring into view, and how much air to leave around them
+  face:[[10,152,234,454],1.3],eyes:[[70,300,33,263,145,374],1.28],brows:[[70,300,105,334,2],1.3],cheeks:[[234,454,9,152],1.12],lips:[[61,291,0,17],2.1],skin:[[10,152,234,454],1.15],hair:[[],1],makeup:[[10,152,234,454],1.22],shades:[[234,454,6,152],1.1],color:[[],1]};
+
+/* one picture that moves: zooms to a part, draws lines, shows color */
+function Viewer(el,f,pad=()=>[0,0]){
+  el.innerHTML=`<div class="stage"><canvas class="ph"></canvas><canvas class="mk"></canvas><svg viewBox="0 0 ${FACE_W} ${FACE_H}" aria-hidden="true"></svg></div><div class="tags"></div>`;
+  const st=el.querySelector(".stage"),ph=el.querySelector(".ph"),mk=el.querySelector(".mk"),svg=el.querySelector("svg"),tg=el.querySelector(".tags");let part="face",split=0,tags=[],T0=[1,0,0];
+  ph.width=f.cv.width;ph.height=f.cv.height;ph.getContext("2d").drawImage(f.cv,0,0);
+  function place(){
+    const w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;const[top,bot]=pad(),[ids,air]=LOOK_AT[part],cover=Math.max(w/FACE_W,h/FACE_H);let s=cover,cx=FACE_W/2,cy=FACE_H/2;
+    if(ids.length){const q=ids.map(i=>mp(f.p,i,FACE_W,FACE_H)),xs=q.map(v=>v[0]),ys=q.map(v=>v[1]),a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...ys),d=Math.max(...ys);cx=(a+b)/2;cy=(c+d)/2;s=Math.max(cover,Math.min(w/((b-a)*air),(h-top-bot)/((d-c)*air),cover*3.2))}
+    const tx=clamp(w/2-cx*s,w-FACE_W*s,0),ty=clamp(top+(h-top-bot)/2-cy*s,h-FACE_H*s,0);T0=[s,tx,ty];
+    st.style.transform=`translate(${tx}px,${ty}px) scale(${s})`;cut();
+    [...tg.children].forEach((e,i)=>{const[q,,on]=tags[i];e.style.transform=`translate(${clamp(tx+q[0]*s,on?14:4,w-(on?14:e.offsetWidth+20))}px,${clamp(ty+q[1]*s,top+14,h-bot-14)}px)`});
+  }
+  const cut=()=>{mk.style.clipPath=split?`inset(0 0 0 ${clamp((el.clientWidth*split-T0[1])/T0[0],0,FACE_W)}px)`:"none"};
+  const ro=new ResizeObserver(()=>{if(!el.isConnected)return ro.disconnect();st.classList.add("still");place();requestAnimationFrame(()=>st.classList.remove("still"))});ro.observe(el);
+  return{
+    split(v){split=v;cut()},
+    show(to,o={}){ // o: m, shape, label(text), mode, paint options
+      part=to;const g=lines(f,to,o.m,o.shape);svg.innerHTML=g.s;tags=g.tags;tg.innerHTML=tags.map(([,x,on])=>`<span class="${on?"on":""}">${o.label?o.label(x):x}</span>`).join("");
+      mk.hidden=!o.mode;if(o.mode)paint(mk,f,o.mode,o);split=o.split||0;place();
     }
-  }
-  if(view=="makeup"){
-    x.globalCompositeOperation="multiply";x.filter=`blur(${size*.012}px)`;x.lineCap=x.lineJoin="round";
-    x.strokeStyle=o.contour+"a0";x.lineWidth=size*.075;x.save();trace(LINE.oval,1);x.clip();ZONES[o.shape].forEach(z=>{trace(z);x.stroke()});x.restore();x.filter="none";
-    const flat=o.shape=="oblong",lifted=/round|square|heart/.test(o.shape); // lengthened faces: straight across; wide faces: lifted to the temple
-    for(const[a,b]of[[50,127],[280,356]]){const c=mix(P(a),P(b),lifted?.3:flat?.08:.18),ang=Math.atan2(P(b)[1]-P(a)[1],P(b)[0]-P(a)[0]);soft(c,size*.17,size*.09,flat?0:ang,o.blush,"d0")}
-    x.fillStyle=o.lip+"85";x.beginPath();for(const r of[LINE.lips,LINE.mouth]){r.forEach((i,n)=>x[n?"lineTo":"moveTo"](...P(i)));x.closePath()}x.fill("evenodd");
-    x.globalCompositeOperation="soft-light";for(const i of[117,346,6,197,0])soft(P(i),size*(i==117||i==346?.1:.035),size*(i==0?.02:.045),0,"#ffffff","d0");
-    x.globalCompositeOperation="source-over";
-  }
-  if(view=="shades"){ // the two suggested shades, striped across the lower cheek to the jaw
-    const right=dist(P(1),P(454))>=dist(P(1),P(234)),a=P(right?425:205),b=P(right?397:172);
-    o.hex.forEach((c,n)=>{const s=(n-.5)*size*.13,p=[a[0]+s*.5,a[1]+s*-.1],q=[b[0]+s*.75-(right?1:-1)*size*.09,b[1]-size*.02];x.lineCap="round";x.lineWidth=size*.085;x.strokeStyle=c+"e6";x.beginPath();x.moveTo(...p);x.lineTo(...q);x.stroke();x.fillStyle="#fff";x.font=`600 ${size*.06}px "Onest",sans-serif`;x.textAlign="center";x.textBaseline="top";x.fillStyle="#35202a";x.fillText(n+1,q[0],q[1]-size*.03)});
-  }
+  };
 }

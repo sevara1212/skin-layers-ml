@@ -1,12 +1,14 @@
 # Rangim
 
-An app that finds a girl's exact style. She swipes outfit photos, answers short questions and scans her face. She gets four tabs:
-**Style** (her style mix, outfits in her colors), **Face** (shape, hairstyles, brows, makeup on her own photo), **Shades** (real foundation and concealer
-from Bloom and M Cosmetic for her finish, budget and brands) and **Colors**. "Rangim" is Uzbek for "my color".
+A face analysis and makeup app. She scans her face (or opens the example), 478 points are mapped on her own photo, and after a few short
+questions the report stays on that photo with four tabs:
+**Face** (zooms to shape, eyes, brows, cheeks, lips, skin, hair, with one tip each), **Makeup** (day and evening look with a before/after line, lip colors),
+**Shades** (real foundation and concealer from Bloom and M Cosmetic for her finish, budget and brands) and **Colors** (a cloth of any color under her chin).
+No scores and no list of flaws, on purpose. "Rangim" is Uzbek for "my color".
 
 - `site/`: the app. Plain HTML, CSS and JavaScript, no build step. Also opens inside Telegram.
-  `app.js` screens, `style.js` styles, outfits and scoring, `words.js` and `copy.js` all words, `scan.js` camera and skin color,
-  `face.js` face shape and drawings, `rules.js` undertone and season, `img/` photos.
+  `app.js` screens, `face.js` measuring, the moving picture, lines and makeup, `scan.js` camera and skin color, `rules.js` undertone and season,
+  `words.js` and `copy.js` all words, `sample.js` points of the example face, `img/` photos.
 - `server/`: the database and API for Cloudflare (Workers and D1).
 - `shades.csv`: the product table. The site only recommends products from this file.
 - `tools/import_mcosmetic.py`: refreshes M Cosmetic prices and colors. `tools/build_products.py`: checks `shades.csv`, writes `site/products.js` and `server/seed.sql`. Run it after every edit.

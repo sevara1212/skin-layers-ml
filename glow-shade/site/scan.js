@@ -71,7 +71,7 @@ const Scan=(()=>{
           try{
             const r=video.videoWidth?read(lm,shrink(video,video.videoWidth,video.videoHeight,cv)):{say:"load"};
             if(r.rgb)good.push(r);tell(r.say||"ok",good.length/NEED);
-            if(good.length>=NEED){const pic=shrink(video,video.videoWidth,video.videoHeight,undefined,900),last=lm.detect(pic).faceLandmarks?.[0];stop();return ok({...sum(good),face:last?{cv:pic,p:last}:null})}
+            if(good.length>=NEED){const pic=shrink(video,video.videoWidth,video.videoHeight,undefined,1600),last=lm.detect(pic).faceLandmarks?.[0];stop();return ok({...sum(good),face:last?{cv:pic,p:last}:null})}
           }catch(e){stop();return no(e)}
           raf=setTimeout(tick,110);
         };tick();
@@ -79,7 +79,7 @@ const Scan=(()=>{
     },
     /* a photo instead of the camera */
     async photo(file){
-      const im=await createImageBitmap(file),lm=await load(),pic=shrink(im,im.width,im.height,undefined,900),r=read(lm,pic);im.close();
+      const im=await createImageBitmap(file),lm=await load(),pic=shrink(im,im.width,im.height,undefined,1600),r=read(lm,pic);im.close();
       return r.rgb?{...sum([r]),face:{cv:pic,p:r.p}}:{say:r.say};
     }
   };

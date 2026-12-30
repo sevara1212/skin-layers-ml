@@ -10,7 +10,7 @@ const ONE = {
   season: ["bright_spring", "soft_autumn", "deep_autumn", "soft_summer", "deep_winter"],
   budget: ["student", "middle", "premium"], store: ["bloom", "m_cosmetic", "both"], problem: ["light", "dark", "yellow", "pink"], face_shape: ["oval", "round", "square", "heart", "oblong", "diamond"]
 };
-const KEYS = ["metal", "vein", "sun", "white", "lips", "flush", "hair", "eye", "fshade", "fail", "covered", "feel", "tones", "glam", "style2", "skin", "finish", "cover", "budget", "store", "style", "extra"];
+const KEYS = ["metal", "vein", "sun", "white", "lips", "flush", "hair", "eye", "fshade", "fail", "skin", "finish", "cover", "budget", "store", "style", "extra"];
 const HEAD = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" };
 const json = (body, status = 200, more) => new Response(JSON.stringify(body), { status, headers: { ...HEAD, ...more } });
 class Bad extends Error { constructor(status, code) { super(code); this.status = status; } }
