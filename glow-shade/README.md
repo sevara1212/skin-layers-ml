@@ -1,41 +1,65 @@
 # Rangim
 
-Finds a foundation and concealer shade from Bloom and M Cosmetic for a person's skin, budget and favorite brands.
+Scans a face, asks what she likes, and finds foundation and concealer shades from Bloom and M Cosmetic that fit her skin,
+finish (matte, natural, glowy), budget and brands. Then gives a face report: hairstyles, brows, makeup placement, colors.
 "Rangim" is Uzbek for "my color".
 
-- `site/`: the website. Plain HTML, CSS and JavaScript, no build step. Opens in any browser and inside Telegram.
+- `site/`: the website. Plain HTML, CSS and JavaScript, no build step. Also opens inside Telegram.
+  `scan.js` camera and skin color, `face.js` face shape and drawings, `ikat.js` the silk pattern, `rules.js` undertone and season, `copy.js` all words.
+- `server/`: the database and API for Cloudflare (Workers and D1).
 - `shades.csv`: the product table. The site only recommends products from this file.
-- `tools/build_products.py`: checks `shades.csv` and writes `site/products.js`. Run it after every edit.
-- `tools/make_textures.py`: draws the cream swatches (numpy, scipy, pillow).
+- `tools/import_mcosmetic.py`: refreshes M Cosmetic prices and colors. `tools/build_products.py`: checks `shades.csv`, writes `site/products.js` and `server/seed.sql`. Run it after every edit.
 - `BUILD_GUIDE.md`, `ad-hooks.md`, `prototype.html`: the original plan, posts and first prototype.
 
 ## Run it
 
 ```bash
+cd glow-shade/server && npx wrangler d1 migrations apply rangim --local && npx wrangler d1 execute rangim --local --file seed.sql && npx wrangler dev
+```
+
+Without the server (no saving on a database, everything else works):
+
+```bash
 cd glow-shade/site && python3 -m http.server 8080
 ```
 
+The camera only opens on `localhost` or an https address.
+
+## Database
+
+| table | what it holds |
+|---|---|
+| `products` | every shade: store, finish, color, depth, price, link |
+| `profiles` | her answers, tone, season, face shape name, finish, budget, brands |
+| `picks` | the shades she was given |
+| `rematches` | what was wrong, if neither shade fit |
+| `preorders` | tier, price, Telegram or phone |
+
+No picture is ever sent or stored. "Delete my data" removes the profile and everything attached to it.
+There is no login: a secret key on her device opens her own record, and only its hash is in the database.
+There is no request limit yet. Add a Cloudflare rate-limiting rule for `/api/*` before advertising the site.
+
+## Put it online
+
+1. `npx wrangler d1 create rangim`, then put the id it prints into `server/wrangler.toml`.
+2. `npx wrangler d1 migrations apply rangim --remote` and `npx wrangler d1 execute rangim --remote --file seed.sql`
+3. `npx wrangler deploy`
+4. For Telegram: in BotFather, set the site's address as the bot's menu button.
+
 ## Settings, top of `site/app.js`
 
-- `TELEGRAM`: your username without @. The pre-order button then opens a chat with you.
+- `TELEGRAM`: your username without @. Used for pre-orders when the database is off.
 - `CAP`: the most she spends on one product for each budget (130,000 / 300,000 / no limit).
-- `OPEN_REPORTS`: keep `false`. The full report stays closed until payments exist; visitors see a sample for a made-up person.
+- `OPEN_REPORTS`: full reports are open only in the private Claude preview. On your site they stay locked until payments work.
+  The lock is on the page only: the product table is public, so real locking has to happen on the server when payments are added.
 
-## Turn it into a Telegram mini-app
+## What to know about the data
 
-Host `site/` on any HTTPS address, then in BotFather set that address as the bot's menu button.
-The site detects Telegram, uses its back button and picks the user's language.
-
-## What to know about the shade table
-
-- Products, prices and links came from search listings of bloombeauty.uz and mcosmetic.uz on 2026-12-30.
-  Nobody has checked them in a store yet, so `last_checked_date` is empty and `in_stock` is `unknown`.
-- `depth_1_to_10`, `undertone` and `swatch_hex` are estimates from the shade name. Correct them from real swatches first:
-  recommendations are only as good as these three columns.
-- Three TIRTIR foundations link to the brand page and one TIRTIR concealer to the category page. The rest link to the product.
-- Dark shades are thin: no foundation is deeper than 5 of 10. The site says so when a match is not close.
-
-## Before taking money
-
-The site has no server. Payment, saved accounts, photo analysis and truly locked reports need the backend from the guide.
-The product table is public in the browser, so real locking must happen on that server.
+- M Cosmetic (2026-12-30): colors, prices and finish come from its product pages, which its robots.txt allows.
+  A price or stock can differ between shades on one page. `in_stock` is `yes` only for the shade the page opened on.
+- Bloom (2026-12-30): from search listings. Its public offer (12.1) forbids automated data collection, so do not run a script on it.
+  Edit those rows by hand or ask Bloom for a product feed. Three TIRTIR foundations link to the brand page and one concealer to a category page.
+- `depth_1_to_10` and `undertone` are worked out from the color and shade name. Check them against real swatches first.
+- Dark shades are thin: no foundation is deeper than 6 of 10. The site says so when a match isn't close.
+- Skin color from a camera depends on light. The scan sets a starting point; she can correct it, and the quiz counts more.
+- Face-shape limits in `face.js` (`shapeOf`) are rules of thumb, tested on one portrait. She can change the shape herself.
