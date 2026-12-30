@@ -24,7 +24,7 @@ const pickL=L,cn=k=>uzfix(C[k][li()+1]);
 const som=n=>uzfix(String(n).replace(/\B(?=(\d{3})+$)/g,lang=="en"?",":"\u00a0")+"\u00a0"+["so'm","сум","so'm"][li()]);
 const ans=()=>S.a,R=()=>analyze(S.a,S.adj,S.scan),M=()=>mix(S.a,S.likes);
 const app=document.getElementById("app"),dlg=document.getElementById("dlg"),$=q=>document.querySelector(q);
-const storeName=s=>s=="bloom"?"Bloom":"M\u00a0Cosmetic",pic=(n,alt="",c="")=>`<img src="img/${n}.webp" alt="${alt}" class="${c}" draggable="false">`;
+const storeName=s=>s=="bloom"?"Bloom":"M\u00a0Cosmetic",pic=(n,alt="",c="")=>`<img src="img/${n}.webp" alt="${alt}" class="${c}" decoding="sync" draggable="false">`;
 
 /* ---------- saved on this device: answers and result, never a picture ---------- */
 const save=()=>{try{localStorage.rangim2=JSON.stringify({S,lang})}catch{}};
