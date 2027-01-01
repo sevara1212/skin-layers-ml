@@ -75,7 +75,7 @@ Section order follows the Qoves site, with our own wording: header with section 
 
 ## Look
 
-Soft beauty: warm blush backdrop, frosted cards, berry accent and berry-plum feature blocks, arch-shaped photos with product chips on the hero. Playfair Display headings, Nunito for reading. No prices are shown anywhere and reports are open. A block turns black by swapping the color tokens on it. Color comes only from the photos and the swatches. The tokens are the `:root` block near the end of `styles.css`.
+Editorial, after Glossier and Face Formula (Mobbin references): white page, square photos, hairlines in place of cards, rectangular black buttons, no gradients, glass or shadows. Cormorant Garamond headings, Onest for reading. No prices are shown anywhere and reports are open. A block turns black by swapping the color tokens on it. Color comes only from the photos and the swatches. The tokens are the `:root` block near the end of `styles.css`.
 
 ## Example photos and a visitor's own photo
 
