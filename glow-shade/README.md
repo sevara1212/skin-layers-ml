@@ -75,7 +75,7 @@ Section order follows the Qoves site, with our own wording: header with section 
 
 ## Look
 
-Studio: the page background is the wall color from the example photos, so portraits stand on the page instead of sitting in boxes; the hero and face-analysis photos fade into it at the edges. Off-white panels for report data, dark pill buttons, no gradients, glass or shadows. One family, Geologica.
+Glass: the example after photo, heavily blurred and veiled in the wall color, is the fixed backdrop; panels, header, tab bar and secondary buttons are frosted glass over it. Dark pill buttons, no shadows. One family, Geologica.
 
 ## Example photos and a visitor's own photo
 

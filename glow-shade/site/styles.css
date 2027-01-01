@@ -298,7 +298,7 @@ h1,h2,h3,.logo,.go,.ghost,.mini,details summary,.plans b,.kit .sum b{font-family
 @media(prefers-reduced-transparency:reduce){:root{--card:#fffaf7}.nav::before{background:#fff8f4}}
 
 /* studio: the page is the wall behind her. Its color is taken from the photos, so portraits stand on the page instead of sitting in boxes. One sans family. */
-*,*::before,*::after{box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+*,*::before,*::after{box-shadow:none!important}
 .chip i,.dots button,.knob,.mine i,.mk i,.opts i,.oval,.pills i,.tags .on,.tint i,.tint img,.what i,.plans button::before,.kit li>i{border-radius:50%!important}
 :root{--ink:#1c1613;--soft:#5f5750;--page:#d6d2c8;--card:#f3f1ec;--line:#1c161326;--anor:#1c1613;--on:#fff;--blush:#c8c3b7;--tab:#d6d2c8;--tabfg:#5f5750;--head:"Geologica",system-ui,sans-serif;--hw:600;--bar:60px}
 html{background:var(--page)}body::before{display:none}body,button,input,select{font-family:"Geologica",system-ui,sans-serif}body{color:var(--ink);font-size:15px;line-height:1.55}
@@ -362,3 +362,19 @@ details summary{font-size:17px;letter-spacing:-.01em!important;font-weight:500!i
 @media(min-width:1000px){.hero .say h1{font-size:clamp(56px,5.4vw,88px)}#panel h1{font-size:44px}#panel .card,#panel .txt:not(.end),.kit{margin:0 0 14px;padding:28px}.half.flip{margin-inline:0}}
 .half.flip,#panel .top>div:last-child,.vs .now,.band,.plans .pick{--ink:#1c1613;--soft:#5f5750;--line:#1c161326;--anor:#1c1613;--on:#fff;--blush:#c8c3b7;color:var(--ink)}
 .half.flip h2,#panel .top h1,#panel .top h2,#panel .top b,.half.flip .link{color:var(--ink)}.half.flip p,#panel .top p,#panel .top small,#panel .top span{color:var(--soft)}
+
+/* glass: her own photo, blurred, is the light behind frosted panels */
+:root{--card:#ffffff5c;--glass:blur(26px) saturate(1.5);--edge:1px solid #ffffff8c}
+html{background:#d6d2c8}body{background:none}
+body::before{display:block;content:"";position:fixed;inset:-12%;z-index:-1;background:linear-gradient(#e2ded5b8,#e2ded5b8),url(img/p_after.webp) 50% 30%/cover;filter:blur(72px) saturate(1.5)}
+.nav{background:none!important;border-bottom:0}.nav::before{display:block;content:"";position:absolute;inset:0;z-index:-1;border-radius:0;background:#ffffff40;-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);border-bottom:var(--edge)}
+.calm>div,.half.flip,#panel .card,#panel .txt:not(.end),.kit,details,.how li{background:var(--card)!important;-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);border:var(--edge)!important}
+.how li{border-radius:22px;padding:18px 18px 20px}.how ol{gap:10px}
+details{border-radius:18px;margin-bottom:8px;padding:0 18px}.thin details:last-of-type{border-bottom:var(--edge)!important}
+.ghost,.pills button,.seg{background:#ffffff47;-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);border:var(--edge)}
+.pills button[aria-pressed=true]{background:var(--ink);border-color:var(--ink)}
+.hero .slide figure,.half #v1{-webkit-mask-image:none;mask-image:none;border-radius:28px;overflow:hidden;border:var(--edge)}.hero .slide .view{border-radius:0}
+.hero .two figcaption,.pair figcaption{background:#ffffff73!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);padding:4px 10px;border-radius:99px}
+.hero{padding:12px 12px 0}
+@media(max-width:999px){.tabs{background:#ffffff52!important;-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);border-top:var(--edge)}}
+@media(min-width:760px){.how ol{gap:14px}}
