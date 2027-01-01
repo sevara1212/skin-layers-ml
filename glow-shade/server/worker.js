@@ -38,14 +38,15 @@ function clean(b) {
   for (const k of KEYS) if (k == "fshade" ? Number.isInteger(a[k]) && a[k] > 0 && a[k] < 11 : /^[a-z_]{1,12}$/.test(a[k])) answers[k] = a[k];
   const brands = (Array.isArray(b.brands) ? b.brands : []).filter(x => typeof x == "string" && x.length < 40).slice(0, 40);
   if (typeof b.confidence != "number" || !(b.confidence >= 0 && b.confidence <= 1)) throw new Bad(400, "bad_confidence");
-  const picks = (Array.isArray(b.picks) ? b.picks : []).slice(0, 4).map(p => ({ id: String(p?.id).slice(0, 80), category: p?.category == "concealer" ? "concealer" : "foundation", place: whole(p?.place, 1, 2, "place") }));
+  const picks = (Array.isArray(b.picks) ? b.picks : []).slice(0, 12).map(p => ({ id: String(p?.id).slice(0, 80), category: CATS.includes(p?.category) ? p.category : "foundation", place: p?.place === 9 ? 9 : whole(p?.place, 1, 2, "place") })); // place 9: the product chosen for her set
   return {
     row: [pick("lang", b.lang), JSON.stringify(answers), JSON.stringify(brands), pick("finish", b.finish, 1), pick("budget", b.budget, 1), pick("store", b.store, 1),
-      whole(b.scan_depth, 1, 10, "scan_depth", 1), whole(b.scan_lean, -1, 1, "scan_lean", 1), whole(b.depth, 1, 10, "depth"), pick("undertone", b.undertone), pick("season", b.season), b.confidence, pick("face_shape", b.face_shape, 1)],
+      whole(b.scan_depth, 1, 10, "scan_depth", 1), whole(b.scan_lean, -1, 1, "scan_lean", 1), whole(b.depth, 1, 10, "depth"), pick("undertone", b.undertone), pick("season", b.season), b.confidence, pick("face_shape", b.face_shape, 1), /^[a-z]{1,12}$/.test(b.skin || "") ? b.skin : null, whole(b.total, 0, 100000000, "total", 1)],
     picks, problem: pick("problem", b.problem, 1)
   };
 }
-const COLS = ["lang", "answers", "brands", "finish", "budget", "store", "scan_depth", "scan_lean", "depth", "undertone", "season", "confidence", "face_shape"];
+const COLS = ["lang", "answers", "brands", "finish", "budget", "store", "scan_depth", "scan_lean", "depth", "undertone", "season", "confidence", "face_shape", "skin_type", "total_budget"];
+const CATS = ["foundation", "concealer", "lip", "blush", "bronzer", "eyeshadow"];
 const extras = (db, id, c) => [
   db.prepare("DELETE FROM picks WHERE profile_id=?").bind(id),
   // only products that exist in the table can be saved as a recommendation
@@ -57,7 +58,7 @@ async function api(req, env, path) {
   const db = env.DB, way = req.method + " " + path, from = req.headers.get("origin");
   if (req.method != "GET" && from && new URL(from).host != new URL(req.url).host) throw new Bad(403, "other_site");
   if (way == "GET /api/products") {
-    const { results } = await db.prepare("SELECT id,store,brand,line,category AS cat,shade AS code,depth AS d,undertone AS u,finish,coverage AS cover,skin_types AS skin,price,url,hex,stock,checked_on AS checked FROM products WHERE active=1 AND stock!='no' ORDER BY rowid").all();
+    const { results } = await db.prepare("SELECT id,store,brand,line,category AS cat,shade AS code,depth AS d,undertone AS u,finish,coverage AS cover,skin_types AS skin,price,url,hex,stock,checked_on AS checked,image AS img FROM products WHERE active=1 AND stock!='no' ORDER BY rowid").all();
     return json(results, 200, { "cache-control": "public, max-age=300" });
   }
   if (way == "POST /api/profile") {

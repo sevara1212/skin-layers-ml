@@ -95,7 +95,7 @@ h3p:["Do'konda jag' chizig'iga surt. Yo'qolgani seniki.","Нанеси в маг
 foot:["Porla mustaqil xizmat, Bloom va M Cosmetic bilan hamkor emas. Ranglar taxminiy. Rasmlardagi qizlar sun'iy intellektda yaratilgan.","Porla независимый сервис и не связан с Bloom и M Cosmetic. Цвета приблизительные. Девушки на фото созданы нейросетью.","Porla is independent and not affiliated with Bloom or M Cosmetic. Swatch colors are approximate. The women in the pictures are AI-generated."],
 mirror:["Sening terining","Твоя кожа","Your skin"],
 
-b1:["{x} gacha","до {x}","Up to {x}"],b2:["{x} gacha","до {x}","Up to {x}"],b3:["Chegarasiz","Без лимита","No limit"],
+skint:["Teri turi","Тип кожи","Skin type"],kit_h:["Sening to'plaming","Твой набор","Your set"],kit_p:["Teri turing ({s}), byudjeting ({b}) va tanlagan brendlaringga qarab yig'ildi.","Собран под твой тип кожи ({s}), бюджет ({b}) и выбранные бренды.","Built for your skin type ({s}), your budget ({b}) and the brands you chose."],kit_sum:["Jami","Итого","Total"],kit_over:["Eng arzon mos to'plam ham byudjetdan {x} qimmat.","Даже самый дешёвый подходящий набор дороже бюджета на {x}.","Even the cheapest matching set is {x} over your budget."],b1:["{x} gacha","до {x}","Up to {x}"],b2:["{x} gacha","до {x}","Up to {x}"],b3:["Chegarasiz","Без лимита","No limit"],
 
 br_all:["Barcha brendlar","Все бренды","All brands"],
 shop:["Do'konda ochish","Открыть в магазине","Open at the store"],

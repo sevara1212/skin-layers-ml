@@ -5,16 +5,16 @@ const FACE_API="";              // later: address of your face-analysis service,
 const PRICE={match:99000,glow:249000,plus:299000};
 const WRONG_SHADE_COST=216000;
 const OPEN_REPORTS=!!window.claude; // the private preview shows full reports. On your own site they stay locked until payments work
-const CAP=[130000,300000,Infinity]; // most she spends on ONE product: student, middle, premium
+const CAP=[130000,300000,Infinity],TOTAL=[400000,900000,Infinity]; // TOTAL: most she spends on the whole set // most she spends on ONE product: student, middle, premium
 
 const MAKEUP=["blush","bronzer","lip","eyeshadow"],WORD={foundation:"found",concealer:"conc",blush:"blush",bronzer:"bronz",lip:"lip",eyeshadow:"eye"};
 const BUD=["student","middle","premium"],FINS=["matte","satin","dewy"];
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 /* product rows are text from a table or the database, so they are escaped once, here */
-const tidy=rows=>rows.filter(p=>/^https:\/\//.test(p.url)&&/^#[0-9a-f]{6}$/i.test(p.hex)).map(p=>({...Object.fromEntries(Object.entries(p).map(([k,v])=>[k,typeof v=="number"?v:esc(v)])),d:+p.d||0,price:+p.price||0}));
+const tidy=rows=>rows.filter(p=>/^https:\/\//.test(p.url)&&/^#[0-9a-f]{6}$/i.test(p.hex)).map(p=>({...Object.fromEntries(Object.entries(p).map(([k,v])=>[k,typeof v=="number"?v:esc(v)])),d:+p.d||0,price:+p.price||0,img:/^img\/p\/[a-z0-9]+\.webp$/.test(p.img||"")?p.img:""}));
 let P=tidy(window.PRODUCTS);
 
-const fresh=()=>({v:"hello",i:0,a:{finish:"satin",budget:"middle",store:"both"},scan:null,shape:null,brands:[],tier:null,adj:null,tab:"face",hair:null,hl:false,look:"evening",lip:null,out:null,scarf:null,done:false,sample:false,key:null});
+const fresh=()=>({v:"hello",i:0,a:{finish:"satin",budget:"middle",store:"both",skin:"normal"},scan:null,shape:null,brands:[],tier:null,adj:null,tab:"face",hair:null,hl:false,look:"evening",lip:null,out:null,scarf:null,done:false,sample:false,key:null});
 let S=fresh(),lang="uz",face=null,timer=0,tg=null,online=false,ordered=false,eye=null; // face: her picture, eye: the viewer that shows it
 const li=()=>LANGS.indexOf(lang),L=a=>uzfix(a[li()]);
 const uzfix=s=>lang=="uz"?s.replace(/([oOgG])'/g,"$1‘").replace(/'/g,"’"):s;
@@ -40,8 +40,8 @@ let saving=Promise.resolve();
 function store(){ // one save at a time, so two quick changes can't create two profiles
   if(!online||S.sample)return saving;const me=S;
   return saving=saving.catch(()=>{}).then(async()=>{
-    if(S!=me)return;const r=R(),a=S.a,b={lang,answers:a,brands:S.brands,finish:a.finish,budget:a.budget,store:a.store,scan_depth:S.scan?.depth,scan_lean:S.scan?.lean,face_shape:S.shape,depth:r.d,undertone:r.u,season:r.season,confidence:r.conf,problem:S.adj,
-      picks:["foundation","concealer"].flatMap(c=>picks(c).map((g,i)=>({id:g.p.id,category:c,place:i+1})))};
+    if(S!=me)return;const r=R(),a=S.a,b={lang,answers:a,brands:S.brands,finish:a.finish,budget:a.budget,store:a.store,skin:a.skin,total:TOTAL[BUD.indexOf(a.budget)]<1e9?TOTAL[BUD.indexOf(a.budget)]:null,scan_depth:S.scan?.depth,scan_lean:S.scan?.lean,face_shape:S.shape,depth:r.d,undertone:r.u,season:r.season,confidence:r.conf,problem:S.adj,
+      picks:[...["foundation","concealer"].flatMap(c=>picks(c).map((g,i)=>({id:g.p.id,category:c,place:i+1}))),...kit().items.map(k=>({id:k.p.id,category:k.cat,place:9}))]};
     if(me.key)try{await call("PUT","profile",b);return}catch(e){if(e.status!=401)throw e;me.key=null}
     const k=await call("POST","profile",b);me.key=k.id+"."+k.token;save();
   });
@@ -69,6 +69,16 @@ function makeup(cat,b=BUD.indexOf(ans().budget)){ // null when the table has not
 const rgbOf=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),gap=(x,y)=>{const a=rgbOf(x),b=rgbOf(y);return Math.hypot((a[0]-b[0])*.6,(a[1]-b[1])*.8,(a[2]-b[2])*.5)};
 function near(cat,hex,n=2,b=BUD.indexOf(ans().budget)){const a=ans(),tp=temp();
   return P.filter(p=>p.cat==cat&&p.hex&&p.price<=CAP[b]&&(a.store=="both"||p.store==a.store)).map(p=>({p,g:gap(p.hex,hex)+(p.u==tp||p.u=="neutral"?0:40)})).sort((x,y)=>x.g-y.g).slice(0,n)}
+/* the set: one product per step, swapped for cheaper close matches until it fits her total budget */
+const KIT=["foundation","concealer","lip","blush","bronzer"];
+function kit(){const r=R(),a=ans(),tot=TOTAL[BUD.indexOf(a.budget)],st=p=>a.store=="both"||p.store==a.store;
+  const list=KIT.map(cat=>{let l;if(/foundation|concealer/.test(cat)){const want=cat=="concealer"?r.d-.4:r.d,sc=p=>Math.abs(p.d-want)*2+CLASH[r.u][p.u]+(p.skin&&p.skin!="all"&&a.skin&&p.skin!=a.skin?.4:0);
+      l=[...picks(cat).map(g=>g.p),...P.filter(p=>p.cat==cat&&st(p)&&Math.abs(p.d-want)<=1.6&&CLASH[r.u][p.u]<=2).sort((x,y)=>sc(x)-sc(y)||x.price-y.price)]}
+    else l=near(cat,target(cat),8,2).filter(x=>x.g<70).map(x=>x.p);
+    return{cat,l:[...new Set(l)],i:0}}).filter(k=>k.l.length);
+  const sum=()=>list.reduce((s,k)=>s+k.l[k.i].price,0);
+  for(let n=0;n<40&&sum()>tot;n++){let best=null;for(const k of list){const j=k.l.findIndex((p,x)=>x>k.i&&p.price<k.l[k.i].price);if(j>0){const save=k.l[k.i].price-k.l[j].price;if(!best||save>best.save)best={k,j,save}}}if(!best)break;best.k.i=best.j}
+  return{items:list.map(k=>({cat:k.cat,p:k.l[k.i],swapped:k.i>0})),sum:sum(),tot}}
 const target=cat=>cat=="lip"?C[lipNow()][0]:cat=="blush"?tones().blush:cat=="bronzer"?tones().contour:C[SEASON[R().season][3][3]][0];
 
 
@@ -83,8 +93,9 @@ const brandList=()=>{const b=BUD.indexOf(S.a.budget);return[...new Set(P.filter(
 const quizQ=k=>Q.find(q=>q[0]==k),optsOf=k=>quizQ(k)[2].map(o=>[o[0],uzfix(o[li()+1]),o[4]]);
 const depthRow=(on,attr)=>`<div class="tones">${DEPTH.map((c,i)=>`<button data-${attr}="${i+1}" aria-label="${t("depth")} ${i+1}" aria-pressed="${on==i+1}" style="background:${c}"></button>`).join("")}</div>`;
 const backBtn=()=>`<button class="back" data-act="back" aria-label="${t("back")}"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>`;
-const finList=()=>[...FINS.map((f,i)=>["finish:"+f,uzfix(quizQ("finish")[2][i][li()+1])]),["finish:any",t("any")]],budList=()=>BUD.map((b,i)=>["budget:"+b,CAP[i]<1e9?t("b"+(i+1),{x:som(CAP[i])}):t("b3")]),stoList=()=>optsOf("store").map(([k,n])=>["store:"+k,n]);
-const prefs=()=>[["finish",finList()],["budget",budList()],["stores",stoList()]].map(([k,l])=>`<b class="lab">${t(k)}</b>${pills("set",l,[k=="stores"?"store:"+S.a.store:k+":"+S.a[k]])}`).join("");
+const finList=()=>[...FINS.map((f,i)=>["finish:"+f,uzfix(quizQ("finish")[2][i][li()+1])]),["finish:any",t("any")]],budList=()=>BUD.map((b,i)=>["budget:"+b,TOTAL[i]<1e9?t("b"+(i+1),{x:som(TOTAL[i])}):t("b3")]),skinList=()=>optsOf("skin").map(([k,n])=>["skin:"+k,n]),stoList=()=>optsOf("store").map(([k,n])=>["store:"+k,n]);
+const prefs=()=>[["skint",skinList()],["finish",finList()],["budget",budList()],["stores",stoList()]].map(([k,l])=>`<b class="lab">${t(k)}</b>${pills("set",l,[k=="stores"?"store:"+S.a.store:k=="skint"?"skin:"+S.a.skin:k+":"+S.a[k]])}`).join("");
+const brandPick=()=>`<b class="lab">${t("brands")}</b>${pills("brand",[["",t("br_all")],...brandList().map(b=>[b,b])],S.brands.length?S.brands:[""])}`;
 
 /* ---------- her face, or the example ---------- */
 const IM={},img=n=>IM[n]||(IM[n]=(async()=>{const i=new Image();i.src=`img/${n}.webp`;await i.decode();return i})().catch(e=>{delete IM[n];throw e}));
@@ -137,7 +148,7 @@ const ASK={
   looks:()=>[t("q_looks"),`<b class="lab">${t("hairq")}</b>${pills("pick",optsOf("hair").map(([k,...x])=>["hair:"+k,...x]),"hair:"+S.a.hair)}<b class="lab">${t("eyeq")}</b>${pills("pick",optsOf("eye").map(([k,...x])=>["eye:"+k,...x]),"eye:"+S.a.eye)}${S.a.hair&&S.a.eye?btn("next","next"):""}`],
   found:()=>[L(quizQ("found")[1]),`<p>${t("fshade")}</p>${depthRow(S.a.fshade,"tone")}<b class="lab">${t("ffail")}</b>${pills("fail",["fits","yellow","pink","light","dark"].map(f=>[f,t(f)]),S.a.fail)}${link("nofound","nofound")}`],
   extra:()=>[L(EXTRA[1]),list("extra",EXTRA[2].map(o=>[o[0],uzfix(o[li()+1]),o[4]]))],
-  prefs:()=>[t("q_prefs"),prefs()+btn("show","finish")]
+  prefs:()=>[t("q_prefs"),prefs()+brandPick()+btn("show","finish")]
 };
 function sheet(){const l=steps(),k=l[S.i],[h,b]=ASK[k]?ASK[k]():[L(quizQ(k)[1]),list(k,optsOf(k))];return`<div class="bars" role="img" aria-label="${t("step",{a:S.i+1,b:l.length})}">${l.map((_,i)=>`<i class="${i<=S.i?"on":""}"></i>`).join("")}</div><h1>${two(h)}</h1>${b}`}
 const LOOKS=["tone","looks","found"]; // on a phone her picture shows only for these
@@ -214,10 +225,12 @@ makeup(){const s=SEASON[R().season],ft=traits(S.scan.m),f=FACE[S.shape],lips=LIP
   return`<section class="top">${face?pair("mk",t(S.look=="day"?"mk_day":"mk_eve")):gone()}<div><h1>${two(t("mk_t"))}</h1><div class="seg">${["day","evening"].map(k=>`<button data-look="${k}" aria-pressed="${S.look==k}">${t(k=="day"?"mk_day":"mk_eve")}</button>`).join("")}</div><p class="lead">${t(S.look=="day"?"mk_day_p":"mk_eve_p")}</p><b class="lab">${t("mk_lip")}</b>${dots("lip",lips,now,k=>C[k][0],cn)}</div></section>
   <section class="txt"><h2>${two(t("mk_how"))}</h2>${OPEN_REPORTS?`<div class="mk">${row("brow","#5a4036","",L(f[2]))}${row("eye",C[s[3][3]][0],cn(s[3][3]),L(FEAT.set[ft.set])+" "+L(FEAT.lift[ft.lift]),"eyeshadow")}${row("blush",tones().blush,t("mk_match"),L(f[3]),"blush")}${row("bronz",tones().contour,t("mk_match"),L(f[4]),"bronzer")}${row("lip",C[now][0],cn(now),L(FEAT.lips[ft.lips]),"lip")}</div>`:locked()}</section>`},
 shades(){const r=R(),mine=skin(r.d,r.u),open=OPEN_REPORTS;
-  const row=cat=>`<h2>${t(WORD[cat])}</h2><div class="cards">`+picks(cat).map(({p,why,far},i)=>`<article class="shade"><div class="pair"><span style="background:${mine}">${t("you")}</span><span style="background:${p.hex}">${cat=="foundation"?i+1:""}</span></div><div class="inf"><small>${t(i?"test":"best")}</small>${open?`<a href="${p.url}" target="_blank" rel="noopener">${title(p)}</a>`:`<b class="blur" aria-hidden="true">xxxxxxxx xxxx 000</b>`}<span>${som(p.price)}, ${storeName(p.store)}${finName(p)}</span>${why?`<small>${whyText(why,p)}</small>`:""}${far?`<small class="warn">${t("far")}</small>`:""}</div></article>`).join("")+`</div>`;
-  const more=cat=>{const l=near(cat,target(cat)),tg=target(cat);return`<h2>${t(WORD[cat])}</h2>`+(l.length?`<div class="cards">`+l.map(({p,g},i)=>`<article class="shade"><div class="pair"><span style="background:${tg}">${t("want")}</span><span style="background:${p.hex}"></span></div><div class="inf"><small>${t(i?"test":"best")}</small>${open?`<a href="${p.url}" target="_blank" rel="noopener">${title(p)}</a>`:`<b class="blur" aria-hidden="true">xxxxxxxx xxxx 000</b>`}<span>${som(p.price)}, ${storeName(p.store)}${finName(p)}</span>${g>45?`<small class="warn">${t("far2")}</small>`:""}</div></article>`).join("")+`</div>`:`<p class="note">${t("noprod")}</p>`)};
-  return`<section class="top">${face?`<div class="two one">${view("shades")}</div>`:gone()}<div>${head(t("sh_t"),t("sh_p"))}</div></section>
-  <section class="txt">${row("foundation")}<p class="info">${t("jaw")}</p>${row("concealer")}<details class="set"><summary>${t("filter")}<small>${[finList(),budList(),stoList()].map((l,i)=>l.find(o=>o[0]==["finish:"+S.a.finish,"budget:"+S.a.budget,"store:"+S.a.store][i])?.[1]).concat(S.brands).filter(Boolean).join(", ")}</small></summary>${prefs()}<b class="lab">${t("brands")}</b>${pills("brand",[["",t("br_all")],...brandList().map(b=>[b,b])],S.brands.length?S.brands:[""])}</details></section>
+  const row=cat=>`<h2>${t(WORD[cat])}</h2><div class="cards">`+picks(cat).map(({p,why,far},i)=>`<article class="shade"><div class="pair"><span style="background:${mine}">${t("you")}</span><span style="background:${p.hex}">${cat=="foundation"?i+1:""}</span></div><div class="inf">${p.img?`<img class="pk" src="${p.img}" alt="" loading="lazy">`:""}<small>${t(i?"test":"best")}</small>${open?`<a href="${p.url}" target="_blank" rel="noopener">${title(p)}</a>`:`<b class="blur" aria-hidden="true">xxxxxxxx xxxx 000</b>`}<span>${som(p.price)}, ${storeName(p.store)}${finName(p)}</span>${why?`<small>${whyText(why,p)}</small>`:""}${far?`<small class="warn">${t("far")}</small>`:""}</div></article>`).join("")+`</div>`;
+  const more=cat=>{const l=near(cat,target(cat)),tg=target(cat);return`<h2>${t(WORD[cat])}</h2>`+(l.length?`<div class="cards">`+l.map(({p,g},i)=>`<article class="shade"><div class="pair"><span style="background:${tg}">${t("want")}</span><span style="background:${p.hex}"></span></div><div class="inf">${p.img?`<img class="pk" src="${p.img}" alt="" loading="lazy">`:""}<small>${t(i?"test":"best")}</small>${open?`<a href="${p.url}" target="_blank" rel="noopener">${title(p)}</a>`:`<b class="blur" aria-hidden="true">xxxxxxxx xxxx 000</b>`}<span>${som(p.price)}, ${storeName(p.store)}${finName(p)}</span>${g>45?`<small class="warn">${t("far2")}</small>`:""}</div></article>`).join("")+`</div>`:`<p class="note">${t("noprod")}</p>`)};
+  const K=kit(),thumb=p=>p.img?`<img src="${p.img}" alt="" loading="lazy">`:`<i style="background:${p.hex}"></i>`;
+  const kitBox=`<section class="txt kit"><h2 class="big">${t("kit_h")}</h2><p>${t("kit_p",{s:L(quizQ("skin")[2].find(o=>o[0]==S.a.skin)?.slice(1)||["","",""]).toLowerCase()||t("any").toLowerCase(),b:K.tot<1e9?som(K.tot):t("b3").toLowerCase()})}</p><ul>${K.items.map(({cat,p})=>`<li>${thumb(p)}<div><small>${t(WORD[cat])}</small>${open?`<a href="${p.url}" target="_blank" rel="noopener">${title(p)}</a>`:`<b class="blur" aria-hidden="true">xxxxxxxx xxxx 000</b>`}<span>${storeName(p.store)}${finName(p)}</span></div><b>${som(p.price)}</b></li>`).join("")}</ul><p class="sum"><span>${t("kit_sum")}</span><b>${som(K.sum)}</b></p>${K.sum>K.tot?`<p class="warn">${t("kit_over",{x:som(K.sum-K.tot)})}</p>`:""}</section>`;
+  return`<section class="top">${face?`<div class="two one">${view("shades")}</div>`:gone()}<div>${head(t("sh_t"),t("sh_p"))}</div></section>${kitBox}
+  <section class="txt">${row("foundation")}<p class="info">${t("jaw")}</p>${row("concealer")}<details class="set"><summary>${t("filter")}<small>${[finList(),budList(),stoList()].map((l,i)=>l.find(o=>o[0]==["finish:"+S.a.finish,"budget:"+S.a.budget,"store:"+S.a.store][i])?.[1]).concat(S.brands).filter(Boolean).join(", ")}</small></summary>${prefs()}${brandPick()}</details></section>
   <section class="txt"><h2 class="big">${t("sh_more")}</h2><p>${t("sh_more_p")}</p>${["lip","blush","bronzer","eyeshadow"].map(more).join("")}<p class="note">${t("few")}</p></section>
   ${open?`<section class="txt"><h2>${t("re_q")}</h2>${S.adj?`<p>${t("re_d")}</p>`:`<p>${t("re_p")}</p>${pills("adj",["light","dark","yellow","pink"].map(x=>[x,t(x)]),"")}`}<p class="note">${t("src")}</p></section>`:`<section class="txt">${locked()}<p class="note">${t("src")}</p></section>`}`},
 color(){const s=SEASON[R().season],now=S.out||s[1][0],row=l=>`<div class="pal">${l.map(k=>`<button data-out="${k}" aria-pressed="${k==now}"><i style="background:${C[k][0]}"></i>${cn(k)}</button>`).join("")}</div>`,rest=["white","ivory","camel","mustard","orange","terracotta","burgundy","fuchsia","rose","lavender","royal","navy","teal","emerald","olive","black"].filter(k=>!s[1].includes(k)&&!s[2].includes(k));
