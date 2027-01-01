@@ -73,7 +73,8 @@ function paint(out,f,mode,o){
     soft(size/260,"multiply",eve?.92:.6,y=>{y.fillStyle="#2a1713";for(const[s,out,inn]of[["R",33,133],["L",263,362]]){const l=LINE["lid"+s],a=P(out),b=P(inn),dx=a[0]-b[0],dy=a[1]-b[1],L=Math.hypot(dx,dy),t=eve?.2:.09,sg=Math.sign(dx),up=[dy/L*sg,-dx/L*sg],tip=[a[0]+dx*t+up[0]*L*t*.75,a[1]+dy*t+up[1]*L*t*.75],th=eve?.055:.03;
       const low=l.map(i=>P(i)),top=low.map((q,n)=>{const k=th*L*(1-n/(low.length-1))**.7;return[q[0]+up[0]*k,q[1]+up[1]*k]});run(y,[tip,...low,...top.reverse()],1);y.fill()}});
     soft(size/110,"multiply",.2,y=>{y.fillStyle="#4a3026";for(const s of["R","L"]){run(y,LINE["brow"+s],1);y.fill()}});
-    soft(size/200,"multiply",eve?.82:.4,y=>{y.fillStyle=o.lip;y.beginPath();run(y,LINE.lips,1,1);run(y,LINE.mouth,1,1);y.fill("evenodd")});
+    soft(size/200,"multiply",eve?.5:.4,y=>{y.fillStyle=o.lip;y.beginPath();run(y,LINE.lips,1,1);run(y,LINE.mouth,1,1);y.fill("evenodd")});
+    if(eve)soft(size/200,"source-over",.45,y=>{y.fillStyle=o.lip;y.beginPath();run(y,LINE.lips,1,1);run(y,LINE.mouth,1,1);y.fill("evenodd")});
     soft(4,"soft-light",.4,y=>{for(const i of[117,346])glow(y,P(i),size*.12,size*.075,0,"#ffffff");glow(y,P(6),size*.022,size*.1,0,"#ffffff");glow(y,mid2(P(14),P(17),.45),size*.06,size*.016,0,"#ffffff")});
   }
   if(mode=="shades"){ // both suggested shades, striped from the lower cheek to the jaw

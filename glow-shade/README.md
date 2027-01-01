@@ -67,8 +67,9 @@ If the API is on another address, it must allow requests from your site.
 
 ## Photos
 
-All from Unsplash, under its license (free for commercial use). The people in them don't endorse Rangim, so don't present them as customers.
-Before a big launch, replace them with your own shoot: there is only one headscarf photo, and few models look local.
+The woman in `img/` is not a real person. She was generated with Canva AI: one portrait, nine hairstyles and a headscarf. The page footer says so.
+Don't present her as a customer or show her pictures as real results. Before a big launch, consider a shoot with a real local model.
+A new example face needs a new `img/face.webp` (4:5) and new points in `sample.js`.
 
 ## What to know about the data
 

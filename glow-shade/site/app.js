@@ -82,7 +82,7 @@ const finList=()=>[...FINS.map((f,i)=>["finish:"+f,uzfix(quizQ("finish")[2][i][l
 const prefs=()=>[["finish",finList()],["budget",budList()],["stores",stoList()]].map(([k,l])=>`<b class="lab">${t(k)}</b>${pills("set",l,[k=="stores"?"store:"+S.a.store:k+":"+S.a[k]])}`).join("");
 
 /* ---------- her face, or the example ---------- */
-const sampleFace=async()=>{const im=new Image();im.src="img/face.webp";await im.decode();const cv=document.createElement("canvas");cv.width=im.naturalWidth;cv.height=im.naturalHeight;cv.getContext("2d").drawImage(im,0,0);const p=[];for(let i=0;i<SAMPLE.p.length;i+=2)p.push({x:SAMPLE.p[i],y:SAMPLE.p[i+1]});return{cv,p}};
+const sampleFace=async()=>{const im=new Image();im.src="img/face.webp";await im.decode();const cv=document.createElement("canvas");cv.width=im.naturalWidth;cv.height=im.naturalHeight;cv.getContext("2d").drawImage(im,0,0);const p=[];for(let i=0;i<SAMPLE.p.length;i+=2)p.push({x:SAMPLE.p[i],y:SAMPLE.p[i+1]});const sc=document.createElement("canvas");sc.width=640;sc.height=800;sc.getContext("2d").drawImage(cv,0,0,640,800);return{cv,p,small:{cv:sc,p}}};
 let sam=null;const getSample=()=>sam||(sam=sampleFace().catch(e=>{sam=null;throw e}));
 const LIPS={cool:["rose","rnude","berry","burgundy","fuchsia"],warm:["nude","softpeach","coral","brick","terracotta"]};
 const temp=()=>/summer|winter/.test(R().season)?"cool":"warm",lipNow=()=>S.lip&&LIPS[temp()].includes(S.lip)?S.lip:LIPS[temp()].includes(SEASON[R().season][3][2])?SEASON[R().season][3][2]:LIPS[temp()][0];
@@ -112,14 +112,30 @@ const Q_AT={tone:"skin",vein:"face",metal:"face",sun:"skin",looks:"eyes",found:"
 
 /* ---------- screens ---------- */
 let note="";
-const nav=(end)=>`<header class="nav"><button class="logo" data-act="home">Rangim</button>${langs()}${end||""}</header>`;
+const nav=(end,jump=[])=>`<header class="nav"><button class="logo" data-act="home">Rangim</button>${jump.length?`<nav>${jump.map(k=>`<button data-jump="${k}">${t("n_"+k)}</button>`).join("")}</nav>`:""}${langs()}${end||""}</header>`;
 const PARTS=["face","eyes","brows","cheeks","lips","skin","hair"];
+/* ---------- home: the four cards under the tabs ---------- */
+const GRID=["face","makeup","hair","color"],tag=k=>`<span class="tag">${t(k)}</span>`;
+const CARDS={
+  face:()=>["face","eyes","brows","lips"].map(k=>[t("p_"+k),demoTip(k),{part:k}]),
+  makeup:()=>{const f=FACE[SAMPLE.shape],ft=traits(SAMPLE.m),d=SHOW2("day"),e=SHOW2("evening");return[[t("blush"),L(f[3]),{...e,part:"cheeks",split:0}],[t("eye"),L(FEAT.set[ft.set]),{...e,part:"eyes",split:0,bare:1}],[t("lip"),L(FEAT.lips[ft.lips]),{...e,part:"lips",split:0,bare:1}],[t("found"),t("sh_p"),{part:"shades",mode:"shades",hex:SHADE2()}]]},
+  hair:()=>[...SUITS[SAMPLE.shape].slice(0,3),SCARF[SAMPLE.shape]].map(k=>[L(HAIRN[k][0]),L(HAIRN[k][1]),/^scarf/.test(k)?"h_scarf":"h_"+k]),
+  color:()=>["terracotta","sage","teal","camel"].map(k=>[cn(k),t("o_y"),{part:"color",mode:"drape",hex:C[k][0]}])
+};
+const cards=k=>CARDS[k]().map(([h,p,x],i)=>`<article><h3>${h}</h3><p>${p}</p>${typeof x=="string"?pic(x):`<div class="view" data-card="${i}"></div>`}</article>`).join("");
+const SHADE2=()=>{const r={d:SAMPLE.depth,u:"neutral"};return P.filter(p=>p.cat=="foundation"&&p.u==r.u).sort((a,b)=>Math.abs(a.d-r.d)-Math.abs(b.d-r.d)).slice(0,2).map(p=>p.hex)};
+const fillCards=(k,f)=>CARDS[k]().forEach(([,,x],i)=>{const e=$(`[data-card="${i}"]`);if(e&&typeof x=="object"){const v=Viewer(e,f.small);v.show(x.part,{m:SAMPLE.m,shape:SAMPLE.shape,label,...x});if(x.bare)e.querySelector("svg").innerHTML=e.querySelector(".tags").innerHTML=""}});
 const V={
-hello:()=>`<section class="hero"><img src="img/face.webp" alt=""><div class="veil"></div>${nav(`<button class="mini" data-act="scan">${t("w_go2")}</button>`)}
-  <div class="say"><h1>${two(t("w_h"))}</h1><p>${t("w_p")}</p><div class="two">${load()?.S?.done?btn("w_back","resume"):btn("w_go","scan")}<button class="go glass" data-act="sample">${t("w_sam")}</button></div><ul class="facts">${[1,2,3].map(i=>`<li><b>${t("f"+i)}</b>${t("f"+i+"p")}</li>`).join("")}</ul></div></section>
-  <section class="band"><div class="txt"><h2>${two(t("l1_h"))}</h2><p>${t("l1_p")}</p>${pills("demo",PARTS.slice(0,5).map(k=>[k,t("p_"+k)]),"eyes")}<p class="tip" id="demotip">${demoTip("eyes")}</p></div><div class="view" id="v1"></div></section>
-  <section class="band flip"><div class="txt"><h2>${two(t("l2_h"))}</h2><p>${t("l2_p")}</p>${pills("dlook",["day","evening"].map(k=>[k,t(k=="day"?"mk_day":"mk_eve")]),"evening")}</div><div class="view cmp" id="v2"></div></section>
-  <section class="what"><h2>${two(t("l3_h"))}</h2><ol>${[1,2,3,4].map(i=>`<li><h3>${t("r"+i)}</h3><p>${t("r"+i+"p")}</p></li>`).join("")}</ol></section>
+hello:()=>`<section class="hero"><img src="img/face.webp" alt=""><div class="veil"></div>${nav(`<button class="mini" data-act="scan">${t("w_go2")}</button>`,["why","how","faq"])}
+  <div class="say"><p class="over1">${t("w_top")}</p><h1>${two(t("w_h"))}</h1><p>${t("w_p")}</p><div class="two">${load()?.S?.done?btn("w_back","resume"):btn("w_go","scan")}<button class="go glass" data-act="sample">${t("w_sam")}</button></div><ul class="facts">${[1,2,3].map(i=>`<li><b>${t("f"+i)}</b>${t("f"+i+"p")}</li>`).join("")}</ul></div></section>
+  <div class="rails">
+  <section class="row new" id="why"><div class="txt">${tag("g_new")}<h2>${two(t("l2_h"))}</h2><p>${t("l2_p")}</p><ol class="br">${[1,2,3,4,5].map(i=>`<li>${t("w"+i)}</li>`).join("")}</ol></div><div class="duo"><div class="view cmp" data-cmp="day"></div><div class="view cmp" data-cmp="evening"></div></div></section>
+  <section class="row"><h2 class="big">${two(t("st_h"))}</h2>${pills("grid",GRID.map(k=>[k,t("g_"+k)]),"face","bar")}<div class="four" id="four">${cards("face")}</div></section>
+  <section class="row mid" id="how">${tag("g_way")}<h2>${two(t("way_h"))}</h2><p>${t("way_p")}</p>${["old","new"].map(w=>`<div class="way ${w}"><h3>${t("way_"+w)}</h3><ol>${[1,2,3,4,5].map(i=>`<li><small>${t("way_s",{n:i})}</small>${t(w+i)}</li>`).join("")}</ol></div>`).join("")}</section>
+  <section class="row mid all">${tag("g_all")}<h2>${two(t("all_h"))}</h2><p>${t("l1_p")}</p><div class="view" id="v1"></div>${pills("demo",PARTS.slice(0,5).map(k=>[k,t("p_"+k)]),"eyes","bar")}<p class="tip" id="demotip">${demoTip("eyes")}</p></section>
+  <section class="row mid">${tag("g_plan")}<h2>${two(t("plan_h"))}</h2><p>${t("once")} ${t("legal")}</p><div class="three">${Object.keys(TIER).map(k=>`<article class="${k=="plus"?"best":""}"><h3>${TIER[k][0]}${k=="plus"?`<em>${t("bestv")}</em>`:""}</h3><strong>${som(PRICE[k])}</strong><ul>${TIER[k][li()+1].map(x=>`<li>${uzfix(x)}</li>`).join("")}</ul></article>`).join("")}</div></section>
+  <section class="row faq" id="faq"><div class="txt">${tag("g_faq")}<h2>${two(t("faq_h"))}</h2></div><div>${[1,2,3,4,5].map(i=>`<details><summary>${t("a"+i)}</summary><p>${t("a"+i+"p")}</p></details>`).join("")}</div></section>
+  </div>
   <section class="last"><h2>${two(t("l4_h"))}</h2><p>${t("l4_p")}</p>${btn("w_go","scan")}<small>${t("foot")}</small></section>`,
 scan:()=>`<section class="dark"><header class="nav">${backBtn()}${langs()}</header><div class="cam"><div class="oval">${pic("face")}</div></div><div class="low"><h1>${two(t("sc_h"))}</h1>${note?`<p class="msg" role="status">${t(note)}</p>`:`<ul class="tips">${[1,2,3].map(i=>`<li>${t("sc_t"+i)}</li>`).join("")}</ul>`}<div class="two">${btn("sc_go","camera")}<label class="go glass">${t("sc_file")}<input type="file" accept="image/*" id="facefile"></label></div><p class="note">${t(FACE_API?"fc_api":"fc_priv")}</p></div></section>`,
 camera:()=>`<section class="dark live"><header class="nav">${backBtn()}</header><div class="cam"><div class="oval"><video muted playsinline></video></div><svg class="ring" viewBox="0 0 100 132" aria-hidden="true"><ellipse cx="50" cy="66" rx="48.500" ry="64.500"/><ellipse class="on" pathLength="1" cx="50" cy="66" rx="48.500" ry="64.500"/></svg></div><div class="low"><p class="tell" role="status">${t("sc_load")}</p><p class="note">${t(FACE_API?"fc_api":"fc_priv")}</p></div></section>`,
@@ -172,10 +188,10 @@ function panel(){ // everything under the picture. The picture itself stays, so 
   $("#over").insertAdjacentHTML("beforeend",S.tab=="face"?pills("part",PARTS.map(k=>[k,t("p_"+k)]),S.part,"glass"):"");
   if(face&&eye)showFace(eye);$(".glass [aria-pressed=true]")?.scrollIntoView({block:"nearest",inline:"center"});
 }
-const cmp=()=>`<em>${t("bare")}</em><em class="r">${t("made")}</em><input type="range" class="split" min="0" max="100" value="50" aria-label="${t("slide")}"><u></u>`;
+const cmp=(r="made")=>`<em>${t("bare")}</em><em class="r">${t(r)}</em><input type="range" class="split" min="0" max="100" value="50" aria-label="${t("slide")}"><u></u>`;
 
 /* ---------- moving between screens ---------- */
-let demo1=null,demo2=null;
+let demo1=null,demo2={};
 const SHOW2=l=>({mode:"makeup",split:.5,part:"makeup",look:l,blush:"#d98f78",contour:"#b08a6c",lip:l=="day"?C.nude[0]:C.brick[0],eye:"#a5714e",m:SAMPLE.m,shape:SAMPLE.shape});
 function draw(top){
   document.documentElement.lang=lang;if(!V[S.v]||(S.v!="hello"&&S.v!="scan"&&S.v!="camera"&&!S.scan))S.v="hello";
@@ -183,7 +199,9 @@ function draw(top){
   app.innerHTML=V[S.v]();app.className="is-"+S.v;eye=null;
   document.querySelector("meta[name=theme-color]").content=/pay|order/.test(S.v)?"#ffffff":"#24151b";
   if(top)scrollTo({top:0,behavior:"instant"});
-  if(S.v=="hello")getSample().then(f=>{if(S.v!="hello"||!$("#v1"))return;demo1=Viewer($("#v1"),f);demo1.show("eyes",{m:SAMPLE.m,shape:SAMPLE.shape,label});$("#v2").innerHTML=`<div class="fill"></div>${cmp()}`;demo2=Viewer($("#v2 .fill"),f);demo2.show("makeup",SHOW2("evening"))}).catch(()=>{});
+  if(S.v=="hello")getSample().then(f=>{if(S.v!="hello"||!$("#v1"))return;demo1=Viewer($("#v1"),f);demo1.show("eyes",{m:SAMPLE.m,shape:SAMPLE.shape,label});
+    document.querySelectorAll("[data-cmp]").forEach(e=>{const k=e.dataset.cmp;e.innerHTML=`<div class="fill"></div>${cmp(k=="day"?"mk_day":"mk_eve")}`;(demo2[k]=Viewer(e.firstChild,f)).show("makeup",SHOW2(k))});
+    fillCards($("[data-grid][aria-pressed=true]").dataset.grid,f)}).catch(()=>{});
   if((S.v=="result"||S.v=="q")&&face){const wide=matchMedia("(min-width:900px)").matches;eye=Viewer($("#eye"),face,()=>S.v=="q"?[60,wide?40:$(".sheet").offsetHeight-20]:[64,S.tab=="face"?70:20]);if(S.v=="q")showFace(eye,{part:Q_AT[steps()[S.i]]})}
   if(S.v=="result"){panel();if(!face&&S.sample)getSample().then(f=>{face=f;if(S.v=="result")draw()}).catch(()=>{})}
   if(S.v=="map")mapping();if(S.v=="camera")camera();
@@ -261,7 +279,7 @@ const own=()=>{const d=load()?.S;return d?.done&&!d.sample?d:null};
 const ACT={
   home(){go("hello")},
   scan(){note="";if(S.sample){const d=own();S=d?{...fresh(),...d}:{...fresh(),key:S.key};face=null}go("scan")},
-  sample(){const key=S.key||load()?.S?.key;S={...fresh(),sample:true,done:true,key,shape:SAMPLE.shape,scan:{depth:SAMPLE.depth,lean:SAMPLE.lean,hex:SAMPLE.hex,m:SAMPLE.m},a:{vein:"green",metal:"gold",sun:"tan",hair:"dbrown",eye:"green",fshade:3,fail:"fits",finish:"satin",budget:"middle",store:"both"}};face=null;getSample().then(f=>{face=f;go("result")}).catch(()=>go("result"))},
+  sample(){const key=S.key||load()?.S?.key;S={...fresh(),sample:true,done:true,key,shape:SAMPLE.shape,scan:{depth:SAMPLE.depth,lean:SAMPLE.lean,hex:SAMPLE.hex,m:SAMPLE.m},a:{vein:"mix",metal:"both",sun:"tan",hair:"dbrown",eye:"brown",fshade:4,fail:"fits",finish:"satin",budget:"middle",store:"both"}};face=null;getSample().then(f=>{face=f;go("result")}).catch(()=>go("result"))},
   resume(){const d=own();if(d){const keep=face&&!S.sample;S={...fresh(),...d};if(!keep)face=null;S.tab="face";go("result")}},
   restart(){const key=S.key;wipeLocal();S.key=key;go("scan")},back(){history.length>1&&history.state?history.back():go("hello",1)},
   next,finish,camera(){go("camera")},nofound(){delete S.a.fshade;S.a.fail="none";next()},
@@ -281,7 +299,8 @@ document.addEventListener("click",e=>{
   if(d.act)ACT[d.act]();
   else if(d.lang){lang=d.lang;const y=scrollY;if(!/hello|scan/.test(S.v))save();draw();scrollTo({top:y,behavior:"instant"})}
   else if(d.demo){mark(b);demo1?.show(d.demo,{m:SAMPLE.m,shape:SAMPLE.shape,label});$("#demotip").textContent=demoTip(d.demo)}
-  else if(d.dlook){mark(b);demo2?.show("makeup",{...SHOW2(d.dlook),split:$("#v2 .split").value/100})}
+  else if(d.grid){mark(b);$("#four").innerHTML=cards(d.grid);getSample().then(f=>fillCards(d.grid,f)).catch(()=>{})}
+  else if(d.jump)document.getElementById(d.jump).scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});
   else if(d.ans){S.a[d.k]=d.ans;next()}
   else if(d.pick){const[k,v]=d.pick.split(":");S.a[k]=v;save();ask2()}
   else if(d.tone||d.fail){if(S.a.fail=="none")delete S.a.fail;if(d.tone)S.a.fshade=+d.tone;else S.a.fail=d.fail;S.a.fshade&&S.a.fail?next():ask2()}
@@ -298,7 +317,7 @@ document.addEventListener("click",e=>{
   else if(d.adj){S.adj=d.adj;changed()}
 });
 document.addEventListener("change",e=>{if(e.target.id=="facefile"&&e.target.files[0])photo(e.target.files[0])});
-document.addEventListener("input",e=>{if(!e.target.matches(".split"))return;const v=e.target.value/100;e.target.parentNode.style.setProperty("--x",v*100+"%");(S.v=="hello"?demo2:eye)?.split(v||.001)});
+document.addEventListener("input",e=>{if(!e.target.matches(".split"))return;const v=e.target.value/100;e.target.parentNode.style.setProperty("--x",v*100+"%");(S.v=="hello"?demo2[e.target.parentNode.dataset.cmp]:eye)?.split(v||.001)});
 addEventListener("pagehide",()=>Scan.stop());
 /* ---------- inside Telegram the same site opens as a mini-app ---------- */
 if(/tgWebApp/.test(location.hash)||window.TelegramWebviewProxy){
