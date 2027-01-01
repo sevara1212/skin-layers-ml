@@ -71,7 +71,7 @@ The woman in `img/` is not a real person. `face.webp` was generated with Canva A
 
 ## Look
 
-Black and white: grey page, white cards, and black blocks for the big moments (home hero, result summary, headscarf, prices), Geologica headings. A block turns black by swapping the color tokens on it. Color comes only from the photos and the swatches. The tokens are the `:root` block near the end of `styles.css`.
+Black and white glass: one soft backdrop, frosted see-through cards, header and tab bar, and dark glass for the result summary, headscarf and prices. Jost headings, Golos Text for reading. A block turns black by swapping the color tokens on it. Color comes only from the photos and the swatches. The tokens are the `:root` block near the end of `styles.css`.
 
 ## Example photos and a visitor's own photo
 
