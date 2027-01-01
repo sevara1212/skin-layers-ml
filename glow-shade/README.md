@@ -1,7 +1,7 @@
 # Rangim
 
 A face analysis and makeup app. She scans her face (or opens the example), 478 points are mapped on her own photo, and after a few short
-questions the report stays on that photo with four tabs:
+questions the report stays on that photo with five tabs:
 **Face** (zooms to shape, eyes, brows, cheeks, lips, skin, hair, with one tip each), **Makeup** (day and evening look with a before/after line, lip colors),
 **Shades** (real foundation and concealer from Bloom and M Cosmetic for her finish, budget and brands) and **Colors** (a cloth of any color under her chin).
 No scores and no list of flaws, on purpose. "Rangim" is Uzbek for "my color".
@@ -67,13 +67,17 @@ If the API is on another address, it must allow requests from your site.
 
 ## Photos
 
-The woman in `img/` is not a real person. She was generated with Canva AI. The hairstyle and headscarf pictures (`h_*.webp`) still show an earlier generated model, so the page shows them in black and white until they are redone. The page footer says so.
+The women in `img/` are not real people. They were generated with Canva AI, and the page footer says so. `face.webp` is the example face (its wall was recolored from grey to rose). The hairstyle pictures (`h_*.webp`) and the headscarf picture (`scarf.webp`) show an earlier generated model.
+
+`face_hair.webp`, `face_shirt.webp` and `scarf_mask.webp` are masks. They let the browser recolor the hair, top and headscarf while keeping folds and light. On a visitor's own photo only the hair has a mask, so clothing colors appear as a plain cloth under the chin.
 Don't present her as a customer or show her pictures as real results. Before a big launch, consider a shoot with a real local model.
 A new example face needs a new `img/face.webp` (4:5) and new points in `sample.js`, and a new hair mask in `img/face_hair.webp` (made with `Scan.hair`).
 
-## Ideas tab
+## Before and after
 
-`ideas.js` holds the changes she can try without any procedure: hair color, haircut, brows, skin care and details. Hair color is drawn on her own photo in the browser with MediaPipe's hair segmenter (`scan/hair_segmenter.bin`, loaded only when she opens that page). It is a rough preview. Skin care is text only, with no promised result.
+Result, Makeup and Hair show her own photo twice, side by side: untouched on the left, changed on the right. The left photo is never made darker or worse. Makeup, hair and cloth colors are painted in `face.js`. The result opens with the wedding look, because the difference is easiest to see there.
+
+`ideas.js` holds hair colors, jewelry and neckline tips, and skin care words. Hair is found with MediaPipe's hair segmenter (`scan/hair_segmenter.bin`). The colors are a rough preview. Skin care is text only, with no promised result.
 
 ## What to know about the data
 

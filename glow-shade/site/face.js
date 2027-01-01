@@ -56,46 +56,57 @@ function cropFace(f){
 const mid2=(a,b,t=.5)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
 const blushAt=(P,shape)=>[[50,127],[280,356]].map(([a,b])=>({c:mid2(P(a),P(b),/round|square|heart/.test(shape)?.32:shape=="oblong"?.1:.2),r:shape=="oblong"?0:Math.atan2(P(b)[1]-P(a)[1],P(b)[0]-P(a)[0])}));
 
-/* color on her picture. mode: makeup | shades | drape */
+/* new color for a piece of cloth: keeps its folds and light */
+function cloth(x,w,h,mask,hex){
+  const c=document.createElement("canvas"),y=c.getContext("2d");c.width=w;c.height=h;y.imageSmoothingQuality="high";y.drawImage(mask,0,0,w,h);const M=y.getImageData(0,0,w,h).data,I=x.getImageData(0,0,w,h),D=I.data,L=i=>.3*D[i]+.59*D[i+1]+.11*D[i+2],s=[];
+  for(let i=0;i<D.length;i+=404)if(M[i+3]>200)s.push(L(i));if(!s.length)return;s.sort((a,b)=>a-b);const med=s[s.length>>1],rgb=[1,3,5].map(n=>parseInt(hex.slice(n,n+2),16));
+  for(let i=0;i<D.length;i+=4)if(M[i+3]){const k=Math.min(1.15,(L(i)/med)**1.1)*.95,a=M[i+3]/255;for(let n=0;n<3;n++)D[i+n]+=(Math.min(255,rgb[n]*k+5)-D[i+n])*a}
+  x.putImageData(I,0,0)}
+
+/* color on her picture. mode: makeup, hair, brows, shades, drape, or several joined with + */
 function paint(out,f,mode,o){
   const w=f.cv.width,h=f.cv.height,x=out.getContext("2d");out.width=w;out.height=h;x.drawImage(f.cv,0,0);
-  const P=i=>mp(f.p,i,w,h),size=dist(P(234),P(454));
+  const P=i=>mp(f.p,i,w,h),size=dist(P(234),P(454)),has=k=>mode.split("+").includes(k);
   /* draws small and stretches back: a soft edge that works in every browser */
   const soft=(k,how,al,draw)=>{const c=document.createElement("canvas"),y=c.getContext("2d");c.width=Math.ceil(w/k);c.height=Math.ceil(h/k);y.scale(c.width/w,c.height/h);y.lineCap=y.lineJoin="round";draw(y);x.save();x.imageSmoothingQuality="high";x.globalCompositeOperation=how;x.globalAlpha=al;x.drawImage(c,0,0,w,h);x.restore()};
   const run=(y,ids,close,add)=>{if(!add)y.beginPath();ids.forEach((i,n)=>y[n?"lineTo":"moveTo"](...(Array.isArray(i)?i:P(i))));if(close)y.closePath()};
   const glow=(y,c,rx,ry,rot,col)=>{y.save();y.translate(...c);y.rotate(rot);y.scale(rx,ry);const g=y.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,col+"ff");g.addColorStop(.45,col+"99");g.addColorStop(1,col+"00");y.fillStyle=g;y.beginPath();y.arc(0,0,1,0,7);y.fill();y.restore()};
-  if(mode=="makeup"){
+  if(has("makeup")){
     const eve=o.look=="evening",noEye=y=>{y.beginPath();y.rect(0,0,w,h);for(const s of["R","L"])run(y,[...LINE["lid"+s],...LINE["low"+s]],1,1);y.clip("evenodd")};
+    // even skin first: her own average color, thin, leaving eyes, brows and lips alone
+    const tone=SKIN_AT.map(i=>{const[a,b]=P(i);return x.getImageData(clamp(a|0,0,w-1),clamp(b|0,0,h-1),1,1).data}).sort((a,b)=>a[1]-b[1])[3];
+    soft(size/40,"source-over",eve?.34:.24,y=>{y.fillStyle=`rgb(${Math.min(255,tone[0]+12)},${Math.min(255,tone[1]+10)},${Math.min(255,tone[2]+2)})`;y.beginPath();run(y,LINE.oval,1,1);for(const k of[["lidR","lowR"],["lidL","lowL"]])run(y,[...LINE[k[0]],...LINE[k[1]]],1,1);run(y,LINE.browR,1,1);run(y,LINE.browL,1,1);run(y,LINE.lips,1,1);y.fill("evenodd")});
     soft(size/16,"multiply",eve?.5:.32,y=>{y.save();run(y,LINE.oval,1);y.clip();y.strokeStyle=o.contour;y.lineWidth=size*.1;ZONES[o.shape].forEach(z=>{run(y,z);y.stroke()});y.restore()});
-    soft(4,"multiply",eve?.62:.46,y=>{for(const b of blushAt(P,o.shape))glow(y,b.c,size*.21,size*.13,b.r,o.blush)});
-    soft(size/70,"multiply",eve?.72:.4,y=>{noEye(y);y.fillStyle=o.eye;for(const s of["R","L"]){run(y,[...LINE["lid"+s],...LINE["fold"+s]],1);y.fill()}});
-    if(eve)soft(size/60,"multiply",.4,y=>{noEye(y);for(const[a,b]of[[33,247],[263,467]])glow(y,mid2(P(a),P(b),.4),size*.075,size*.045,0,o.contour)});
+    soft(4,"multiply",eve?.46:.36,y=>{for(const b of blushAt(P,o.shape))glow(y,b.c,size*.19,size*.1,b.r-Math.sign(b.c[0]-P(1)[0])*.25,o.blush)});
+    soft(size/70,"multiply",eve?.85:.5,y=>{noEye(y);y.fillStyle=eve?"#7a4a44":o.eye;for(const s of["R","L"]){run(y,[...LINE["lid"+s],...LINE["fold"+s]],1);y.fill()}});
+    if(eve)soft(size/60,"multiply",.75,y=>{noEye(y);for(const[a,b]of[[33,247],[263,467]])glow(y,mid2(P(a),P(b),.4),size*.085,size*.055,0,"#6a3f3c")});
+    if(eve)soft(size/90,"screen",.5,y=>{noEye(y);for(const i of[159,386])glow(y,[P(i)[0],P(i)[1]-size*.022],size*.04,size*.016,0,"#d9a878")}); // shimmer on the lid
+    soft(size/300,"multiply",eve?.75:.5,y=>{y.strokeStyle="#1d1210";y.lineWidth=size*.0028;for(const[l,out,inn]of[["lidR",33,133],["lidL",263,362]]){const q=LINE[l].map(P),sg=Math.sign(P(out)[0]-P(inn)[0]),len=size*(eve?.026:.018);for(let n=0;n<4;n++)for(const t of[0,.35,.7]){const a=mid2(q[n],q[n+1],t),k=1-(n+t)/5;y.beginPath();y.moveTo(...a);y.quadraticCurveTo(a[0]+sg*len*.5*k,a[1]-len*.25,a[0]+sg*len*(.35+.6*k),a[1]-len*(.35+.4*k));y.stroke()}}}); // outer lashes
     soft(size/260,"multiply",eve?.92:.6,y=>{y.fillStyle="#2a1713";for(const[s,out,inn]of[["R",33,133],["L",263,362]]){const l=LINE["lid"+s],a=P(out),b=P(inn),dx=a[0]-b[0],dy=a[1]-b[1],L=Math.hypot(dx,dy),t=eve?.2:.09,sg=Math.sign(dx),up=[dy/L*sg,-dx/L*sg],tip=[a[0]+dx*t+up[0]*L*t*.75,a[1]+dy*t+up[1]*L*t*.75],th=eve?.055:.03;
       const low=l.map(i=>P(i)),top=low.map((q,n)=>{const k=th*L*(1-n/(low.length-1))**.7;return[q[0]+up[0]*k,q[1]+up[1]*k]});run(y,[tip,...low,...top.reverse()],1);y.fill()}});
     soft(size/110,"multiply",.2,y=>{y.fillStyle="#4a3026";for(const s of["R","L"]){run(y,LINE["brow"+s],1);y.fill()}});
-    soft(size/200,"multiply",eve?.5:.4,y=>{y.fillStyle=o.lip;y.beginPath();run(y,LINE.lips,1,1);run(y,LINE.mouth,1,1);y.fill("evenodd")});
-    if(eve)soft(size/200,"source-over",.45,y=>{y.fillStyle=o.lip;y.beginPath();run(y,LINE.lips,1,1);run(y,LINE.mouth,1,1);y.fill("evenodd")});
+    soft(size/200,"multiply",eve?.6:.5,y=>{y.fillStyle=o.lip;y.beginPath();run(y,LINE.lips,1,1);run(y,LINE.mouth,1,1);y.fill("evenodd")});
+    soft(size/200,"source-over",eve?.44:.26,y=>{y.fillStyle=o.lip;y.beginPath();run(y,LINE.lips,1,1);run(y,LINE.mouth,1,1);y.fill("evenodd")});
     soft(4,"soft-light",.4,y=>{for(const i of[117,346])glow(y,P(i),size*.12,size*.075,0,"#ffffff");glow(y,P(6),size*.022,size*.1,0,"#ffffff");glow(y,mid2(P(14),P(17),.45),size*.06,size*.016,0,"#ffffff")});
   }
-  if(mode=="hair"&&f.hair){ // new color, same light and shine: each pixel keeps its own brightness
-    const c=document.createElement("canvas"),y=c.getContext("2d");c.width=w;c.height=h;y.imageSmoothingQuality="high";y.drawImage(f.hair,0,0,w,h);const M=y.getImageData(0,0,w,h).data;
+  if(has("hair")&&f.hair){ // new color, same light and shine: each pixel keeps its own brightness
+    const c=document.createElement("canvas"),y=c.getContext("2d");c.width=w;c.height=h;y.imageSmoothingQuality="high";for(let n=0;n<9;n++)y.drawImage(f.hair,(n%3-1)*w*.004,((n/3|0)-1)*w*.004,w,h);const M=y.getImageData(0,0,w,h).data;
     const I=x.getImageData(0,0,w,h),D=I.data,L=i=>.3*D[i]+.59*D[i+1]+.11*D[i+2],s=[];for(let i=0;i<D.length;i+=404)if(M[i+3]>200)s.push(L(i));
     if(s.length>20){s.sort((a,b)=>a-b);const med=Math.max(10,s[s.length>>1]),rgb=[1,3,5].map(n=>parseInt(o.hex.slice(n,n+2),16));
-      for(let i=0;i<D.length;i+=4){const m=M[i+3]/255,l=L(i),inside=clamp((m-.8)/.18,0,1),a=clamp((m-.3)/.5,0,1)*(1-(1-inside)*clamp((l-med-12)/45,0,1))*(1-clamp((l-med-90)/60,0,1)); // at the edge, anything brighter than hair is wall or skin
-        if(a){const k=clamp((l/med)**.6,.35,1.2),g=Math.max(0,l-med*1.6)*.55;for(let n=0;n<3;n++)D[i+n]+=(Math.min(255,rgb[n]*k*.92+g)-D[i+n])*a*.86}}
+      for(let i=0;i<D.length;i+=4){const m=M[i+3]/255,l=L(i),inside=clamp((m-.8)/.18,0,1),a=clamp((m-.08)/.3,0,1)*(1-(1-inside)*clamp((l-med-22)/60,0,1))*(1-clamp((l-med-90)/60,0,1)); // at the edge, anything brighter than hair is wall or skin
+        if(a){const k=clamp((l/med)**.6,.35,1.2),g=Math.max(0,l-med*1.35)*.75;for(let n=0;n<3;n++)D[i+n]+=(Math.min(255,rgb[n]*k*.92+g)-D[i+n])*a*.86}}
       x.putImageData(I,0,0)}
   }
-  if(mode=="brows")soft(size/110,"multiply",.24,y=>{y.fillStyle="#3a2a24";for(const s of["R","L"]){const b=LINE["brow"+s].map(P),top=b.slice(0,5),low=b.slice(5),t=mid2(top[0],low[4],.5);run(y,[t,...top,...low],1);y.fill()}});
-  if(mode=="shades"){ // both suggested shades, striped from the lower cheek to the jaw
+  if(has("brows"))soft(size/110,"multiply",.24,y=>{y.fillStyle="#3a2a24";for(const s of["R","L"]){const b=LINE["brow"+s].map(P),top=b.slice(0,5),low=b.slice(5),t=mid2(top[0],low[4],.5);run(y,[t,...top,...low],1);y.fill()}});
+  if(has("shades")){ // both suggested shades, striped from the lower cheek to the jaw
     const right=dist(P(1),P(454))>=dist(P(1),P(234)),a=P(right?425:205),b=P(right?397:172),sg=right?1:-1;
     o.hex.forEach((c,n)=>{const s=(n-.5)*size*.15,p=[a[0]+s*.7+sg*size*.04,a[1]-s*sg*.1],q=[b[0]+s*.7-sg*size*.13,b[1]+size*.01-s*sg*.3];soft(size/170,"source-over",.93,y=>{y.lineWidth=size*.095;y.strokeStyle=c;y.beginPath();y.moveTo(...p);y.lineTo(...q);y.stroke()})});
   }
-  if(mode=="drape"){ // a cloth of that color under her chin, the way color tests are done
-    const c=P(152),n=size*.36,top=c[1]+size*.06,dip=c[1]+size*.25,side=c[1]+size*.2;
-    x.beginPath();x.moveTo(0,h);x.lineTo(0,side);x.bezierCurveTo(c[0]*.35,side-size*.03,c[0]-n*1.25,top+size*.14,c[0]-n,top);x.bezierCurveTo(c[0]-n*.75,dip,c[0]-n*.3,dip,c[0],dip);x.bezierCurveTo(c[0]+n*.3,dip,c[0]+n*.75,dip,c[0]+n,top);x.bezierCurveTo(c[0]+n*1.25,top+size*.14,w-(w-c[0])*.35,side-size*.03,w,side);x.lineTo(w,h);x.closePath();
-    x.save();x.shadowColor="#00000055";x.shadowBlur=size*.05;x.fillStyle=o.hex;x.fill();x.restore();x.save();x.clip();
-    soft(size/40,"multiply",.13,y=>{y.strokeStyle="#4a3a40";y.lineWidth=size*.07;for(const k of[-1.5,-1,-.55,.55,1,1.5]){y.beginPath();y.moveTo(c[0]+k*n,top+size*.02);y.quadraticCurveTo(c[0]+k*n*1.12,dip+size*.12,c[0]+k*n*.7,h);y.stroke()}});
-    soft(size/40,"soft-light",.3,y=>{y.strokeStyle="#ffffff";y.lineWidth=size*.04;for(const k of[-1.25,-.78,.78,1.25]){y.beginPath();y.moveTo(c[0]+k*n,top+size*.04);y.quadraticCurveTo(c[0]+k*n*1.12,dip+size*.12,c[0]+k*n*.75,h);y.stroke()}});x.restore();
+  if(has("drape")){
+    if(f.shirt)cloth(x,w,h,f.shirt,o.hex); // the example: her own top in that color
+    else{const c=P(152),n=size*.36,top=c[1]+size*.06,dip=c[1]+size*.25,side=c[1]+size*.2; // a plain cloth under her chin, the way color tests are done
+      x.beginPath();x.moveTo(0,h);x.lineTo(0,side);x.bezierCurveTo(c[0]*.35,side-size*.03,c[0]-n*1.25,top+size*.14,c[0]-n,top);x.bezierCurveTo(c[0]-n*.75,dip,c[0]-n*.3,dip,c[0],dip);x.bezierCurveTo(c[0]+n*.3,dip,c[0]+n*.75,dip,c[0]+n,top);x.bezierCurveTo(c[0]+n*1.25,top+size*.14,w-(w-c[0])*.35,side-size*.03,w,side);x.lineTo(w,h);x.closePath();
+      x.save();x.shadowColor="#00000055";x.shadowBlur=size*.05;x.fillStyle=o.hex;x.fill();x.restore()}
   }
 }
 
@@ -148,7 +159,6 @@ function Viewer(el,f,pad=()=>[0,0]){
   const cut=()=>{mk.style.clipPath=split?`inset(0 0 0 ${clamp((el.clientWidth*split-T0[1])/T0[0],0,FACE_W)}px)`:"none"};
   const ro=new ResizeObserver(()=>{if(!el.isConnected)return ro.disconnect();st.classList.add("still");place();requestAnimationFrame(()=>st.classList.remove("still"))});ro.observe(el);
   return{f,
-    split(v){split=v;cut()},
     show(to,o={}){ // o: m, shape, label(text), mode, paint options
       part=to;const g=lines(f,to,o.m,o.shape);svg.innerHTML=g.s;tags=g.tags;tg.innerHTML=tags.map(([,x,on])=>`<span class="${on?"on":""}">${o.label?o.label(x):x}</span>`).join("");
       mk.hidden=!o.mode;if(o.mode)paint(mk,f,o.mode,o);split=o.split||0;place();

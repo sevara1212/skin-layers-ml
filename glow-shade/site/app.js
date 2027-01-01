@@ -14,7 +14,7 @@ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const tidy=rows=>rows.filter(p=>/^https:\/\//.test(p.url)&&/^#[0-9a-f]{6}$/i.test(p.hex)).map(p=>({...Object.fromEntries(Object.entries(p).map(([k,v])=>[k,typeof v=="number"?v:esc(v)])),d:+p.d||0,price:+p.price||0}));
 let P=tidy(window.PRODUCTS);
 
-const fresh=()=>({v:"hello",i:0,a:{finish:"satin",budget:"middle",store:"both"},scan:null,shape:null,brands:[],tier:null,adj:null,tab:"face",part:"face",idea:"haircolor",hair:null,look:"day",lip:null,out:null,scarf:false,done:false,sample:false,key:null});
+const fresh=()=>({v:"hello",i:0,a:{finish:"satin",budget:"middle",store:"both"},scan:null,shape:null,brands:[],tier:null,adj:null,tab:"face",hair:null,look:"evening",lip:null,out:null,scarf:null,done:false,sample:false,key:null});
 let S=fresh(),lang="uz",face=null,timer=0,tg=null,online=false,ordered=false,eye=null; // face: her picture, eye: the viewer that shows it
 const li=()=>LANGS.indexOf(lang),L=a=>uzfix(a[li()]);
 const uzfix=s=>lang=="uz"?s.replace(/([oOgG])'/g,"$1‘").replace(/'/g,"’"):s;
@@ -82,23 +82,40 @@ const finList=()=>[...FINS.map((f,i)=>["finish:"+f,uzfix(quizQ("finish")[2][i][l
 const prefs=()=>[["finish",finList()],["budget",budList()],["stores",stoList()]].map(([k,l])=>`<b class="lab">${t(k)}</b>${pills("set",l,[k=="stores"?"store:"+S.a.store:k+":"+S.a[k]])}`).join("");
 
 /* ---------- her face, or the example ---------- */
-const sampleFace=async()=>{const im=new Image();im.src="img/face.webp";await im.decode();const cv=document.createElement("canvas");cv.width=im.naturalWidth;cv.height=im.naturalHeight;cv.getContext("2d").drawImage(im,0,0);const p=[];for(let i=0;i<SAMPLE.p.length;i+=2)p.push({x:SAMPLE.p[i],y:SAMPLE.p[i+1]});const hm=new Image();hm.src="img/face_hair.webp";await hm.decode();return{cv,p,hair:hm}};
+const img=async n=>{const i=new Image();i.src=`img/${n}.webp`;await i.decode();return i};
+const sampleFace=async()=>{const im=new Image();im.src="img/face.webp";await im.decode();const cv=document.createElement("canvas");cv.width=im.naturalWidth;cv.height=im.naturalHeight;cv.getContext("2d").drawImage(im,0,0);const p=[];for(let i=0;i<SAMPLE.p.length;i+=2)p.push({x:SAMPLE.p[i],y:SAMPLE.p[i+1]});const[hair,shirt]=await Promise.all([img("face_hair"),img("face_shirt")]);return{cv,p,hair,shirt}};
 let sam=null;const getSample=()=>sam||(sam=sampleFace().catch(e=>{sam=null;throw e}));
 const LIPS={cool:["rose","rnude","berry","burgundy","fuchsia"],warm:["nude","softpeach","coral","brick","terracotta"]};
-const temp=()=>/summer|winter/.test(R().season)?"cool":"warm",lipNow=()=>S.lip&&LIPS[temp()].includes(S.lip)?S.lip:LIPS[temp()].includes(SEASON[R().season][3][2])?SEASON[R().season][3][2]:LIPS[temp()][0];
-let splitAt=.5; // where the before/after line stands
-const look=()=>{const m=SEASON[R().season][3].map(c=>C[c][0]);return{mode:"makeup",split:splitAt,look:S.look,blush:m[0],contour:temp()=="cool"?"#a88a7c":"#b08a6c",lip:C[lipNow()][0],eye:m[3]=="#3b4a66"?"#8d6a57":m[3]}};
+const temp=()=>/summer|winter/.test(R().season)?"cool":"warm",DAY={cool:"rnude",warm:"nude"},EVE={cool:"berry",warm:"brick"},lipNow=(l=S.look)=>S.lip&&LIPS[temp()].includes(S.lip)?S.lip:(l=="evening"?EVE:DAY)[temp()];
+const look=(l=S.look)=>{const m=SEASON[R().season][3].map(c=>C[c][0]);return{mode:"makeup",look:l,blush:temp()=="cool"?"#e08f9b":"#ea9678",contour:temp()=="cool"?"#a88a7c":"#b08a6c",lip:C[lipNow(l)][0],eye:m[3]=="#3b4a66"?"#8d6a57":m[3]}};
 const hairList=()=>HAIRC_FOR[temp()],hairNow=()=>hairList().includes(S.hair)?S.hair:hairList()[0];
 const label=x=>/^[a-z]/.test(x)?t(x):x;
-function showFace(v,o){ // points the viewer at whatever the page is about
-  const b={m:S.scan.m,shape:S.shape,label};
-  if(o)return v.show(o.part,{...b,...o});
-  if(S.tab=="face")v.show(S.part,b);
-  if(S.tab=="ideas"){const k=S.idea;v.show({haircolor:"haircolor",cut:"hair",brows:"browfix",skin:"skin",details:"color"}[k],{...b,split:splitAt,...(k=="haircolor"&&v.f.hair?{mode:"hair",hex:HAIRC[hairNow()][0]}:k=="brows"?{mode:"brows"}:{})})}
-  if(S.tab=="makeup")v.show("makeup",{...b,...look()});
-  if(S.tab=="shades")v.show("shades",{...b,mode:"shades",hex:picks("foundation").map(g=>g.p.hex)});
-  if(S.tab=="color")v.show("color",{...b,mode:"drape",hex:C[S.out||SEASON[R().season][1][0]][0]});
+/* ---------- pictures: every <div data-see="..."> gets her face, drawn only when it comes into view ---------- */
+const small=f=>{if(!f.sm){const w=Math.min(900,f.cv.width),cv=document.createElement("canvas");cv.width=w;cv.height=w*f.cv.height/f.cv.width;cv.getContext("2d").drawImage(f.cv,0,0,cv.width,cv.height);f.sm={cv,p:f.p}}f.sm.hair=f.hair;f.sm.shirt=f.shirt;return f.sm};
+const SEE={ // her own report: [what to look at, what to paint]
+  all0:()=>["haircolor"],all1:()=>["haircolor",{...look(),mode:"hair+makeup",hex:HAIRC[hairNow()][0]}],
+  mk0:()=>["makeup"],mk1:()=>["makeup",look()],hr0:()=>["haircolor"],hr1:()=>["haircolor",{mode:"hair",hex:HAIRC[hairNow()][0]}],
+  shades:()=>["shades",{mode:"shades",hex:picks("foundation").map(g=>g.p.hex)}],
+  drape:()=>["color",{mode:"drape",hex:C[S.out||SEASON[R().season][1][0]][0]}]
+};
+const DEMO=l=>({mode:"makeup",look:l,blush:"#e6917f",contour:"#b08a6c",eye:C.gold[0],lip:l=="day"?"#bb7468":"#a5342f"}),tint=k=>({mode:"hair",hex:HAIRC[k][0]});
+const SEE0={ // the example on the home page
+  all0:()=>["haircolor"],all1:()=>["haircolor",{...DEMO("evening"),mode:"hair+makeup",hex:HAIRC.chestnut[0]}],
+  mk0:()=>["makeup"],mk1:()=>["makeup",DEMO("day")],mk2:()=>["makeup",DEMO("evening")],hr0:()=>["haircolor"],hr1:()=>["haircolor",tint("chestnut")],hr2:()=>["haircolor",tint("wine")]
+};
+let watch=null;
+function fillViews(root,f,base,see){
+  watch?.disconnect();const put=el=>{const k=el.dataset.see,[part,o={}]=see[k]?see[k]():[k],v=Viewer(el,small(f));v.show(part,{...base,label,...o});el.viewer=v};
+  watch=new IntersectionObserver(l=>l.forEach(e=>{if(e.isIntersecting){watch.unobserve(e.target);put(e.target)}}),{rootMargin:"300px"});
+  root.querySelectorAll("[data-see]").forEach(el=>{const b=el.getBoundingClientRect();b.top<innerHeight&&b.bottom>0?put(el):watch.observe(el)});
 }
+/* headscarf: always on the example model, in the chosen color */
+const scarfView=(k,note)=>`<figure><div class="view still"><canvas data-veil="${k}" role="img" aria-label="${cn(k)}"></canvas></div>${note?`<figcaption>${t("eg")}</figcaption>`:""}</figure>`;
+let veil=null;
+const fillScarf=root=>{const l=root.querySelectorAll("[data-veil]");if(l.length)(veil=veil||Promise.all([img("scarf"),img("scarf_mask")])).then(([p,m])=>l.forEach(c=>{const x=c.getContext("2d",{willReadFrequently:true});c.width=864;c.height=1080;x.drawImage(p,0,0,864,1080);cloth(x,864,1080,m,C[c.dataset.veil][0])})).catch(()=>{veil=null})};
+const view=(k,cap="")=>`<figure><div class="view" data-see="${k}"></div>${cap?`<figcaption>${cap}</figcaption>`:""}</figure>`;
+const pair=(k,after=t("after"))=>`<div class="two">${view(k+"0",t("before"))}${view(k+"1",after)}</div>`;
+const showFace=(v,o)=>v.show(o.part,{m:S.scan.m,shape:S.shape,label}); // the picture behind the questions
 
 /* ---------- questions: one small sheet over her own picture ---------- */
 const steps=()=>["tone","vein","metal","sun","looks","found",...(S.a.extra||(S.a.fail&&analyze(S.a,null,S.scan).conf<.6)?["extra"]:[]),"prefs"]; // the extra question appears only when her answers disagree
@@ -117,21 +134,24 @@ const Q_AT={tone:"skin",vein:"face",metal:"face",sun:"skin",looks:"eyes",found:"
 /* ---------- screens ---------- */
 let note="";
 const nav=(mid="",left=`<button class="logo" data-act="home">Rangim</button>`)=>`<header class="nav">${left}${mid}${langs()}</header>`;
-const PARTS=["face","eyes","brows","cheeks","lips","skin"],TABS=["face","ideas","makeup","shades","color"];
-const HOME=["face","eyes","brows","lips"];
+const PARTS=["face","eyes","brows","cheeks","lips","skin"],HOME=["face","eyes","brows","lips"];
+const TABS={ // the report, with a small drawing for the bar
+  face:"M12 3c4.200 0 7 3 7 7.500S16 21 12 21s-7-6-7-10.500S7.800 3 12 3zM9.500 15.300q2.500 1.700 5 0",makeup:"M9.500 12V7.500l5-3V12M7.500 12h9v8.500h-9z",hair:"M4.500 5h15v4h-15zM6.500 9v10M10.200 9v10M13.800 9v10M17.500 9v10",
+  shades:"M12 3s6.500 7 6.500 11.500a6.500 6.500 0 0 1-13 0C5.500 10 12 3 12 3z",color:"M12 8.500V7a1.900 1.900 0 1 0-1.900-1.900M12 8.500l8.600 7c.9.800.4 2.200-.7 2.200H4.100c-1.100 0-1.600-1.400-.7-2.200z"};
 const V={
-hello:()=>`${nav()}<section class="hero"><img src="img/face.webp" alt=""><div class="say"><h1>${t("w_h")}</h1><p>${t("w_p")}</p>${load()?.S?.done?btn("w_back","resume"):btn("w_go","scan")}${link("w_sam","sample")}</div></section>
-  <section class="half"><div class="view" id="v1"></div><div><h2>${two(t("all_h"))}</h2>${pills("demo",HOME.map(k=>[k,t("p_"+k)]),"eyes","parts")}<p id="demotip">${demoTip("eyes")}</p></div></section>
-  <section class="half flip"><div class="view" id="v2"></div><div><h2>${two(t("tr_h"))}</h2>${pills("when",[["hair",t("id_haircolor")],["day",t("w_day")],["evening",t("w_eve")]],"hair","parts")}<p>${t("tr_p")}</p></div></section>
-  <section class="thin"><h2>${t("hair_h")}</h2><div class="trio">${SUITS[SAMPLE.shape].slice(0,2).map(k=>"h_"+k).concat("h_scarf").map(pic).join("")}</div></section>
-  <section class="thin"><h2>${t("g_plan")}</h2><ul class="rows">${Object.keys(TIER).map(k=>`<li><b>${TIER[k][0]}</b><span>${som(PRICE[k])}</span><p>${t("pl_"+k)}</p></li>`).join("")}</ul><p class="note">${t("once")} ${t("legal")}</p></section>
+hello:()=>`${nav()}<section class="hero">${pair("all")}<div class="say"><h1>${t("w_h")}</h1><p>${t("w_p")}</p>${load()?.S?.done?btn("w_back","resume"):btn("w_go","scan")}${link("w_sam","sample")}</div></section>
+  <section class="show"><h2>${t("hm_mk")}</h2><p>${t("hm_mk_p")}</p><div class="three">${view("mk0",t("before"))}${view("mk1",t("mk_day"))}${view("mk2",t("mk_eve"))}</div></section>
+  <section class="show"><h2>${t("hm_hr")}</h2><p>${t("hm_hr_p")}</p><div class="three">${view("hr0",t("before"))}${view("hr1",cnH("chestnut"))}${view("hr2",cnH("wine"))}</div></section>
+  <section class="half"><div class="view" id="v1"></div><div><h2>${two(t("all_h"))}</h2>${pills("demo",HOME.map(k=>[k,t("p_"+k)]),"eyes")}<p id="demotip">${demoTip("eyes")}</p></div></section>
+  <section class="half flip"><div class="veils">${["emerald","rose","navy"].map(k=>scarfView(k)).join("")}</div><div><h2>${two(t("ro_h"))}</h2><p>${t("ro_p")}</p>${link("ro_go","scarf")}</div></section>
+  <section class="thin band"><h2>${t("g_plan")}</h2><ul class="rows">${Object.keys(TIER).map(k=>`<li><b>${TIER[k][0]}</b><span>${som(PRICE[k])}</span><p>${t("pl_"+k)}</p></li>`).join("")}</ul><p class="note">${t("once")} ${t("legal")}</p></section>
   <section class="thin"><h2>${t("g_faq")}</h2>${[1,2,3,4,5].map(i=>`<details><summary>${t("a"+i)}</summary><p>${t("a"+i+"p")}</p></details>`).join("")}</section>
   <footer class="foot">${btn("w_go","scan")}<small>${t("foot")}</small></footer>`,
 scan:()=>`${nav("",backBtn())}<section class="scan"><div class="cam"><div class="oval">${pic("face")}</div></div><div class="low"><h1>${two(t("sc_h"))}</h1>${note?`<p class="msg" role="status">${t(note)}</p>`:`<ul class="tips">${[1,2,3].map(i=>`<li>${t("sc_t"+i)}</li>`).join("")}</ul>`}${btn("sc_go","camera")}<label class="link file">${t("sc_file")}<input type="file" accept="image/*" id="facefile"></label><p class="note">${t(FACE_API?"fc_api":"fc_priv")}</p></div></section>`,
 camera:()=>`${nav("",backBtn())}<section class="scan live"><div class="cam"><div class="oval"><video muted playsinline></video></div><svg class="ring" viewBox="0 0 100 132" aria-hidden="true"><ellipse cx="50" cy="66" rx="48.500" ry="64.500"/><ellipse class="on" pathLength="1" cx="50" cy="66" rx="48.500" ry="64.500"/></svg></div><div class="low"><p class="tell" role="status">${t("sc_load")}</p><p class="note">${t(FACE_API?"fc_api":"fc_priv")}</p></div></section>`,
 map:()=>`${nav()}<section class="map"><canvas id="map"></canvas><div class="low"><h1>${two(t("mp_h"))}</h1><ul class="read" aria-live="polite"></ul></div></section>`,
 q:()=>`${nav("",backBtn())}<section class="ask"><div class="view" id="eye"></div><main class="sheet">${sheet()}</main></section>`,
-result:()=>`${nav(`<nav class="tabs">${TABS.map(k=>`<button data-tab="${k}">${t("t_"+k)}</button>`).join("")}</nav>`,`<button class="logo" data-act="home">Rangim</button>${S.sample?`<small class="ex">${t("sam")}</small>`:""}`)}<section class="rep"><div class="top"><div class="view" id="eye"></div><div class="over" id="over"></div></div><main id="panel"></main></section>`,
+result:()=>`${nav(`<nav class="tabs">${Object.keys(TABS).map(k=>`<button data-tab="${k}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TABS[k]}"/></svg>${t("t_"+k)}</button>`).join("")}</nav>`,`<button class="logo" data-act="home">Rangim</button>${S.sample?`<small class="ex">${t("sam")}</small>`:""}`)}<main id="panel"></main>`,
 pay:()=>plain(t("pay_h"),`<p>${t("anchor",{x:som(WRONG_SHADE_COST)})} ${t("once")}</p><div class="plans">${Object.keys(TIER).map(k=>`<button data-tier="${k}" aria-pressed="${S.tier==k}"><span><b>${TIER[k][0]}</b>${k=="plus"?`<em>${t("bestv")}</em>`:""}</span><strong>${som(PRICE[k])}</strong><ul>${TIER[k][li()+1].map(x=>`<li>${uzfix(x)}</li>`).join("")}</ul></button>`).join("")}</div><p class="note">${t("honest")} ${t("legal")}</p>`,S.tier?`<button class="go" data-act="topre">${t("cont",{p:TIER[S.tier][0],x:som(PRICE[S.tier])})}</button>`:btn("pick","",0,1)),
 order:()=>{const o={p:TIER[S.tier][0],x:som(PRICE[S.tier])},m=t("pre_msg",o),h=t("pre_h",o),tail=`<p class="msg" id="cp" role="status"></p><p>${link("del","ask")}</p>`;
   if(online)return ordered?plain(h,`<p class="info" role="status">${t("con_ok")}</p>${tail}`,btn("w_back","toresult",1)):plain(h,`<p>${t("pre_p2")}</p><label class="field">${t("con_l")}<input id="contact" autocomplete="off" maxlength="32" placeholder="${t("con_ph")}"></label>${tail}`,btn("con_go","order"));
@@ -146,60 +166,61 @@ const locked=()=>`<div class="lock"><h3>${t("lock_h")}</h3><p>${t("lock_p")}</p>
 const head=(h,p="")=>`<h1>${two(h)}</h1>${p?`<p class="lead">${p}</p>`:""}`;
 const eyeTip=ft=>[[t("liner"),L(FEAT.lift[ft.lift])],[t("shadow"),L(FEAT.set[ft.set])]];
 const demoTip=k=>{const f=FACE[SAMPLE.shape],ft=traits(SAMPLE.m);return{face:L(f[1]),eyes:L(FEAT.lift[ft.lift]),brows:L(f[2]),cheeks:L(f[3]),lips:L(FEAT.lips[ft.lips])}[k]};
+const sub=(h,p="")=>`<h2>${two(h)}</h2>${p?`<p class="lead">${p}</p>`:""}`;
 const SHOW={ // one part of the face each
-  face(m){const f=FACE[S.shape];return head(t("is_face",{x:L(f[0])}),L(f[1]))+stats([[t("m_len"),m.long.toFixed(2)],[t("m_fore"),m.fore.toFixed(2)],[t("m_cheek"),"1.00"],[t("m_jaw"),m.jaw.toFixed(2)]])+`<p class="note">${t("m_note")}</p>`},
-  eyes(m,ft){return head(t("e_"+ft.lift))+stats([[t("m_tilt"),(m.lift>0?"+":"")+m.lift.toFixed(0)+"°"],[t("m_set"),m.set.toFixed(2)]])+`<p class="note">${t("m_set_n")}</p>`+(OPEN_REPORTS?tipsOf(eyeTip(ft)):locked())},
-  brows(){return head(t("b_t"))+tipsOf([1,2,3].map(i=>[i,t("b_"+i)])).replace("steps","steps num")+(OPEN_REPORTS?tipsOf([[t("b_s"),L(FACE[S.shape][2])]]):locked())},
-  cheeks(){return head(t("c_t"))+(OPEN_REPORTS?tipsOf([[t("blushp"),L(FACE[S.shape][3])],[t("contp"),L(FACE[S.shape][4])]]):locked())},
-  lips(m,ft){const c=lipNow();return head(t("i_"+ft.lips))+stats([[t("m_up"),m.upper.toFixed(2)]])+(OPEN_REPORTS?tipsOf([[t("i_tip"),L(FEAT.lips[ft.lips])]])+`<div class="tint"><i style="background:${C[c][0]}"></i><div><small>${t("i_col")}</small><b>${cn(c)}</b></div></div>`:locked())},
-  skin(){const r=R();return head(t("s_t",{x:L(UT[r.u])}),t("s_p"))+stats([[t("depth"),r.d+" / 10"],[t("season"),L(SEASON[r.season][0])],[t("conf"),Math.round(r.conf*100)+"%"]])+`<p class="note">${t("conf_n")}</p>`}
+  face(m){const f=FACE[S.shape];return sub(t("is_face",{x:L(f[0])}),L(f[1]))+stats([[t("m_len"),m.long.toFixed(2)],[t("m_fore"),m.fore.toFixed(2)],[t("m_cheek"),"1.00"],[t("m_jaw"),m.jaw.toFixed(2)]])+`<p class="note">${t("m_note")}</p>`},
+  eyes(m,ft){return sub(t("e_"+ft.lift))+stats([[t("m_tilt"),(m.lift>0?"+":"")+m.lift.toFixed(0)+"°"],[t("m_set"),m.set.toFixed(2)]])+`<p class="note">${t("m_set_n")}</p>`+(OPEN_REPORTS?tipsOf(eyeTip(ft)):"")},
+  brows(){return sub(t("b_t"))+tipsOf([1,2,3].map(i=>[i,t("b_"+i)])).replace("steps","steps num")+(OPEN_REPORTS?tipsOf([[t("b_s"),L(FACE[S.shape][2])]]):"")},
+  cheeks(){return sub(t("c_t"))+(OPEN_REPORTS?tipsOf([[t("blushp"),L(FACE[S.shape][3])],[t("contp"),L(FACE[S.shape][4])]]):"")},
+  lips(m,ft){const c=lipNow();return sub(t("i_"+ft.lips))+stats([[t("m_up"),m.upper.toFixed(2)]])+(OPEN_REPORTS?tipsOf([[t("i_tip"),L(FEAT.lips[ft.lips])]])+`<div class="tint"><i style="background:${C[c][0]}"></i><div><small>${t("i_col")}</small><b>${cn(c)}</b></div></div>`:"")},
+  skin(){const r=R();return sub(t("s_t",{x:L(UT[r.u])}),t("s_p"))+stats([[t("depth"),r.d+" / 10"],[t("season"),L(SEASON[r.season][0])],[t("conf"),Math.round(r.conf*100)+"%"]])+`<p class="note">${t("conf_n")}</p>`}
 };
-const IDEA={ // one change each
-  haircolor(){const now=hairNow(),h=HAIRC[now];return head(t("hc_h"))+`<div class="dots">${hairList().map(k=>`<button data-hair="${k}" aria-label="${cnH(k)}" aria-pressed="${k==now}" style="background:${HAIRC[k][0]}"></button>`).join("")}<span>${cnH(now)}</span></div><p class="lead">${t(h[4]?"hc_light":"hc_dark")}</p><p class="note" role="status">${face?t(face.hair===undefined?"hc_wait":face.hair?"hc_note":"hc_none"):""}</p>`+(OPEN_REPORTS?tipsOf([[t("hair_c"),L(SEASON[R().season][5])],[t("i_step"),t("i_step1")],[t("i_patch"),t("i_patch1")]]):locked())},
-  cut(){const h=SUITS[S.shape],one=k=>`<figure>${pic("h_"+k)}<figcaption><b>${L(HAIRN[k][0])}</b>${L(HAIRN[k][1])}</figcaption></figure>`,sc=HAIRN[SCARF[S.shape]];
-    return head(t("h_t"))+pills("scarf",[["",t("h_hair")],["1",t("h_scarf")]],S.scarf?"1":"")+(S.scarf?`<div class="hair"><figure>${pic("h_scarf")}<figcaption><b>${L(sc[0])}</b>${L(sc[1])}</figcaption></figure></div>`:`<div class="hair">${h.slice(0,OPEN_REPORTS?3:1).map(one).join("")}</div>`+(OPEN_REPORTS?`<div class="tint">${pic("h_"+h[3])}<div><small>${t("less")}</small><b>${L(HAIRN[h[3]][0])}</b></div></div>`:locked()))},
-  brows(){return head(t("br_h"))+(OPEN_REPORTS?tipsOf([[t("br_1"),L(FACE[S.shape][2])],[t("br_2"),t("br_2p")],[t("br_3"),t("br_3p")]]):locked())},
-  skin(){return head(t("sk_h"),t("sk_p"))+(OPEN_REPORTS?tipsOf([1,2,3,4].map(i=>[t("sk_"+i),t("sk_"+i+"p")])):locked())},
-  details(){return head(t("de_h"))+(OPEN_REPORTS?tipsOf(WEAR[S.shape].map((x,i)=>[t("de_"+(i+1)),L(x)])):locked())}
-};
+const scarfNow=()=>{const l=SEASON[R().season][1];return l.includes(S.scarf)?S.scarf:l[0]};
 const cnH=k=>uzfix(HAIRC[k][li()+1]);
-/* finds her hair once, the first time she opens hair color */
-async function findHair(){const f=face;if(!f||f.hair!==undefined||f.looking)return;f.looking=true;let h=null;try{h=await Scan.hair(f.cv)}catch{}f.hair=h;if(face==f&&S.v=="result"&&S.tab=="ideas"&&S.idea=="haircolor")upd()}
+/* finds her hair once, when the report opens */
+async function findHair(){const f=face;if(!f||f.hair!==undefined||f.looking)return;f.looking=true;let h=null;try{h=await Scan.hair(f.cv)}catch{}f.hair=h;if(face==f&&S.v=="result"&&/face|hair/.test(S.tab))upd()}
 const prod=(p,x="")=>`<a href="${p.url}" target="_blank" rel="noopener">${title(p)}</a><span>${som(p.price)}, ${storeName(p.store)}${x}</span>`;
+const card=(k,html)=>`<section class="card">${face?view(k):""}<div>${html}</div></section>`;
+const dots=(attr,l,on,hex,name)=>`<div class="dots">${l.map(k=>`<button data-${attr}="${k}" aria-label="${name(k)}" aria-pressed="${k==on}" style="background:${hex(k)}"></button>`).join("")}<span>${name(on)}</span></div>`;
+const gone=()=>`<div class="gone"><h2>${two(t("gone_h"))}</h2><p>${t("gone_p")}</p>${btn("again","scan")}</div>`;
 const TAB={
-face(){const m=S.scan.m;return`<section>${pills("part",PARTS.map(k=>[k,t("p_"+k)]),S.part,"parts")}${SHOW[S.part](m,traits(m))}</section>`},
-ideas(){if(S.idea=="haircolor")findHair();return`<section>${pills("idea",IDEAS.map(k=>[k,t("id_"+k)]),S.idea,"parts")}${IDEA[S.idea]()}</section>`},
+/* the answer first: her face before and after, then what changed, then why */
+face(){const m=S.scan.m,ft=traits(m),now=hairNow(),g=picks("foundation")[0],col=SEASON[R().season][1],go=(tab,hex,k,v)=>`<li><button data-tab="${tab}"><i style="background:${hex}"></i><span><b>${t(k)}</b>${v}</span></button></li>`;
+  return`<section class="top">${face?pair("all"):gone()}<div><h1>${t("rs_h")}</h1><p class="lead">${t("rs_p")}</p><ul class="what">${go("hair",HAIRC[now][0],"id_haircolor",cnH(now))}${go("makeup",C[lipNow()][0],"t_makeup",cn(lipNow()))}${g?go("shades",g.p.hex,"found",OPEN_REPORTS?title(g.p):t("sh_two")):""}${go("color",C[col[0]][0],"wear",col.slice(0,3).map(cn).join(", "))}</ul><p class="note" role="status">${t(face&&face.hair===null?"hc_none":"rs_n")}</p></div></section>
+  ${PARTS.map(k=>card(k,SHOW[k](m,ft))).join("")}${OPEN_REPORTS?`<section class="txt"><h2>${two(t("sk_h"))}</h2><p class="lead">${t("sk_p")}</p>${tipsOf([1,2,3,4].map(i=>[t("sk_"+i),t("sk_"+i+"p")]))}</section>`:`<section class="txt">${locked()}</section>`}`},
+hair(){const now=hairNow(),h=HAIRC[now],st=SUITS[S.shape],sc=HAIRN[SCARF[S.shape]],col=SEASON[R().season][1],one=k=>`<figure>${pic("h_"+k)}<figcaption><b>${L(HAIRN[k][0])}</b>${L(HAIRN[k][1])}</figcaption></figure>`;
+  return`<section class="top">${face?face.hair===null?`<div class="two one">${view("hr0")}</div>`:pair("hr",cnH(now)):gone()}<div><h1>${two(t("hc_h"))}</h1>${dots("hair",hairList(),now,k=>HAIRC[k][0],cnH)}<p class="lead">${t(h[4]?"hc_light":"hc_dark")}</p><p class="note" role="status">${face?t(face.hair===undefined?"hc_wait":face.hair?"hc_note":"hc_none"):""}</p>${OPEN_REPORTS?tipsOf([[t("i_step"),t("i_step1")],[t("i_patch"),t("i_patch1")]]):""}</div></section>
+  <section class="txt"><h2>${two(t("h_t"))}</h2><div class="hair">${st.slice(0,OPEN_REPORTS?3:1).map(one).join("")}</div>${OPEN_REPORTS?`<p class="note">${t("less")}: ${L(HAIRN[st[3]][0])}</p>`:""}</section>
+  <section class="card" id="scarf">${scarfView(scarfNow(),S.sample?0:1)}<div><h2>${two(t("sf_h"))}</h2>${tipsOf([[L(sc[0]),L(sc[1])]])}<b class="lab">${t("sf_c")}</b>${dots("scarf",col,scarfNow(),k=>C[k][0],cn)}</div></section>${OPEN_REPORTS?"":`<section class="txt">${locked()}</section>`}`},
 makeup(){const s=SEASON[R().season],ft=traits(S.scan.m),f=FACE[S.shape],lips=LIPS[temp()],now=lipNow();
   const row=(k,hex,name,tip,cat)=>{const p=cat&&makeup(cat);return`<article><i style="background:${hex}"></i><div><b>${t(k)}${name?`, ${name}`:""}</b><p>${tip}</p>${cat?p?`<div class="buy">${prod(p)}</div>`:`<small>${t("noprod")}</small>`:""}</div></article>`};
-  return`<section>${head(t("mk_t"),L(s[4]))}${pills("look",["day","evening"].map(k=>[k,t(k=="day"?"mk_day":"mk_eve")]),S.look)}<b class="lab">${t("mk_lip")}</b><div class="dots">${lips.map(k=>`<button data-lip="${k}" aria-label="${cn(k)}" aria-pressed="${k==now}" style="background:${C[k][0]}"></button>`).join("")}<span>${cn(now)}</span></div></section>
-  <section><h2>${two(t("mk_how"))}</h2>${OPEN_REPORTS?`<div class="mk">${row("brow","#5a4036","",L(f[2]))}${row("eye",C[s[3][3]][0],cn(s[3][3]),L(FEAT.set[ft.set])+" "+L(FEAT.lift[ft.lift]),"eyeshadow")}${row("blush",C[s[3][0]][0],cn(s[3][0]),L(f[3]),"blush")}${row("bronz",C[s[3][1]][0],cn(s[3][1]),L(f[4]),"bronzer")}${row("lip",C[now][0],cn(now),L(FEAT.lips[ft.lips]),"lip")}</div>`:locked()}</section>`},
+  return`<section class="top">${face?pair("mk",t(S.look=="day"?"mk_day":"mk_eve")):gone()}<div><h1>${two(t("mk_t"))}</h1><div class="seg">${["day","evening"].map(k=>`<button data-look="${k}" aria-pressed="${S.look==k}">${t(k=="day"?"mk_day":"mk_eve")}</button>`).join("")}</div><p class="lead">${t(S.look=="day"?"mk_day_p":"mk_eve_p")}</p><b class="lab">${t("mk_lip")}</b>${dots("lip",lips,now,k=>C[k][0],cn)}</div></section>
+  <section class="txt"><h2>${two(t("mk_how"))}</h2>${OPEN_REPORTS?`<div class="mk">${row("brow","#5a4036","",L(f[2]))}${row("eye",C[s[3][3]][0],cn(s[3][3]),L(FEAT.set[ft.set])+" "+L(FEAT.lift[ft.lift]),"eyeshadow")}${row("blush",C[s[3][0]][0],cn(s[3][0]),L(f[3]),"blush")}${row("bronz",C[s[3][1]][0],cn(s[3][1]),L(f[4]),"bronzer")}${row("lip",C[now][0],cn(now),L(FEAT.lips[ft.lips]),"lip")}</div>`:locked()}</section>`},
 shades(){const r=R(),mine=skin(r.d,r.u),open=OPEN_REPORTS;
   const row=cat=>`<h2>${t(WORD[cat])}</h2><div class="cards">`+picks(cat).map(({p,why,far},i)=>`<article class="shade"><div class="pair"><span style="background:${mine}">${t("you")}</span><span style="background:${p.hex}">${cat=="foundation"?i+1:""}</span></div><div class="inf"><small>${t(i?"test":"best")}</small>${open?`<a href="${p.url}" target="_blank" rel="noopener">${title(p)}</a>`:`<b class="blur" aria-hidden="true">xxxxxxxx xxxx 000</b>`}<span>${som(p.price)}, ${storeName(p.store)}${finName(p)}</span>${why?`<small>${whyText(why,p)}</small>`:""}${far?`<small class="warn">${t("far")}</small>`:""}</div></article>`).join("")+`</div>`;
-  return`<section>${head(t("sh_t"),t("sh_p"))}</section>
-  <section>${row("foundation")}<p class="info">${t("jaw")}</p>${row("concealer")}<details class="set"><summary>${t("filter")}<small>${[finList(),budList(),stoList()].map((l,i)=>l.find(o=>o[0]==["finish:"+S.a.finish,"budget:"+S.a.budget,"store:"+S.a.store][i])?.[1]).concat(S.brands).filter(Boolean).join(", ")}</small></summary>${prefs()}<b class="lab">${t("brands")}</b>${pills("brand",[["",t("br_all")],...brandList().map(b=>[b,b])],S.brands.length?S.brands:[""])}</details></section>
-  ${open?`<section><h2>${t("re_q")}</h2>${S.adj?`<p>${t("re_d")}</p>`:`<p>${t("re_p")}</p>${pills("adj",["light","dark","yellow","pink"].map(x=>[x,t(x)]),"")}`}<p class="note">${t("src")}</p></section>`:`<section>${locked()}<p class="note">${t("src")}</p></section>`}`},
+  return`<section class="top">${face?`<div class="two one">${view("shades")}</div>`:gone()}<div>${head(t("sh_t"),t("sh_p"))}</div></section>
+  <section class="txt">${row("foundation")}<p class="info">${t("jaw")}</p>${row("concealer")}<details class="set"><summary>${t("filter")}<small>${[finList(),budList(),stoList()].map((l,i)=>l.find(o=>o[0]==["finish:"+S.a.finish,"budget:"+S.a.budget,"store:"+S.a.store][i])?.[1]).concat(S.brands).filter(Boolean).join(", ")}</small></summary>${prefs()}<b class="lab">${t("brands")}</b>${pills("brand",[["",t("br_all")],...brandList().map(b=>[b,b])],S.brands.length?S.brands:[""])}</details></section>
+  ${open?`<section class="txt"><h2>${t("re_q")}</h2>${S.adj?`<p>${t("re_d")}</p>`:`<p>${t("re_p")}</p>${pills("adj",["light","dark","yellow","pink"].map(x=>[x,t(x)]),"")}`}<p class="note">${t("src")}</p></section>`:`<section class="txt">${locked()}<p class="note">${t("src")}</p></section>`}`},
 color(){const s=SEASON[R().season],now=S.out||s[1][0],row=l=>`<div class="pal">${l.map(k=>`<button data-out="${k}" aria-pressed="${k==now}"><i style="background:${C[k][0]}"></i>${cn(k)}</button>`).join("")}</div>`,rest=["white","ivory","camel","mustard","orange","terracotta","burgundy","fuchsia","rose","lavender","royal","navy","teal","emerald","olive","black"].filter(k=>!s[1].includes(k)&&!s[2].includes(k));
-  return`<section>${head(L(s[0]),t("co_p"))}<p class="info" role="status"><b>${cn(now)}.</b> ${s[1].includes(now)?t("o_y"):s[2].includes(now)?t("o_n",{c:cn(s[1][0])}):t("o_m")}</p><h3>${t("co_yes")}</h3>${row(s[1])}<h3>${t("co_no")}</h3>${row(s[2])}${OPEN_REPORTS?`<details><summary>${t("co_all")}</summary>${row(rest)}</details>`:""}</section>`}
+  return`<section class="top">${face?`<div class="two one tall">${view("drape")}</div>`:gone()}<div>${head(t("wear"),t("co_p"))}<p class="info" role="status"><b>${cn(now)}.</b> ${s[1].includes(now)?t("o_y"):s[2].includes(now)?t("o_n",{c:cn(s[1][0])}):t("o_m")}</p><h3>${t("co_yes")}</h3>${row(s[1])}<h3>${t("co_no")}</h3>${row(s[2])}${OPEN_REPORTS?`<details><summary>${t("co_all")}</summary>${row(rest)}</details>`:""}</div></section>${OPEN_REPORTS?`<section class="txt"><h2>${two(t("de_h"))}</h2>${tipsOf(WEAR[S.shape].map((x,i)=>[t("de_"+(i+1)),L(x)]))}</section>`:""}`}
 };
-function panel(){ // everything under the picture. The picture itself stays, so it can move
-  $("#panel").innerHTML=TAB[S.tab]()+`<section class="end">${S.sample?btn("sam_go","scan"):btn("share","share")}<p class="note">${FACE_API||S.sample?"":t("demo")}</p>${S.sample?"":`<p>${link("again","scan")} ${link("again_all","restart")} ${link("del","ask")}</p>`}</section>`;
-  document.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-current",b.dataset.tab==S.tab));
-  $("#over").innerHTML=!face?`<div class="gone"><h2>${two(t("gone_h"))}</h2><p>${t("gone_p")}</p>${btn("again","scan")}</div>`:S.tab=="makeup"?cmp():S.tab=="ideas"&&(S.idea=="brows"||(S.idea=="haircolor"&&face.hair))?cmp("n_now","n_idea"):"";
-  $("#over").style.setProperty("--x",splitAt*100+"%");if(face&&eye)showFace(eye);
+function panel(){
+  if(!TAB[S.tab])S.tab="face";findHair();
+  $("#panel").innerHTML=TAB[S.tab]()+`<section class="txt end">${S.sample?btn("sam_go","scan"):btn("share","share")}<p class="note">${FACE_API||S.sample?"":t("demo")}</p>${S.sample?"":`<p>${link("again","scan")} ${link("again_all","restart")} ${link("del","ask")}</p>`}</section>`;
+  document.querySelectorAll(".tabs [data-tab]").forEach(b=>b.setAttribute("aria-current",b.dataset.tab==S.tab));
+  fillScarf($("#panel"));if(face)fillViews($("#panel"),face,{m:S.scan.m,shape:S.shape},SEE);
 }
-const cmp=(l="bare",r="made",at=splitAt)=>`<em>${t(l)}</em><em class="r">${t(r)}</em><input type="range" class="split" min="0" max="100" value="${at*100}" aria-label="${t("slide")}"><u></u>`;
 
 /* ---------- moving between screens ---------- */
-let demo1=null,demo2=null;
-const SHOW2=l=>l=="hair"?{mode:"hair",split:.5,part:"haircolor",hex:HAIRC.chestnut[0]}:({mode:"makeup",split:.5,part:"makeup",look:l,blush:"#d98f78",contour:"#b08a6c",lip:l=="day"?C.nude[0]:C.brick[0],eye:"#a5714e",m:SAMPLE.m,shape:SAMPLE.shape});
+let demo1=null;
 function draw(top){
   document.documentElement.lang=lang;if(!V[S.v]||(S.v!="hello"&&S.v!="scan"&&S.v!="camera"&&!S.scan))S.v="hello";
   if(/^(q|map)$/.test(S.v)&&!face)S.v=S.done?"result":"scan";
   app.innerHTML=V[S.v]();app.className="is-"+S.v;eye=null;
   if(top)scrollTo({top:0,behavior:"instant"});
-  if(S.v=="hello")getSample().then(f=>{if(S.v!="hello"||!$("#v1"))return;demo1=Viewer($("#v1"),f);demo1.show("eyes",{m:SAMPLE.m,shape:SAMPLE.shape,label});
-    const c=$("#v2");c.innerHTML=`<div class="fill"></div>${cmp("n_now","n_idea",.5)}`;demo2=Viewer(c.firstChild,f);demo2.show("haircolor",SHOW2("hair"))}).catch(()=>{});
-  if((S.v=="result"||S.v=="q")&&face){eye=Viewer($("#eye"),face,()=>[10,10]);if(S.v=="q")plainQ(),showFace(eye,{part:Q_AT[steps()[S.i]]})}
+  if(S.v=="hello")fillScarf(app);if(S.v=="hello")getSample().then(f=>{if(S.v!="hello"||!$("#v1"))return;demo1=Viewer($("#v1"),f);demo1.show("eyes",{m:SAMPLE.m,shape:SAMPLE.shape,label});
+    fillViews(app,f,{m:SAMPLE.m,shape:SAMPLE.shape},SEE0)}).catch(()=>{});
+  if(S.v=="q"&&face){eye=Viewer($("#eye"),face,()=>[10,10]);plainQ();showFace(eye,{part:Q_AT[steps()[S.i]]})}
   if(S.v=="result"){panel();if(!face&&S.sample)getSample().then(f=>{face=f;if(S.v=="result")draw()}).catch(()=>{})}
   if(S.v=="map")mapping();if(S.v=="camera")camera();
   if(tg)S.v=="hello"?tg.BackButton.hide():tg.BackButton.show();
@@ -215,7 +236,7 @@ addEventListener("popstate",e=>{const s=e.state;if(!s)return go("hello",1);S.i=s
 function next(){const l=steps();if(S.i>=l.length-1)return finish();S.i++;push();save();ask2()}
 function ask2(){$(".sheet").innerHTML=sheet();plainQ();$(".sheet").scrollTop=0;showFace(eye,{part:Q_AT[steps()[S.i]]})} // same picture, next question
 const plainQ=()=>$(".ask").classList.toggle("bare",!LOOKS.includes(steps()[S.i]));
-function finish(){S.done=true;S.tab="face";S.part="face";store().catch(()=>{});go("result")}
+function finish(){S.done=true;S.tab="face";store().catch(()=>{});go("result")}
 function wipeLocal(){Scan.stop();face=null;scanning=note="";ordered=false;S=fresh()}
 
 /* ---------- the map: points appear on her face from top to bottom ---------- */
@@ -277,7 +298,8 @@ const own=()=>{const d=load()?.S;return d?.done&&!d.sample?d:null};
 const ACT={
   home(){go("hello")},
   scan(){note="";if(S.sample){const d=own();S=d?{...fresh(),...d}:{...fresh(),key:S.key};face=null}go("scan")},
-  sample(){const key=S.key||load()?.S?.key;S={...fresh(),sample:true,done:true,key,shape:SAMPLE.shape,scan:{depth:SAMPLE.depth,lean:SAMPLE.lean,hex:SAMPLE.hex,m:SAMPLE.m},a:{vein:"mix",metal:"both",sun:"tan",hair:"dbrown",eye:"brown",fshade:4,fail:"fits",finish:"satin",budget:"middle",store:"both"}};face=null;getSample().then(f=>{face=f;go("result")}).catch(()=>go("result"))},
+  scarf(){ACT.sample().then(()=>{S.tab="hair";save();panel();$("#scarf")?.scrollIntoView({block:"center"})})},
+  sample(){const key=S.key||load()?.S?.key;S={...fresh(),sample:true,done:true,key,shape:SAMPLE.shape,scan:{depth:SAMPLE.depth,lean:SAMPLE.lean,hex:SAMPLE.hex,m:SAMPLE.m},a:{vein:"mix",metal:"both",sun:"tan",hair:"dbrown",eye:"brown",fshade:4,fail:"fits",finish:"satin",budget:"middle",store:"both"}};face=null;return getSample().then(f=>{face=f;go("result")}).catch(()=>go("result"))},
   resume(){const d=own();if(d){const keep=face&&!S.sample;S={...fresh(),...d};if(!keep)face=null;S.tab="face";go("result")}},
   restart(){const key=S.key;wipeLocal();S.key=key;go("scan")},back(){history.length>1&&history.state?history.back():go("hello",1)},
   next,finish,camera(){go("camera")},nofound(){delete S.a.fshade;S.a.fail="none";next()},
@@ -289,7 +311,7 @@ const ACT={
     const k=S.key||load()?.S?.key;if(online&&k){S.key=k;try{await saving.catch(()=>{});await call("DELETE","profile")}catch(e){if(e.status!=401)return say("del_err")}}
     dlg.close();wipeLocal();try{for(const n of["rangim","rangim2","rangim3"])localStorage.removeItem(n)}catch{}go("hello")}
 };
-const upd=()=>{const o=$("details")?.open,y=scrollY,py=$("#panel").scrollTop;panel();if(o&&$("details"))$("details").open=true;scrollTo({top:y,behavior:"instant"});$("#panel").scrollTop=py};
+const upd=()=>{const o=[...document.querySelectorAll("#panel details")].map(d=>d.open),y=scrollY;panel();document.querySelectorAll("#panel details").forEach((d,i)=>d.open=!!o[i]);scrollTo({top:y,behavior:"instant"})};
 const changed=()=>{save();store().catch(()=>{});upd()};
 const mark=(b)=>b.parentNode.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x==b));
 document.addEventListener("click",e=>{
@@ -297,15 +319,13 @@ document.addEventListener("click",e=>{
   if(d.act)ACT[d.act]();
   else if(d.lang){lang=d.lang;const y=scrollY;if(!/hello|scan/.test(S.v))save();draw();scrollTo({top:y,behavior:"instant"})}
   else if(d.demo){mark(b);demo1?.show(d.demo,{m:SAMPLE.m,shape:SAMPLE.shape,label});$("#demotip").textContent=demoTip(d.demo)}
-  else if(d.when){mark(b);const o=SHOW2(d.when);demo2?.show(o.part,{...o,split:+$(".split").value/100||.001})}
   else if(d.ans){S.a[d.k]=d.ans;next()}
   else if(d.pick){const[k,v]=d.pick.split(":");S.a[k]=v;save();ask2()}
   else if(d.tone||d.fail){if(S.a.fail=="none")delete S.a.fail;if(d.tone)S.a.fshade=+d.tone;else S.a.fail=d.fail;S.a.fshade&&S.a.fail?next():ask2()}
   else if(d.scan){S.scan.depth=+d.scan;save();ask2()}
-  else if(d.tab){if(S.tab==d.tab)return;S.tab=d.tab;splitAt=.5;push();save();panel();scrollTo({top:0,behavior:"instant"});$("#panel").scrollTop=0}
-  else if(d.part||d.idea){if(d.part)S.part=d.part;else{S.idea=d.idea;splitAt=.5}save();const x=$(".parts").scrollLeft,y=scrollY;panel();const r=$(".parts"),on=r.querySelector("[aria-pressed=true]");r.scrollLeft=x;r.scrollTo({left:on.offsetLeft-r.clientWidth/2+on.offsetWidth/2,behavior:"smooth"});scrollTo({top:y,behavior:"instant"})}
+  else if(d.tab){if(S.tab==d.tab)return;S.tab=d.tab;push();save();panel();scrollTo({top:0,behavior:"instant"})}
   else if(d.hair){S.hair=d.hair;save();upd()}
-  else if("scarf" in d){S.scarf=!!d.scarf;save();upd()}
+  else if(d.scarf){S.scarf=d.scarf;save();upd()}
   else if(d.look){S.look=d.look;S.lip=null;save();upd()}
   else if(d.lip){S.lip=d.lip;save();upd()}
   else if(d.out){S.out=d.out;save();upd();scrollTo({top:0,behavior:"smooth"})}
@@ -315,7 +335,6 @@ document.addEventListener("click",e=>{
   else if(d.adj){S.adj=d.adj;changed()}
 });
 document.addEventListener("change",e=>{if(e.target.id=="facefile"&&e.target.files[0])photo(e.target.files[0])});
-document.addEventListener("input",e=>{if(!e.target.matches(".split"))return;const v=e.target.value/100;e.target.parentNode.style.setProperty("--x",v*100+"%");if(S.v!="hello")splitAt=v||.001;(S.v=="hello"?demo2:eye)?.split(v||.001)});
 addEventListener("pagehide",()=>Scan.stop());
 /* ---------- inside Telegram the same site opens as a mini-app ---------- */
 if(/tgWebApp/.test(location.hash)||window.TelegramWebviewProxy){
