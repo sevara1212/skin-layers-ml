@@ -49,11 +49,11 @@ No table holds a photo. A profile is opened with a secret token kept on her phon
 4. Apply migrations and the seed to D1:
 
 ```bash
-npx wrangler d1 migrations apply DB --remote
+npx wrangler d1 migrations apply rangim --remote
 ```
 
 ```bash
-npx wrangler d1 execute DB --remote --file=server/seed.sql
+npx wrangler d1 execute rangim --remote --file=server/seed.sql
 ```
 
 Product photos in `site/img/p/` are small copies of M Cosmetic's own product pictures. Ask M Cosmetic for permission before the site goes public.
