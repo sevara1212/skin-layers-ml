@@ -358,6 +358,3 @@ const boot=d=>{const l=load();if(l?.lang)lang=l.lang;if(d?.S?.a){S={...fresh(),.
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
 }
 
-/* temporary: pick one of the five looks */
-const VERS=["Gul","Toza","Anor","Shaftoli","Zaytun","Binafsha"];const setV=v=>{document.documentElement.dataset.v=v;try{localStorage.rangimV=v}catch(e){};document.getElementById("vers").innerHTML="Dizayn:"+VERS.map((n,i)=>`<button data-v="${i}" aria-pressed="${i==v}">${i+1}. ${n}</button>`).join("")};
-document.getElementById("vers").addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(b)setV(+b.dataset.v)});setV(+(new URLSearchParams(location.search).get("v")??(()=>{try{return localStorage.rangimV}catch(e){}})()??1));

@@ -69,11 +69,9 @@ If the API is on another address, it must allow requests from your site.
 
 The woman in `img/` is not a real person. `face.webp` was generated with Canva AI. Every other picture of her was made from that one photo with an image-editing model (FLUX.2 klein on Cloudflare Workers AI, through the private `rangim-studio` Worker): `p_day`, `p_wed`, `p_after`, `p_brow` (makeup, full result, brows), `c_*` (hair colors), `hl_*` (the same colors with highlights), `h_*` (hairstyles) and `scarf` (headscarf, recolored in the browser with `scarf_mask`). Every picture is built on the one original photo. "Before" (`face.webp`, `p_base`) is that photo with slightly untidy brows and less even skin blended in. Every "after" keeps her original face and brows pixel for pixel; skin evening, blush, contour and lip color are mixed from her own skin color, and only the hair comes from the image model. The wall was recolored to a light neutral afterwards.
 
-## Looks
+## Look
 
-`styles.css` holds six looks (`html[data-v="0"]` to `"5"`), chosen with the temporary "Dizayn" strip at the top or `?v=N`. Once one is picked, delete the strip (`#vers`) and the other five blocks. The page footer says the pictures are AI-made.
-
-Don't present her as a customer or show her pictures as real results.
+Black and white: grey page, white cards, black buttons and tab bar, Geologica headings. Color comes only from the photos and the swatches. The tokens are the `:root` block near the end of `styles.css`.
 
 ## Example photos and a visitor's own photo
 
