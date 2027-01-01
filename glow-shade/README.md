@@ -71,7 +71,7 @@ The woman in `img/` is not a real person. `face.webp` was generated with Canva A
 
 ## Home page
 
-It explains the offer in order: the promise ("Find your best look") with the drag before/after, how it works in three steps, what the report holds (six tiles: makeup, hair, brows, headscarf, foundation shade, clothing colors), the face analysis demo, the headscarf block, prices and questions. The header is one floating glass capsule with the scan button on wide screens.
+Section order follows the Qoves site, with our own wording: header with section links and the scan button; promise with drag before/after, two buttons and four trust pills; example before/after pairs; old way vs with Rangim; face analysis demo; what we take into account; what is in the report (six tiles); how it works in three steps; headscarf; prices as three cards; two reassurance cards (no score, photo stays on the phone); questions; closing call to scan.
 
 ## Look
 
