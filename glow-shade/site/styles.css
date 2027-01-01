@@ -378,3 +378,11 @@ details{border-radius:18px;margin-bottom:8px;padding:0 18px}.thin details:last-o
 .hero{padding:12px 12px 0}
 @media(max-width:999px){.tabs{background:#ffffff52!important;-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);border-top:var(--edge)}}
 @media(min-width:760px){.how ol{gap:14px}}
+/* white again: white page, the soft gradient from the first glass version behind frosted white panels */
+:root{--ink:#121214;--soft:#62626a;--page:#fff;--card:#ffffff99;--line:#12121420;--anor:#121214;--blush:#eeeef0;--tab:#fff;--tabfg:#62626a;--edge:1px solid #ffffffd9}
+html{background:#f6f6f7}
+body::before{inset:0;filter:none;background:radial-gradient(60vmax 50vmax at 8% 0%,#fff 0,#fff0 70%),radial-gradient(52vmax 46vmax at 100% 14%,#f3d9cf 0,#f3d9cf00 68%),radial-gradient(56vmax 50vmax at 0% 64%,#d9dcec 0,#d9dcec00 70%),radial-gradient(50vmax 46vmax at 96% 98%,#f0dfd6 0,#f0dfd600 70%),#f6f6f7}
+.nav::before{background:#ffffff8c}.tabs{background:none!important}
+.half.flip,#panel .top>div:last-child,.vs .now,.band,.plans .pick{--ink:#121214;--soft:#62626a;--line:#12121420;--anor:#121214;--blush:#eeeef0}
+.ghost,.pills button,.seg{background:#ffffff99}
+@media(max-width:999px){.tabs{background:#ffffffa6!important}}

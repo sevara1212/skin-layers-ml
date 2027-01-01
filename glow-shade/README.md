@@ -75,7 +75,7 @@ Section order follows the Qoves site, with our own wording: header with section 
 
 ## Look
 
-Glass: the example after photo, heavily blurred and veiled in the wall color, is the fixed backdrop; panels, header, tab bar and secondary buttons are frosted glass over it. Dark pill buttons, no shadows. One family, Geologica.
+White glass: a white page with a soft peach and blue-grey gradient fixed behind it; panels, header, tab bar and secondary buttons are frosted white glass. Black pill buttons, no shadows. One family, Geologica.
 
 ## Example photos and a visitor's own photo
 
