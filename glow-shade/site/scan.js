@@ -56,8 +56,20 @@ const Scan=(()=>{
   }
   const shrink=(src,w,h,cv=document.createElement("canvas"),max=480)=>{const k=Math.min(1,max/Math.max(w,h));cv.width=w*k;cv.height=h*k;cv.getContext("2d",{willReadFrequently:true}).drawImage(src,0,0,cv.width,cv.height);return cv};
   function stop(){cancelAnimationFrame(raf);clearTimeout(raf);stream?.getTracks().forEach(t=>t.stop());stream=null}
+  /* where her hair is, for trying hair colors. Loaded only when she opens that page */
+  let seg=null;
+  async function hair(src){
+    await(seg||(seg=(async()=>{
+      const base=new URL("scan/",document.baseURI).href,{ImageSegmenter,FilesetResolver}=await import(base+"vision_bundle.mjs"),files=await FilesetResolver.forVisionTasks(base.slice(0,-1)),r=await fetch(base+"hair_segmenter.bin");
+      if(!r.ok)throw Error("model "+r.status);
+      return ImageSegmenter.createFromOptions(files,{baseOptions:{modelAssetBuffer:new Uint8Array(await r.arrayBuffer()),delegate:"CPU"},runningMode:"IMAGE",outputCategoryMask:false,outputConfidenceMasks:true});
+    })().catch(e=>{seg=null;throw e})));
+    const r=(await seg).segment(src),m=r.confidenceMasks[r.confidenceMasks.length-1],a=m.getAsFloat32Array(),cv=document.createElement("canvas");cv.width=m.width;cv.height=m.height;
+    const x=cv.getContext("2d"),d=x.createImageData(m.width,m.height);let all=0;for(let i=0;i<a.length;i++){d.data[i*4+3]=a[i]*255;all+=a[i]}
+    x.putImageData(d,0,0);r.close();return all/a.length>.03?cv:null; // null: hair is covered or out of the picture
+  }
   return{
-    load,stop,
+    load,stop,hair,
     /* camera: tell(state, progress 0..1) on every frame; resolves with the reading */
     async live(video,tell){
       stop();

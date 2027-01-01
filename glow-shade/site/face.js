@@ -77,6 +77,15 @@ function paint(out,f,mode,o){
     if(eve)soft(size/200,"source-over",.45,y=>{y.fillStyle=o.lip;y.beginPath();run(y,LINE.lips,1,1);run(y,LINE.mouth,1,1);y.fill("evenodd")});
     soft(4,"soft-light",.4,y=>{for(const i of[117,346])glow(y,P(i),size*.12,size*.075,0,"#ffffff");glow(y,P(6),size*.022,size*.1,0,"#ffffff");glow(y,mid2(P(14),P(17),.45),size*.06,size*.016,0,"#ffffff")});
   }
+  if(mode=="hair"&&f.hair){ // new color, same light and shine: each pixel keeps its own brightness
+    const c=document.createElement("canvas"),y=c.getContext("2d");c.width=w;c.height=h;y.imageSmoothingQuality="high";y.drawImage(f.hair,0,0,w,h);const M=y.getImageData(0,0,w,h).data;
+    const I=x.getImageData(0,0,w,h),D=I.data,L=i=>.3*D[i]+.59*D[i+1]+.11*D[i+2],s=[];for(let i=0;i<D.length;i+=404)if(M[i+3]>200)s.push(L(i));
+    if(s.length>20){s.sort((a,b)=>a-b);const med=Math.max(10,s[s.length>>1]),rgb=[1,3,5].map(n=>parseInt(o.hex.slice(n,n+2),16));
+      for(let i=0;i<D.length;i+=4){const m=M[i+3]/255,l=L(i),inside=clamp((m-.8)/.18,0,1),a=clamp((m-.3)/.5,0,1)*(1-(1-inside)*clamp((l-med-12)/45,0,1))*(1-clamp((l-med-90)/60,0,1)); // at the edge, anything brighter than hair is wall or skin
+        if(a){const k=clamp((l/med)**.6,.35,1.2),g=Math.max(0,l-med*1.6)*.55;for(let n=0;n<3;n++)D[i+n]+=(Math.min(255,rgb[n]*k*.92+g)-D[i+n])*a*.86}}
+      x.putImageData(I,0,0)}
+  }
+  if(mode=="brows")soft(size/110,"multiply",.24,y=>{y.fillStyle="#3a2a24";for(const s of["R","L"]){const b=LINE["brow"+s].map(P),top=b.slice(0,5),low=b.slice(5),t=mid2(top[0],low[4],.5);run(y,[t,...top,...low],1);y.fill()}});
   if(mode=="shades"){ // both suggested shades, striped from the lower cheek to the jaw
     const right=dist(P(1),P(454))>=dist(P(1),P(234)),a=P(right?425:205),b=P(right?397:172),sg=right?1:-1;
     o.hex.forEach((c,n)=>{const s=(n-.5)*size*.15,p=[a[0]+s*.7+sg*size*.04,a[1]-s*sg*.1],q=[b[0]+s*.7-sg*size*.13,b[1]+size*.01-s*sg*.3];soft(size/170,"source-over",.93,y=>{y.lineWidth=size*.095;y.strokeStyle=c;y.beginPath();y.moveTo(...p);y.lineTo(...q);y.stroke()})});
@@ -122,7 +131,7 @@ function lines(f,part,m,shape){
   return{s,tags};
 }
 const LOOK_AT={ // points to bring into view, and how much air to leave around them
-  face:[[10,152,234,454],1.3],eyes:[[70,300,33,263,145,374],1.28],brows:[[70,300,105,334,2],1.3],cheeks:[[234,454,9,152],1.12],lips:[[61,291,0,17],2.1],skin:[[10,152,234,454],1.15],hair:[[],1],makeup:[[10,152,234,454],1.22],shades:[[234,454,6,152],1.1],color:[[],1]};
+  face:[[10,152,234,454],1.3],eyes:[[70,300,33,263,145,374],1.28],brows:[[70,300,105,334,2],1.3],cheeks:[[234,454,9,152],1.12],lips:[[61,291,0,17],2.1],skin:[[10,152,234,454],1.15],hair:[[],1],haircolor:[[],1],browfix:[[70,300,105,334,2],1.3],makeup:[[10,152,234,454],1.22],shades:[[234,454,6,152],1.1],color:[[],1]};
 
 /* one picture that moves: zooms to a part, draws lines, shows color */
 function Viewer(el,f,pad=()=>[0,0]){
@@ -134,11 +143,11 @@ function Viewer(el,f,pad=()=>[0,0]){
     if(ids.length){const q=ids.map(i=>mp(f.p,i,FACE_W,FACE_H)),xs=q.map(v=>v[0]),ys=q.map(v=>v[1]),a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...ys),d=Math.max(...ys);cx=(a+b)/2;cy=(c+d)/2;s=Math.max(cover,Math.min(w/((b-a)*air),(h-top-bot)/((d-c)*air),cover*3.2))}
     const tx=clamp(w/2-cx*s,w-FACE_W*s,0),ty=clamp(top+(h-top-bot)/2-cy*s,h-FACE_H*s,0);T0=[s,tx,ty];
     st.style.transform=`translate(${tx}px,${ty}px) scale(${s})`;cut();
-    [...tg.children].forEach((e,i)=>{const[q,,on]=tags[i];e.style.transform=`translate(${clamp(tx+q[0]*s,on?14:4,w-(on?14:e.offsetWidth+20))}px,${clamp(ty+q[1]*s,top+14,h-bot-14)}px)`});
+    [...tg.children].forEach((e,i)=>{const[q,,on]=tags[i];e.style.transform=`translate(${clamp(tx+q[0]*s,on?14:4,w-(on?14:e.offsetWidth+20))}px,${clamp(ty+q[1]*s,top+30,h-bot-14)}px)`});
   }
   const cut=()=>{mk.style.clipPath=split?`inset(0 0 0 ${clamp((el.clientWidth*split-T0[1])/T0[0],0,FACE_W)}px)`:"none"};
   const ro=new ResizeObserver(()=>{if(!el.isConnected)return ro.disconnect();st.classList.add("still");place();requestAnimationFrame(()=>st.classList.remove("still"))});ro.observe(el);
-  return{
+  return{f,
     split(v){split=v;cut()},
     show(to,o={}){ // o: m, shape, label(text), mode, paint options
       part=to;const g=lines(f,to,o.m,o.shape);svg.innerHTML=g.s;tags=g.tags;tg.innerHTML=tags.map(([,x,on])=>`<span class="${on?"on":""}">${o.label?o.label(x):x}</span>`).join("");

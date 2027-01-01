@@ -67,9 +67,13 @@ If the API is on another address, it must allow requests from your site.
 
 ## Photos
 
-The woman in `img/` is not a real person. She was generated with Canva AI: one portrait, nine hairstyles and a headscarf. The page footer says so.
+The woman in `img/` is not a real person. She was generated with Canva AI. The hairstyle and headscarf pictures (`h_*.webp`) still show an earlier generated model, so the page shows them in black and white until they are redone. The page footer says so.
 Don't present her as a customer or show her pictures as real results. Before a big launch, consider a shoot with a real local model.
-A new example face needs a new `img/face.webp` (4:5) and new points in `sample.js`.
+A new example face needs a new `img/face.webp` (4:5) and new points in `sample.js`, and a new hair mask in `img/face_hair.webp` (made with `Scan.hair`).
+
+## Ideas tab
+
+`ideas.js` holds the changes she can try without any procedure: hair color, haircut, brows, skin care and details. Hair color is drawn on her own photo in the browser with MediaPipe's hair segmenter (`scan/hair_segmenter.bin`, loaded only when she opens that page). It is a rough preview. Skin care is text only, with no promised result.
 
 ## What to know about the data
 
