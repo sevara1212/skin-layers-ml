@@ -106,7 +106,7 @@ const SEE={ // her own report: [what to look at, what to paint]
   drape:()=>["color",{mode:"drape",hex:C[S.out||SEASON[R().season][1][0]][0]}]
 };
 const SEE0={ // the example on the home page
-  hero:()=>["haircolor",{pic:"p_after",split:.5}],
+  hero:()=>["haircolor",{pic:"p_after",split:.5}],br1:()=>["browfix",{pic:"p_day"}],
   mk0:()=>["makeup"],mk1:()=>["makeup",{pic:"p_day"}],mk2:()=>["makeup",{pic:"p_wed"}],hr0:()=>["haircolor"],hr1:()=>["haircolor",{pic:"hl_cocoa"}],hr2:()=>["haircolor",{pic:"c_wine"}]
 };
 let watch=null;
@@ -146,9 +146,9 @@ const TABS={ // the report, with a small drawing for the bar
   face:"M12 3c4.200 0 7 3 7 7.500S16 21 12 21s-7-6-7-10.500S7.800 3 12 3zM9.500 15.300q2.500 1.700 5 0",makeup:"M9.500 12V7.500l5-3V12M7.500 12h9v8.500h-9z",hair:"M4.500 5h15v4h-15zM6.500 9v10M10.200 9v10M13.800 9v10M17.500 9v10",
   shades:"M12 3s6.500 7 6.500 11.500a6.500 6.500 0 0 1-13 0C5.500 10 12 3 12 3z",color:"M12 8.500V7a1.900 1.900 0 1 0-1.900-1.900M12 8.500l8.600 7c.9.800.4 2.200-.7 2.200H4.100c-1.100 0-1.600-1.400-.7-2.200z"};
 const V={
-hello:()=>`${nav()}<section class="hero"><div class="two one slide"><figure><div class="view" data-see="hero"></div><figcaption>${t("before")}</figcaption><figcaption class="r">${t("after")}</figcaption><i class="knob"></i><input type="range" min="4" max="96" value="50" aria-label="${t("before")} / ${t("after")}"></figure></div><div class="say"><h1>${t("w_h")}</h1><p>${t("w_p")}</p>${load()?.S?.done?btn("w_back","resume"):btn("w_go","scan")}${link("w_sam","sample")}</div></section>
-  <section class="show"><h2>${t("hm_mk")}</h2><p>${t("hm_mk_p")}</p><div class="three">${view("mk0",t("before"))}${view("mk1",t("mk_day"))}${view("mk2",t("mk_eve"))}</div></section>
-  <section class="show"><h2>${t("hm_hr")}</h2><p>${t("hm_hr_p")}</p><div class="three">${view("hr0",t("before"))}${view("hr1",t("hl_on"))}${view("hr2",cnH("wine"))}</div></section>
+hello:()=>`${nav(`<button class="mini" data-act="${load()?.S?.done?"resume":"scan"}">${t(load()?.S?.done?"w_back":"w_go")}</button>`)}<section class="hero"><div class="two one slide"><figure><div class="view" data-see="hero"></div><figcaption>${t("before")}</figcaption><figcaption class="r">${t("after")}</figcaption><i class="knob"></i><input type="range" min="4" max="96" value="50" aria-label="${t("before")} / ${t("after")}"></figure></div><div class="say"><h1>${t("w_h")}</h1><p>${t("w_p")}</p>${load()?.S?.done?btn("w_back","resume"):btn("w_go","scan")}${link("w_sam","sample")}</div></section>
+  <section class="how"><h2>${t("how_h")}</h2><ol>${[1,2,3].map(i=>`<li><b>${i}</b><h3>${t("how"+i)}</h3><p>${t("how"+i+"p")}</p></li>`).join("")}</ol></section>
+  <section class="get"><h2>${t("get_h")}</h2><div class="tiles">${[["mk",`<div class="view" data-see="mk2"></div>`],["hr",`<div class="view" data-see="hr1"></div>`],["br",`<div class="view" data-see="br1"></div>`],["sf",scarfView("rose")],["sh",`<div class="view sw">${["#f0d3b8","#e2b792","#cf9d78","#b07f5b"].map(h=>`<i style="background:${h}"></i>`).join("")}</div>`],["cl",`<div class="view sw">${["#c98a9b","#a9a3d6","#6f8fb3","#9db08f"].map(h=>`<i style="background:${h}"></i>`).join("")}</div>`]].map(([k,v])=>`<article class="tile">${v}<h3>${t("g_"+k)}</h3><p>${t("g_"+k+"_p")}</p></article>`).join("")}</div><p class="more">${link("ex_h","sample")}</p></section>
   <section class="half"><div class="view" id="v1"></div><div><h2>${two(t("all_h"))}</h2>${pills("demo",HOME.map(k=>[k,t("p_"+k)]),"eyes")}<p id="demotip">${demoTip("eyes")}</p></div></section>
   <section class="half flip"><div class="veils">${["emerald","rose","navy"].map(k=>scarfView(k)).join("")}</div><div><h2>${two(t("ro_h"))}</h2><p>${t("ro_p")}</p>${link("ro_go","scarf")}</div></section>
   <section class="thin band"><h2>${t("g_plan")}</h2><ul class="rows">${Object.keys(TIER).map(k=>`<li><b>${TIER[k][0]}</b><span>${som(PRICE[k])}</span><p>${t("pl_"+k)}</p></li>`).join("")}</ul><p class="note">${t("once")} ${t("legal")}</p></section>

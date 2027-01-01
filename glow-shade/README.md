@@ -69,6 +69,10 @@ If the API is on another address, it must allow requests from your site.
 
 The woman in `img/` is not a real person. `face.webp` was generated with Canva AI. Every other picture of her was made from that one photo with an image-editing model (FLUX.2 klein on Cloudflare Workers AI, through the private `rangim-studio` Worker): `p_day`, `p_wed`, `p_after`, `p_brow` (makeup, full result, brows), `c_*` (hair colors), `hl_*` (the same colors with highlights), `h_*` (hairstyles) and `scarf` (headscarf, recolored in the browser with `scarf_mask`). Every picture is built on the one original photo. "Before" (`face.webp`, `p_base`) is that photo with slightly untidy brows and less even skin blended in. Every "after" keeps her original face and brows pixel for pixel; skin evening, blush, contour and lip color are mixed from her own skin color, and only the hair comes from the image model. The wall was recolored to a light neutral afterwards.
 
+## Home page
+
+It explains the offer in order: the promise ("Find your best look") with the drag before/after, how it works in three steps, what the report holds (six tiles: makeup, hair, brows, headscarf, foundation shade, clothing colors), the face analysis demo, the headscarf block, prices and questions. The header is one floating glass capsule with the scan button on wide screens.
+
 ## Look
 
 Black and white glass: one soft backdrop, frosted see-through cards, header and tab bar, and dark glass for the result summary, headscarf and prices. Jost headings, Golos Text for reading. A block turns black by swapping the color tokens on it. Color comes only from the photos and the swatches. The tokens are the `:root` block near the end of `styles.css`.
