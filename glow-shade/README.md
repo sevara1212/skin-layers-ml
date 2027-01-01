@@ -67,17 +67,15 @@ If the API is on another address, it must allow requests from your site.
 
 ## Photos
 
-The women in `img/` are not real people. They were generated with Canva AI, and the page footer says so. `face.webp` is the example face (its wall was recolored from grey to rose). The hairstyle pictures (`h_*.webp`) and the headscarf picture (`scarf.webp`) show an earlier generated model.
+The woman in `img/` is not a real person. `face.webp` was generated with Canva AI. Every other picture of her was made from that one photo with an image-editing model (FLUX.2 klein on Cloudflare Workers AI, through the private `rangim-studio` Worker): `p_day`, `p_wed`, `p_after`, `p_brow` (makeup, full result, brows), `c_*` (hair colors), `hl_*` (the same colors with highlights), `h_*` (hairstyles) and `scarf` (headscarf, recolored in the browser with `scarf_mask`). The wall was recolored to blue-grey afterwards. The page footer says the pictures are AI-made.
 
-`face_hair.webp`, `face_shirt.webp` and `scarf_mask.webp` are masks. They let the browser recolor the hair, top and headscarf while keeping folds and light. On a visitor's own photo only the hair has a mask, so clothing colors appear as a plain cloth under the chin.
-Don't present her as a customer or show her pictures as real results. Before a big launch, consider a shoot with a real local model.
-A new example face needs a new `img/face.webp` (4:5) and new points in `sample.js`, and a new hair mask in `img/face_hair.webp` (made with `Scan.hair`).
+Don't present her as a customer or show her pictures as real results.
 
-## Before and after
+## Example photos and a visitor's own photo
 
-Result, Makeup and Hair show her own photo twice, side by side: untouched on the left, changed on the right. The left photo is never made darker or worse. Makeup, hair and cloth colors are painted in `face.js`. The result opens with the wedding look, because the difference is easiest to see there.
+The example uses the finished photos above. A visitor's own photo never leaves her phone, so her makeup and hair color are still drawn in the browser by `face.js`, which is rougher. The home page says so. Photo-quality results on her own photo would mean sending the photo to an image model, with her consent and a cost per picture.
 
-`ideas.js` holds hair colors, jewelry and neckline tips, and skin care words. Hair is found with MediaPipe's hair segmenter (`scan/hair_segmenter.bin`). The colors are a rough preview. Skin care is text only, with no promised result.
+The home page opens with one picture and a line to drag (before on the left, after on the right). Result, Makeup and Hair in the report show two pictures side by side. The before photo is never made worse.
 
 ## What to know about the data
 

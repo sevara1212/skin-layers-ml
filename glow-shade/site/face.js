@@ -65,7 +65,7 @@ function cloth(x,w,h,mask,hex){
 
 /* color on her picture. mode: makeup, hair, brows, shades, drape, or several joined with + */
 function paint(out,f,mode,o){
-  const w=f.cv.width,h=f.cv.height,x=out.getContext("2d");out.width=w;out.height=h;x.drawImage(f.cv,0,0);
+  const w=f.cv.width,h=f.cv.height,x=out.getContext("2d");out.width=w;out.height=h;x.drawImage(o.base||f.cv,0,0,w,h); // base: a finished photo of the example model
   const P=i=>mp(f.p,i,w,h),size=dist(P(234),P(454)),has=k=>mode.split("+").includes(k);
   /* draws small and stretches back: a soft edge that works in every browser */
   const soft=(k,how,al,draw)=>{const c=document.createElement("canvas"),y=c.getContext("2d");c.width=Math.ceil(w/k);c.height=Math.ceil(h/k);y.scale(c.width/w,c.height/h);y.lineCap=y.lineJoin="round";draw(y);x.save();x.imageSmoothingQuality="high";x.globalCompositeOperation=how;x.globalAlpha=al;x.drawImage(c,0,0,w,h);x.restore()};
@@ -89,6 +89,7 @@ function paint(out,f,mode,o){
     soft(size/200,"source-over",eve?.44:.26,y=>{y.fillStyle=o.lip;y.beginPath();run(y,LINE.lips,1,1);run(y,LINE.mouth,1,1);y.fill("evenodd")});
     soft(4,"soft-light",.4,y=>{for(const i of[117,346])glow(y,P(i),size*.12,size*.075,0,"#ffffff");glow(y,P(6),size*.022,size*.1,0,"#ffffff");glow(y,mid2(P(14),P(17),.45),size*.06,size*.016,0,"#ffffff")});
   }
+  if(has("lips")){soft(size/200,"multiply",.5,y=>{y.fillStyle=o.lip;y.beginPath();run(y,LINE.lips,1,1);run(y,LINE.mouth,1,1);y.fill("evenodd")});soft(size/200,"source-over",.22,y=>{y.fillStyle=o.lip;y.beginPath();run(y,LINE.lips,1,1);run(y,LINE.mouth,1,1);y.fill("evenodd")})}
   if(has("hair")&&f.hair){ // new color, same light and shine: each pixel keeps its own brightness
     const c=document.createElement("canvas"),y=c.getContext("2d");c.width=w;c.height=h;y.imageSmoothingQuality="high";for(let n=0;n<9;n++)y.drawImage(f.hair,(n%3-1)*w*.004,((n/3|0)-1)*w*.004,w,h);const M=y.getImageData(0,0,w,h).data;
     const I=x.getImageData(0,0,w,h),D=I.data,L=i=>.3*D[i]+.59*D[i+1]+.11*D[i+2],s=[];for(let i=0;i<D.length;i+=404)if(M[i+3]>200)s.push(L(i));
@@ -158,7 +159,7 @@ function Viewer(el,f,pad=()=>[0,0]){
   }
   const cut=()=>{mk.style.clipPath=split?`inset(0 0 0 ${clamp((el.clientWidth*split-T0[1])/T0[0],0,FACE_W)}px)`:"none"};
   const ro=new ResizeObserver(()=>{if(!el.isConnected)return ro.disconnect();st.classList.add("still");place();requestAnimationFrame(()=>st.classList.remove("still"))});ro.observe(el);
-  return{f,
+  return{f,cutAt(v){split=v;cut()},
     show(to,o={}){ // o: m, shape, label(text), mode, paint options
       part=to;const g=lines(f,to,o.m,o.shape);svg.innerHTML=g.s;tags=g.tags;tg.innerHTML=tags.map(([,x,on])=>`<span class="${on?"on":""}">${o.label?o.label(x):x}</span>`).join("");
       mk.hidden=!o.mode;if(o.mode)paint(mk,f,o.mode,o);split=o.split||0;place();
