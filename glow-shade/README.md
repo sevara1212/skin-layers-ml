@@ -75,7 +75,7 @@ Section order follows the Qoves site, with our own wording: header with section 
 
 ## Look
 
-Editorial, after Glossier and Face Formula (Mobbin references): white page, square photos, hairlines in place of cards, rectangular black buttons, no gradients, glass or shadows. Cormorant Garamond headings, Onest for reading. No prices are shown anywhere and reports are open. A block turns black by swapping the color tokens on it. Color comes only from the photos and the swatches. The tokens are the `:root` block near the end of `styles.css`.
+Studio: the page background is the wall color from the example photos, so portraits stand on the page instead of sitting in boxes; the hero and face-analysis photos fade into it at the edges. Off-white panels for report data, dark pill buttons, no gradients, glass or shadows. One family, Geologica.
 
 ## Example photos and a visitor's own photo
 
