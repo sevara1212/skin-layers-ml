@@ -1,4 +1,4 @@
--- Rangim database (Cloudflare D1, which is SQLite). No table holds a photo or a face scan image.
+-- Porla database (Cloudflare D1, which is SQLite). No table holds a photo or a face scan image.
 CREATE TABLE products (
   id TEXT PRIMARY KEY, store TEXT NOT NULL, brand TEXT NOT NULL, line TEXT NOT NULL, category TEXT NOT NULL,
   shade TEXT NOT NULL, depth INTEGER, undertone TEXT NOT NULL, finish TEXT, coverage TEXT, skin_types TEXT,

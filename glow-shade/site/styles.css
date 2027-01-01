@@ -1,4 +1,4 @@
-/* Rangim: white page, one picture per screen, plain text. Color comes from her face, the makeup, and one pomegranate red for what you can press. */
+/* Porla: white page, one picture per screen, plain text. Color comes from her face, the makeup, and one pomegranate red for what you can press. */
 :root{--ink:#241a1e;--anor:#8a1f3c;--blush:#fbf1f0;--soft:#75686d;--line:#e9e4e6;--g:20px;--bar:56px;--x:50%}
 *{box-sizing:border-box;margin:0}
 html,body{overflow-x:clip}html{-webkit-text-size-adjust:100%;background:var(--card)}

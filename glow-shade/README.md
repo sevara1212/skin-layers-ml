@@ -1,10 +1,10 @@
-# Rangim
+# Porla
 
 A face analysis and makeup app. She scans her face (or opens the example), 478 points are mapped on her own photo, and after a few short
 questions the report stays on that photo with five tabs:
 **Face** (zooms to shape, eyes, brows, cheeks, lips, skin, hair, with one tip each), **Makeup** (day and evening look with a before/after line, lip colors),
 **Shades** (real foundation and concealer from Bloom and M Cosmetic for her finish, budget and brands) and **Colors** (a cloth of any color under her chin).
-No scores and no list of flaws, on purpose. "Rangim" is Uzbek for "my color".
+No scores and no list of flaws, on purpose. "Porla" is Uzbek for "my color".
 
 - `site/`: the app. Plain HTML, CSS and JavaScript, no build step. Also opens inside Telegram.
   `app.js` screens, `face.js` measuring, the moving picture, lines and makeup, `scan.js` camera and skin color, `rules.js` undertone and season,
@@ -71,7 +71,7 @@ The woman in `img/` is not a real person. `face.webp` was generated with Canva A
 
 ## Home page
 
-Section order follows the Qoves site, with our own wording: header with section links and the scan button; promise with drag before/after, two buttons and four trust pills; example before/after pairs; old way vs with Rangim; face analysis demo; what we take into account; what is in the report (six tiles); how it works in three steps; headscarf; prices as three cards; two reassurance cards (no score, photo stays on the phone); questions; closing call to scan.
+Section order follows the Qoves site, with our own wording: header with section links and the scan button; promise with drag before/after, two buttons and four trust pills; example before/after pairs; old way vs with Porla; face analysis demo; what we take into account; what is in the report (six tiles); how it works in three steps; headscarf; prices as three cards; two reassurance cards (no score, photo stays on the phone); questions; closing call to scan.
 
 ## Look
 

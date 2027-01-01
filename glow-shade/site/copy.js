@@ -28,7 +28,7 @@ honest:["Har bir mahsulot uchun ikkita ton beramiz. Ikkalasi ham mos kelmasa, bi
 pick:["Birini tanla","Выбери вариант","Pick one"],cont:["{p}: {x}","{p}: {x}","Get {p} for {x}"],
 pre_h:["Sen {p} tanlading","Ты выбрала {p}","You chose {p}"],pre_p:["Pul yechilmadi: to'lov hali ochilmagan. Oldindan buyurtma uchun bizga yozib qo'y.","Деньги не списаны: оплата ещё не открыта. Напиши нам, чтобы оформить предзаказ.","You were not charged: payment isn't open yet. Send us a message to pre-order."],
 pre_go:["Telegramda oldindan buyurtma","Предзаказ в Telegram","Pre-order in Telegram"],pre_copy:["Xabarni nusxalash","Скопировать сообщение","Copy message"],copied:["Nusxalandi","Скопировано","Copied"],nocopy:["Nusxalanmadi. Matnni belgilab, qo'lda nusxala.","Не скопировалось. Выдели текст и скопируй вручную.","Couldn't copy. Select the text and copy it yourself."],
-pre_msg:["Salom! Rangim {p} uchun oldindan buyurtma bermoqchiman ({x}).","Привет! Хочу оформить предзаказ Rangim {p} ({x}).","Hi! I'd like to pre-order Rangim {p} ({x})."],
+pre_msg:["Salom! Porla {p} uchun oldindan buyurtma bermoqchiman ({x}).","Привет! Хочу оформить предзаказ Porla {p} ({x}).","Hi! I'd like to pre-order Porla {p} ({x})."],
 other:["Boshqasini tanlash","Выбрать другой","Choose a different one"],
 shades:["Sening tonlaring","Твои оттенки","Your shades"],jaw:["Ikkalasini jag' chizig'iga surt va kunduzgi yorug'likda qara. Yo'qolib ketgani seniki.","Нанеси оба на линию челюсти и посмотри при дневном свете. Твой тот, что исчезнет.","Put both on your jaw and look in daylight. Yours is the one that disappears."],
 mk:["Makiyaj uslubing","Твой макияж","Your makeup style"],mk2:["Ranglar sening teri toningda","Цвета на твоём тоне кожи","The colors on your skin tone"],hair:["Soch rangi","Цвет волос","Hair direction"],audit:["Uydagi mahsulotlaring","Твоя косметика","What you already own"],
@@ -92,7 +92,7 @@ h1p:["Kunduzgi yorug'likda, filtrsiz. Suratsiz ham sinab ko'rsa bo'ladi.","Пр�
 h2p:["Terining rangi, byudjeting, do'koning va sevimli brendlaring.","О коже, бюджете, магазине и любимых брендах.","Your skin, your budget, your store and the brands you like."],
 h3p:["Do'konda jag' chizig'iga surt. Yo'qolgani seniki.","Нанеси в магазине на линию челюсти. Твой тот, что исчез.","Try them on your jaw in the store. Yours is the one that disappears."],
 
-foot:["Rangim mustaqil xizmat, Bloom va M Cosmetic bilan hamkor emas. Ranglar taxminiy. Rasmlardagi qizlar sun'iy intellektda yaratilgan.","Rangim независимый сервис и не связан с Bloom и M Cosmetic. Цвета приблизительные. Девушки на фото созданы нейросетью.","Rangim is independent and not affiliated with Bloom or M Cosmetic. Swatch colors are approximate. The women in the pictures are AI-generated."],
+foot:["Porla mustaqil xizmat, Bloom va M Cosmetic bilan hamkor emas. Ranglar taxminiy. Rasmlardagi qizlar sun'iy intellektda yaratilgan.","Porla независимый сервис и не связан с Bloom и M Cosmetic. Цвета приблизительные. Девушки на фото созданы нейросетью.","Porla is independent and not affiliated with Bloom or M Cosmetic. Swatch colors are approximate. The women in the pictures are AI-generated."],
 mirror:["Sening terining","Твоя кожа","Your skin"],
 
 b1:["{x} gacha","до {x}","Up to {x}"],b2:["{x} gacha","до {x}","Up to {x}"],b3:["Chegarasiz","Без лимита","No limit"],

@@ -140,7 +140,7 @@ const Q_AT={tone:"skin",vein:"face",metal:"face",sun:"skin",looks:"eyes",found:"
 
 /* ---------- screens ---------- */
 let note="";
-const nav=(mid="",left=`<button class="logo" data-act="home">Rangim</button>`)=>`<header class="nav">${left}${mid}${langs()}</header>`;
+const nav=(mid="",left=`<button class="logo" data-act="home">Porla</button>`)=>`<header class="nav">${left}${mid}${langs()}</header>`;
 const PARTS=["face","eyes","brows","cheeks","lips","skin"],HOME=["face","eyes","brows","lips"];
 const TABS={ // the report, with a small drawing for the bar
   face:"M12 3c4.200 0 7 3 7 7.500S16 21 12 21s-7-6-7-10.500S7.800 3 12 3zM9.500 15.300q2.500 1.700 5 0",makeup:"M9.500 12V7.500l5-3V12M7.500 12h9v8.500h-9z",hair:"M4.500 5h15v4h-15zM6.500 9v10M10.200 9v10M13.800 9v10M17.500 9v10",
@@ -163,7 +163,7 @@ scan:()=>`${nav("",backBtn())}<section class="scan"><div class="cam"><div class=
 camera:()=>`${nav("",backBtn())}<section class="scan live"><div class="cam"><div class="oval"><video muted playsinline></video></div><svg class="ring" viewBox="0 0 100 132" aria-hidden="true"><ellipse cx="50" cy="66" rx="48.500" ry="64.500"/><ellipse class="on" pathLength="1" cx="50" cy="66" rx="48.500" ry="64.500"/></svg></div><div class="low"><p class="tell" role="status">${t("sc_load")}</p><p class="note">${t(FACE_API?"fc_api":"fc_priv")}</p></div></section>`,
 map:()=>`${nav()}<section class="map"><canvas id="map"></canvas><div class="low"><h1>${two(t("mp_h"))}</h1><ul class="read" aria-live="polite"></ul></div></section>`,
 q:()=>`${nav("",backBtn())}<section class="ask"><div class="view" id="eye"></div><main class="sheet">${sheet()}</main></section>`,
-result:()=>`${nav(`<nav class="tabs">${Object.keys(TABS).map(k=>`<button data-tab="${k}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TABS[k]}"/></svg>${t("t_"+k)}</button>`).join("")}</nav>`,`<button class="logo" data-act="home">Rangim</button>${S.sample?`<small class="ex">${t("sam")}</small>`:""}`)}<main id="panel"></main>`,
+result:()=>`${nav(`<nav class="tabs">${Object.keys(TABS).map(k=>`<button data-tab="${k}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TABS[k]}"/></svg>${t("t_"+k)}</button>`).join("")}</nav>`,`<button class="logo" data-act="home">Porla</button>${S.sample?`<small class="ex">${t("sam")}</small>`:""}`)}<main id="panel"></main>`,
 pay:()=>plain(t("pay_h"),`<p>${t("anchor",{x:som(WRONG_SHADE_COST)})} ${t("once")}</p><div class="plans">${Object.keys(TIER).map(k=>`<button data-tier="${k}" aria-pressed="${S.tier==k}"><span><b>${TIER[k][0]}</b>${k=="plus"?`<em>${t("bestv")}</em>`:""}</span><strong>${som(PRICE[k])}</strong><ul>${TIER[k][li()+1].map(x=>`<li>${uzfix(x)}</li>`).join("")}</ul></button>`).join("")}</div><p class="note">${t("honest")} ${t("legal")}</p>`,S.tier?`<button class="go" data-act="topre">${t("cont",{p:TIER[S.tier][0],x:som(PRICE[S.tier])})}</button>`:btn("pick","",0,1)),
 order:()=>{const o={p:TIER[S.tier][0],x:som(PRICE[S.tier])},m=t("pre_msg",o),h=t("pre_h",o),tail=`<p class="msg" id="cp" role="status"></p><p>${link("del","ask")}</p>`;
   if(online)return ordered?plain(h,`<p class="info" role="status">${t("con_ok")}</p>${tail}`,btn("w_back","toresult",1)):plain(h,`<p>${t("pre_p2")}</p><label class="field">${t("con_l")}<input id="contact" autocomplete="off" maxlength="32" placeholder="${t("con_ph")}"></label>${tail}`,btn("con_go","order"));
@@ -302,8 +302,8 @@ async function share(){
   const d=outline(S.shape).match(/ d="([^"]+)"/g).map(q=>new Path2D(q.slice(4,-1)));x.save();x.translate(240,70);x.scale(5,5);x.strokeStyle="#241a1e";x.lineWidth=.4;x.stroke(d[0]);x.globalAlpha=.55;x.lineWidth=.3;x.stroke(d[1]);x.restore();
   x.fillStyle="#fff";x.textBaseline="top";const fit=(q,y,z,col)=>{x.fillStyle=col;do{x.font="300 "+z+'px "Onest",sans-serif';z-=4}while(x.measureText(q).width>920);x.fillText(q,80,y)};
   fit(t("is_face",{x:L(FACE[S.shape][0])}).replace("|"," "),770,92,"#241a1e");fit(L(s[0]),885,64,"#75686d");
-  s[1].forEach((k,i)=>{x.fillStyle=C[k][0];x.beginPath();x.arc(130+i*128,1080,50,0,7);x.fill()});x.fillStyle="#241a1e";x.font='400 44px "Onest",sans-serif';x.fillText("Rangim",80,1220);
-  dlg.innerHTML=`<img alt="Rangim" src="${c.toDataURL("image/jpeg",.92)}"><p class="note">${t("hold")}</p>${btn("close","close")}`;dlg.showModal();
+  s[1].forEach((k,i)=>{x.fillStyle=C[k][0];x.beginPath();x.arc(130+i*128,1080,50,0,7);x.fill()});x.fillStyle="#241a1e";x.font='400 44px "Onest",sans-serif';x.fillText("Porla",80,1220);
+  dlg.innerHTML=`<img alt="Porla" src="${c.toDataURL("image/jpeg",.92)}"><p class="note">${t("hold")}</p>${btn("close","close")}`;dlg.showModal();
 }
 const say=k=>{const e=document.getElementById("cp");if(e)e.textContent=k?t(k):""};
 const own=()=>{const d=load()?.S;return d?.done&&!d.sample?d:null};

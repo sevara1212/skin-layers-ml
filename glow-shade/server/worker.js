@@ -1,4 +1,4 @@
-/* Rangim API. Cloudflare serves ../site as files and sends /api/* here.
+/* Porla API. Cloudflare serves ../site as files and sends /api/* here.
    GET    /api/products   the shade table
    POST   /api/profile    save a result -> {id, token}
    PUT    /api/profile    update it            (Authorization: Bearer id.token)
