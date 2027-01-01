@@ -97,7 +97,7 @@ const small=f=>{if(!f.sm){const w=Math.min(900,f.cv.width),cv=document.createEle
 const SEE={ // her own report: [what to look at, what to paint]
   all0:()=>["haircolor"],all1:()=>["haircolor",S.sample?{pic:"p_after"}:{...look(),mode:"hair+makeup",hex:HAIRC[hairNow()][0]}],
   mk0:()=>["makeup"],mk1:()=>["makeup",S.sample?{pic:S.look=="day"?"p_day":"p_wed",mode:S.lip?"lips":"pic",lip:C[lipNow()][0]}:look()],
-  hr0:()=>["haircolor"],hr1:()=>["haircolor",S.sample?{pic:(S.hl?"hl_":"c_")+hairNow()}:{mode:"hair",hex:HAIRC[hairNow()][0]}],
+  hr0:()=>["haircolor",S.sample?{pic:"p_day"}:{}],hr1:()=>["haircolor",S.sample?{pic:(S.hl?"hl_":"c_")+hairNow()}:{mode:"hair",hex:HAIRC[hairNow()][0]}],
   br0:()=>["browfix"],br1:()=>["browfix",{pic:"p_brow"}],
   shades:()=>["shades",{mode:"shades",hex:picks("foundation").map(g=>g.p.hex)}],
   drape:()=>["color",{mode:"drape",hex:C[S.out||SEASON[R().season][1][0]][0]}]

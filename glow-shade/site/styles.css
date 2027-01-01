@@ -143,3 +143,15 @@ dialog{margin:auto;border:0;padding:22px;width:min(400px,calc(100vw - 32px));col
 @media(min-width:760px){.top .two,.hero .two,.show .three{padding:0}.card>.two,.card>figure{margin:0}}
 @media(min-width:1000px){.hero .two{padding:12px 12px 12px 0}.hero .two .view{height:calc(100svh - var(--bar) - 24px);min-height:536px}.hero .slide{max-width:calc((100svh - var(--bar) - 24px)*.8 + 12px);justify-self:end;width:100%}}
 .two figure,.three figure{min-width:0}.card .two .view{aspect-ratio:4/3.4;height:auto}
+
+/* own look: blush page, white sheets, photos on a soft rose wall, floating tab bar */
+:root{--page:#f8eceb;--line:#eadfe0}html{background:var(--page)}.view{background:#e4d1cf;border-radius:20px}
+.two figcaption{background:#fff;color:var(--ink);border-radius:99px;padding:6px 12px;font-size:12px;letter-spacing:0;text-transform:none;font-weight:500}
+.knob{background-color:var(--anor);border-color:#fff;border-width:2px}
+#panel .card,#panel .txt,#panel .top>div:last-child{background:#fff;border-radius:24px;margin:12px;padding:22px var(--g) 24px}#panel .card{padding:12px 0 24px;margin-top:12px}#panel .card>div{padding:18px var(--g) 0}#panel .txt{margin-top:12px}#panel .txt.end{background:none}
+#panel .card>.two,#panel .card>figure{margin:0 12px}
+.tabs{inset:auto 12px calc(12px + env(safe-area-inset-bottom));padding:4px;border:0;border-radius:99px;background:var(--ink);box-shadow:0 8px 24px #241a1e33}.tabs button{color:#ffffffa6;border-radius:99px;min-height:54px}.tabs [aria-current=true]{color:var(--ink);background:#fff}
+.seg{background:var(--page)}.pricing,.band{background:#fff}
+@media(min-width:1000px){.tabs{position:absolute;inset:0 auto 0 50%;background:none;box-shadow:none;padding:0}.tabs button{color:var(--soft);min-height:0;padding:8px 14px}.tabs [aria-current=true]{background:var(--ink);color:#fff}
+ #panel .card,#panel .txt,#panel .top>div:last-child{margin:16px 0 0;padding:40px}#panel .card{padding:24px}#panel .card>div{padding:0 16px}#panel .card>.two,#panel .card>figure{margin:0}#panel .top{gap:16px;align-items:stretch}#panel .top>div:last-child{margin:0;display:flex;flex-direction:column;justify-content:center}}
+header{background:var(--page)}

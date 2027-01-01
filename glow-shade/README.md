@@ -67,7 +67,7 @@ If the API is on another address, it must allow requests from your site.
 
 ## Photos
 
-The woman in `img/` is not a real person. `face.webp` was generated with Canva AI. Every other picture of her was made from that one photo with an image-editing model (FLUX.2 klein on Cloudflare Workers AI, through the private `rangim-studio` Worker): `p_day`, `p_wed`, `p_after`, `p_brow` (makeup, full result, brows), `c_*` (hair colors), `hl_*` (the same colors with highlights), `h_*` (hairstyles) and `scarf` (headscarf, recolored in the browser with `scarf_mask`). The wall was recolored to blue-grey afterwards. The page footer says the pictures are AI-made.
+The woman in `img/` is not a real person. `face.webp` was generated with Canva AI. Every other picture of her was made from that one photo with an image-editing model (FLUX.2 klein on Cloudflare Workers AI, through the private `rangim-studio` Worker): `p_day`, `p_wed`, `p_after`, `p_brow` (makeup, full result, brows), `c_*` (hair colors), `hl_*` (the same colors with highlights), `h_*` (hairstyles) and `scarf` (headscarf, recolored in the browser with `scarf_mask`). The "before" photo (`face.webp`, `p_base`) has untidy brows on purpose. Every "after" keeps that same photo and copies in only the brows, makeup and hair, so her face never changes shape. The wall was recolored to soft rose afterwards. The page footer says the pictures are AI-made.
 
 Don't present her as a customer or show her pictures as real results.
 
