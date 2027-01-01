@@ -75,7 +75,7 @@ Section order follows the Qoves site, with our own wording: header with section 
 
 ## Look
 
-Black and white glass: one soft backdrop, frosted see-through cards, header and tab bar, and dark glass for the result summary, headscarf and prices. Jost headings, Golos Text for reading. A block turns black by swapping the color tokens on it. Color comes only from the photos and the swatches. The tokens are the `:root` block near the end of `styles.css`.
+Soft beauty: warm blush backdrop, frosted cards, berry accent and berry-plum feature blocks, arch-shaped photos with product chips on the hero. Playfair Display headings, Nunito for reading. No prices are shown anywhere and reports are open. A block turns black by swapping the color tokens on it. Color comes only from the photos and the swatches. The tokens are the `:root` block near the end of `styles.css`.
 
 ## Example photos and a visitor's own photo
 
