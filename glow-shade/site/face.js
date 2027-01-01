@@ -60,7 +60,7 @@ const blushAt=(P,shape)=>[[50,127],[280,356]].map(([a,b])=>({c:mid2(P(a),P(b),/r
 function cloth(x,w,h,mask,hex){
   const c=document.createElement("canvas"),y=c.getContext("2d");c.width=w;c.height=h;y.imageSmoothingQuality="high";y.drawImage(mask,0,0,w,h);const M=y.getImageData(0,0,w,h).data,I=x.getImageData(0,0,w,h),D=I.data,L=i=>.3*D[i]+.59*D[i+1]+.11*D[i+2],s=[];
   for(let i=0;i<D.length;i+=404)if(M[i+3]>200)s.push(L(i));if(!s.length)return;s.sort((a,b)=>a-b);const med=s[s.length>>1],rgb=[1,3,5].map(n=>parseInt(hex.slice(n,n+2),16));
-  for(let i=0;i<D.length;i+=4)if(M[i+3]){const k=Math.min(1.15,(L(i)/med)**1.1)*.95,a=M[i+3]/255;for(let n=0;n<3;n++)D[i+n]+=(Math.min(255,rgb[n]*k+5)-D[i+n])*a}
+  for(let i=0;i<D.length;i+=4)if(M[i+3]){const r=L(i)/med,k=r<1?r**1.15:1+(r-1)*.55,a=M[i+3]/255,hi=Math.max(0,r-1.6)*60;for(let n=0;n<3;n++)D[i+n]+=(Math.min(255,rgb[n]*k*.97+hi)-D[i+n])*a}
   x.putImageData(I,0,0)}
 
 /* color on her picture. mode: makeup, hair, brows, shades, drape, or several joined with + */
