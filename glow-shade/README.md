@@ -71,7 +71,7 @@ The woman in `img/` is not a real person. `face.webp` was generated with Canva A
 
 ## Home page
 
-Section order follows the Qoves site, with our own wording: header with section links and the scan button; promise with drag before/after, two buttons and four trust pills; example before/after pairs; old way vs with Porla; face analysis demo; what we take into account; what is in the report (six tiles); how it works in three steps; headscarf; prices as three cards; two reassurance cards (no score, photo stays on the phone); questions; closing call to scan.
+Section order follows the Qoves site, with our own wording: header with section links and the scan button; promise with drag before/after, two buttons and four trust ticks; "Same face, new look" (one before/after pair, three looks to switch between); old way vs with Porla as two step rows; the face analysis with six measurement cards around the example face (tap a card to see it drawn on the face; every number is computed from the example scan, the undertone by the same rules as the report); the questions we ask, with their real options; what's in the report; how it works; headscarf; confidence and privacy; questions; closing call to action. No pricing on the page.
 
 ## Look
 

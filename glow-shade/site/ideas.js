@@ -40,3 +40,20 @@ sk_h:["Teri|parvarishi","Уход|за кожей","Caring for|your skin"],sk_p:
 sk_1:["Har kuni quyoshdan himoya","Защита от солнца каждый день","Sunscreen every day"],sk_1p:["SPF 30 yoki undan yuqori, qishda ham.","SPF 30 или выше, зимой тоже.","SPF 30 or higher, in winter too."],sk_2:["Yumshoq yuvish va namlash","Мягкое очищение и увлажнение","Gentle wash, then moisturizer"],sk_2p:["Ertalab va kechqurun. Ko'p mahsulot shart emas.","Утром и вечером. Много средств не нужно.","Morning and night. You don't need many products."],sk_3:["Yangi mahsulotni bittadan qo'sh","Новые средства по одному","Add one new product at a time"],sk_3p:["Avval qo'lingda sinab ko'r.","Сначала проверь на руке.","Test it on your arm first."],sk_4:["Og'risa yoki uzoq o'tmasa","Если болит или не проходит","If it hurts or doesn't go away"],sk_4p:["Dermatologga bor.","Сходи к дерматологу.","See a dermatologist."],
 de_h:["Yuzingga mos|taqinchoq va yoqa","Детали|у лица","Details|near your face"],de_1:["Sirg'a","Серьги","Earrings"],de_2:["Yoqa","Вырез","Neckline"],de_3:["Ko'zoynak","Очки","Glasses"]
 });
+Object.assign(T,{
+tf_h:["Yuz o'sha,|ko'rinish yangi","Лицо то же,|образ новый","Same face,|new look"],
+nw_h:["Nima yarashishini|taxmin qilma","Хватит гадать,|что тебе идёт","Stop guessing|what suits you"],
+nw_p:["Ko'p maslahat hammaga bir xil yoziladi. Porla sening yuzing va teri rangingdan boshlaydi.","Большинство советов пишут сразу для всех. Porla начинает с твоего лица и тона кожи.","Most beauty advice is written for everyone at once. Porla starts from your own face and skin tone."],
+o3:["Boshqa yuzga qilingan makiyajni ko'chirish","Повторять макияж с чужого лица","Copy a look made for another face"],
+o4:["Nima yarashishi baribir noma'lum","И всё равно непонятно, что идёт","Still not sure what suits you"],
+w2:["Yuzing va teri rangingni o'lchaymiz","Измеряем лицо и тон кожи","We measure your face and skin tone"],
+w3:["Natijani o'z rasmingda ko'rasan","Видишь образ на своём фото","See the look on your own photo"],
+w4:["Sotib olish uchun ikkita aniq ton","Два точных оттенка для покупки","Two exact shades to buy"],
+an_lw:["Bo'yi ÷ eni","Длина ÷ ширина","Length ÷ width"],an_brow:["Qosh va ko'z orasi","От брови до глаза","Brow to eye"],an_lip:["Ustki lab ÷ pastki","Верхняя ÷ нижняя","Upper ÷ lower lip"],
+an_up:["Ustki","Верхняя","Upper"],an_low:["Pastki","Нижняя","Lower"],an_ut:["Skaner va bir nechta savoldan","По скану и нескольким вопросам","From the scan and a few questions"],
+an_note:["× 1.00 bitta ko'z eniga teng. Raqamlar nisbat, yaxshi-yomon emas. Rasmdagi qiz sun'iy intellekt yaratgan namuna.","× 1.00 равно ширине одного глаза. Цифры показывают пропорции, а не «хорошо» или «плохо». Девушка на фото создана ИИ как пример.","× 1.00 is the width of one eye. The numbers are proportions, not good or bad. The girl in the picture is an AI-made example."],
+tq_h:["Yana bir nechta savol|o'zing haqingda","И несколько вопросов|о тебе","Then a few questions|about you"],
+tq_p:["Javoblaring tonal krem va mahsulotlarni aynan senga moslaydi.","По ответам подбираем тональный и продукты именно под тебя.","Your answers fit the foundation and products to you."],
+sam_p:["Bu boshqa qizning namunasi: o'rtacha byudjet, ikkala do'kon. Seniki o'z javoblaringdan tuziladi.","Это пример для другой девушки: средний бюджет, оба магазина. Твой соберётся из твоих ответов.","This is an example for someone else: middle budget, both stores. Yours is built from your own answers."],
+get_h:["Hisobotda|nima bor","Что|в отчёте","What's in|your report"],how_h:["Qanday|ishlaydi","Как это|работает","How it|works"]
+});
