@@ -120,10 +120,15 @@ function lines(f,part,m,shape){
     tags=[[P(10),m.long.toFixed(2)],[P(454),"1.00"],[P(397),m.jaw.toFixed(2)],[P(284),m.fore.toFixed(2)]];
   }
   if(part=="eyes"){
-    for(const k of["R","L"])s+=poly([...LINE["lid"+k],...LINE["low"+k]]);
-    const a=P(133),b=P(362),ang=Math.atan2(b[1]-a[1],b[0]-a[0]),far=size*.4,lift=v=>`${v>0?"+":""}${v.toFixed(0)}°`;
-    s+=seg([a[0]-Math.cos(ang)*far,a[1]-Math.sin(ang)*far],[b[0]+Math.cos(ang)*far,b[1]+Math.sin(ang)*far],"dash")+seg(a,mid2(a,P(33),1.35))+seg(b,mid2(b,P(263),1.35))+pts([133,362,33,263].map(P));
-    tags=[[mid2(b,P(263),1.35),lift(m.lift)],[mid2(a,b),m.set.toFixed(2)]];
+    for(const k of["R","L"])s+=poly([...LINE["lid"+k],...LINE["low"+k]])+`<g class="sm">${pts([...LINE["lid"+k],...LINE["low"+k]].map(P))}</g>`;
+    const a=P(133),b=P(362),ang=Math.atan2(b[1]-a[1],b[0]-a[0]),ca=Math.cos(ang),sa=Math.sin(ang),far=size*.4,lift=v=>`${v>0?"+":""}${v.toFixed(0)}°`,up=(q,d)=>[q[0]+sa*d,q[1]-ca*d];
+    s+=seg([a[0]-ca*far,a[1]-sa*far],[b[0]+ca*far,b[1]+sa*far],"dash")+seg(up(mid2(a,b),size*.3),up(mid2(a,b),-size*.22),"dash")+seg(P(468),P(473),"in");
+    tags=[[up(mid2(a,b),size*.02),"× "+m.set.toFixed(2)],[up(mid2(P(468),P(473)),size*.2),"IPD "+(dist(P(468),P(473))/size).toFixed(2)]];
+    for(const[out,inn,top,bot,iris,ring,brow,sg]of[[33,133,159,145,468,469,105,-1],[263,362,386,374,473,474,334,1]]){
+      const o=P(out),n=P(inn),t=P(top),u=P(bot),c=P(iris),B=P(brow),v=[o[0]-n[0],o[1]-n[1]],deg=Math.atan2(-(v[1]*ca-v[0]*sa),Math.abs(v[0]*ca+v[1]*sa))*57.3,w=dist(o,n),hh=dist(t,u),end=mid2(n,o,1.35),foot=[B[0]+(t[1]-B[1])*sa,t[1]];
+      s+=seg(n,end)+seg(t,u,"in")+seg(B,foot,"in")+[o,n].map(q=>seg(up(q,size*.2),up(q,-size*.14),"dash")).join("")+`<circle class="in" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${dist(c,P(ring)).toFixed(1)}"/>`+pts([o,n,c,t,u,B]);
+      tags.push([sg>0?end:[end[0]-size*.1,end[1]],lift(deg)],[[u[0]-size*.075,u[1]+size*.075],"H/W "+(hh/w).toFixed(2)],[[B[0]+size*.01,(B[1]+t[1])/2+size*.03],"↕ "+(dist(B,foot)/hh).toFixed(1)]);
+    }
   }
   if(part=="brows")for(const[wing,inn,iris,out,a,b,c]of[[129,133,468,33,55,105,46],[358,362,473,263,285,334,276]]){
     const o=P(wing);[[inn,a],[iris,b],[out,c]].forEach(([e,t],n)=>{const q=P(e),B=P(t),k=n==2?1.45:clamp((B[1]-size*.035-o[1])/(q[1]-o[1]),1,2.4),end=mid2(o,q,k);s+=seg(o,end,"in")+pts([end]);if(wing==358)tags.push([end,String(n+1)])});
