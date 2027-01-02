@@ -57,3 +57,9 @@ tq_p:["Javoblaring tonal krem va mahsulotlarni aynan senga moslaydi.","По от
 sam_p:["Bu boshqa qizning namunasi: o'rtacha byudjet, ikkala do'kon. Seniki o'z javoblaringdan tuziladi.","Это пример для другой девушки: средний бюджет, оба магазина. Твой соберётся из твоих ответов.","This is an example for someone else: middle budget, both stores. Yours is built from your own answers."],
 get_h:["Hisobotda|nima bor","Что|в отчёте","What's in|your report"],how_h:["Qanday|ishlaydi","Как это|работает","How it|works"]
 });
+Object.assign(T,{
+w_h:["~Senga yarashadigan|makiyaj va ranglar","Макияж и цвета,|которые тебе идут","Makeup and colors|that suit you"],
+w_p:["Yuzingni bir marta skaner qil. Senga mos tonal krem toni, lab bo'yog'i, soch rangi, ro'mol va kiyim ranglarini ko'rsatamiz.","Отсканируй лицо один раз. Покажем твой оттенок тонального, помаду, цвет волос, платок и цвета одежды.","Scan your face once. We show you the foundation shade, lipstick, hair color, headscarf and clothing colors that suit you."],
+hs_h:["Uning hisobotidan","Из её отчёта","From her report"],hs_f:["Tonal krem","Тональный","Foundation"],hs_l:["Lab","Помада","Lipstick"],hs_hr:["Soch","Волосы","Hair"],hs_c:["Kiyim","Одежда","Clothes"],
+end_h:["Senga nima yarashishini bil","Узнай, что тебе идёт","See what suits you"]
+});
