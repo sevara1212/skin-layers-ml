@@ -14,7 +14,7 @@ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const tidy=rows=>rows.filter(p=>/^https:\/\//.test(p.url)&&/^#[0-9a-f]{6}$/i.test(p.hex)).map(p=>({...Object.fromEntries(Object.entries(p).map(([k,v])=>[k,typeof v=="number"?v:esc(v)])),d:+p.d||0,price:+p.price||0,img:/^img\/p\/[a-z0-9]+\.webp$/.test(p.img||"")?p.img:""}));
 let P=tidy(window.PRODUCTS);
 
-const fresh=()=>({v:"hello",i:0,a:{finish:"satin",budget:"middle",store:"both",skin:"normal"},scan:null,shape:null,brands:[],tier:null,adj:null,tab:"face",hair:null,hl:false,look:"evening",lip:null,out:null,scarf:null,done:false,sample:false,key:null});
+const fresh=()=>({v:"hello",i:0,a:{finish:"satin",budget:"middle",store:"both",skin:"normal"},scan:null,shape:null,brands:[],tier:null,adj:null,tab:"face",hair:null,hl:false,look:"evening",lip:null,out:null,scarf:null,wrap:null,done:false,sample:false,key:null});
 let S=fresh(),lang="uz",face=null,timer=0,tg=null,online=false,ordered=false,eye=null; // face: her picture, eye: the viewer that shows it
 const li=()=>LANGS.indexOf(lang),L=a=>uzfix(a[li()]);
 const uzfix=s=>lang=="uz"?s.replace(/([oOgG])'/g,"$1‘").replace(/'/g,"’"):s;
@@ -133,10 +133,11 @@ function fillViews(root,f,base,see){
   watch=new IntersectionObserver(l=>l.forEach(e=>{if(e.isIntersecting){watch.unobserve(e.target);put(e.target)}}),{rootMargin:"300px"});
   root.querySelectorAll("[data-see]").forEach(el=>{const b=el.getBoundingClientRect();b.top<innerHeight&&b.bottom>0?put(el):watch.observe(el)});
 }
-/* headscarf: always on the example model, in the chosen color */
-const scarfView=(k,note)=>`<figure><div class="view still"><canvas data-veil="${k}" role="img" aria-label="${cn(k)}"></canvas></div>${note?`<figcaption>${t("eg")}</figcaption>`:""}</figure>`;
-let veil=null;
-const fillScarf=root=>{const l=root.querySelectorAll("[data-veil]");if(l.length)(veil=veil||Promise.all([img("scarf"),img("scarf_mask")])).then(([p,m])=>l.forEach(c=>{const x=c.getContext("2d",{willReadFrequently:true});c.width=864;c.height=1080;x.drawImage(p,0,0,864,1080);cloth(x,864,1080,m,C[c.dataset.veil][0])})).catch(()=>{veil=null})};
+/* headscarf: always on the example model, in the chosen look and color; drawn when it nears the screen */
+const scarfView=(k,look="turk",note,cap="")=>`<figure><div class="view still"><canvas data-veil="${k}" data-hj="${look}" role="img" aria-label="${t("hj_"+look)}, ${cn(k)}"></canvas></div>${note?`<figcaption>${t("eg")}</figcaption>`:cap?`<figcaption>${cap}</figcaption>`:""}</figure>`;
+const drawScarf=c=>{const k=c.dataset.hj,col=c.dataset.veil;Promise.all([img("hj_"+k),img("hj_"+k+"_m")]).then(([p,m])=>{if(c.dataset.hj!=k||c.dataset.veil!=col)return;const x=c.getContext("2d",{willReadFrequently:true});c.width=816;c.height=1020;x.drawImage(p,0,0,816,1020);cloth(x,816,1020,m,C[col][0])}).catch(()=>{})};
+const nearScarf=window.IntersectionObserver?new IntersectionObserver(l=>l.forEach(e=>{if(e.isIntersecting){nearScarf.unobserve(e.target);drawScarf(e.target)}}),{rootMargin:"700px"}):null;
+const fillScarf=(root,now)=>root.querySelectorAll("[data-veil]").forEach(c=>now||!nearScarf?drawScarf(c):nearScarf.observe(c));
 const view=(k,cap="")=>`<figure><div class="view" data-see="${k}"></div>${cap?`<figcaption>${cap}</figcaption>`:""}</figure>`;
 const pair=(k,after=t("after"))=>`<div class="two">${view(k+"0",t("before"))}${view(k+"1",after)}</div>`;
 const showFace=(v,o)=>v.show(o.part,{m:S.scan.m,shape:S.shape,label}); // the picture behind the questions
@@ -168,9 +169,9 @@ hello:()=>`${nav(`<nav class="links">${["why","how","faq"].map(k=>`<button data-
   <section class="blk nway" id="s_why"><h2>${tone(t("nw_h"))}</h2><p class="lead">${t("nw_p")}</p>${[["old","nw_old","o"],["new","nw_new","w"]].map(([c,h,k])=>`<div class="way ${c}"><h3>${t(h)}</h3><ol>${[1,2,3,4].map(i=>`<li>${t(k+i)}</li>`).join("")}</ol></div>`).join("")}</section>
   <section class="blk ana"><h2>${tone(t("all_h"))}</h2><p class="lead">${t("an_p")}</p>${(r=>`<div class="anab"><div class="anac">${r.slice(0,3).join("")}</div><figure class="anaf"><div class="view" id="v1"></div><figcaption id="demotip">${demoTip("eyes")}</figcaption></figure><div class="anac">${r.slice(3).join("")}</div></div>`)(readings())}<p class="fine">${t("an_note")}</p></section>
   <section class="blk acct"><h2>${tone(t("tq_h"))}</h2><p class="lead">${t("tq_p")}</p><ul>${["skin","finish","budget","store"].map(k=>Q.find(q=>q[0]==k)).map(q=>`<li><b>${L(q[1])}</b><span>${q[2].map(o=>`<i>${uzfix(o[1+li()])}</i>`).join("")}</span></li>`).join("")}</ul></section>
-  <section class="blk get"><em class="eb">${t("eb_rep")}</em><h2>${tone(t("get_h"))}</h2><div class="tiles">${[["mk",`<div class="view" data-see="mk2"></div>`],["hr",`<div class="view" data-see="hr1"></div>`],["br",`<div class="view" data-see="br1"></div>`],["sf",scarfView("navy")],["sh",`<div class="view sw two">${egPicks().found.map(h=>`<i style="background:${h}"></i>`).join("")}</div>`],["cl",`<div class="view sw">${egPicks().wear.slice(0,4).map(k=>`<i style="background:${C[k][0]}"></i>`).join("")}</div>`]].map(([k,v])=>`<article class="tile">${v}<h3>${t("g_"+k)}</h3><p>${t("g_"+k+"_p")}</p></article>`).join("")}</div><p class="more">${link("ex_h","sample")}</p></section>
+  <section class="blk get"><em class="eb">${t("eb_rep")}</em><h2>${tone(t("get_h"))}</h2><div class="tiles">${[["mk",`<div class="view" data-see="mk2"></div>`],["hr",`<div class="view" data-see="hr1"></div>`],["br",`<div class="view" data-see="br1"></div>`],["sf",scarfView("navy","cross")],["sh",`<div class="view sw two">${egPicks().found.map(h=>`<i style="background:${h}"></i>`).join("")}</div>`],["cl",`<div class="view sw">${egPicks().wear.slice(0,4).map(k=>`<i style="background:${C[k][0]}"></i>`).join("")}</div>`]].map(([k,v])=>`<article class="tile">${v}<h3>${t("g_"+k)}</h3><p>${t("g_"+k+"_p")}</p></article>`).join("")}</div><p class="more">${link("ex_h","sample")}</p></section>
   <section class="blk how" id="s_how"><em class="eb">${t("eb_how")}</em><h2>${tone(t("how_h"))}</h2><ol>${[1,2,3].map(i=>`<li><b>${i}</b><h3>${t("how"+i)}</h3><p>${t("how"+i+"p")}</p></li>`).join("")}</ol></section>
-  <section class="half flip"><div class="veils">${scarfView("navy")}</div><div><h2>${two(t("ro_h"))}</h2><p>${t("ro_p")}</p>${link("ro_go","scarf")}</div></section>
+  <section class="half flip"><div class="veils hj3">${[["loose","slate"],["turk","rose"],["wrap","greige"]].map(([k,c])=>scarfView(c,k,0,t("hj_"+k)+`<span>, ${t("fb_"+HIJAB[k]).toLowerCase()}</span>`)).join("")}</div><div><h2>${two(t("ro_h"))}</h2><p>${t("ro_p")}</p>${link("ro_go","scarf")}</div></section>
   <section class="blk calm"><div><h2>${t("cm_h")}</h2><ul class="ticks">${[1,2,3].map(i=>`<li>${t("cm"+i)}</li>`).join("")}</ul></div><div><h2>${t("pv_h")}</h2><ul class="ticks">${[1,2,3].map(i=>`<li>${t("pv"+i)}</li>`).join("")}</ul></div></section>
   <section class="thin" id="s_faq"><h2>${t("faq_h")}</h2>${[1,2,3,4,5].map(i=>`<details><summary>${t("a"+i)}</summary><p>${t("a"+i+"p")}</p></details>`).join("")}</section>
   <section class="blk end"><h2>${t("end_h")}</h2><p>${t("end_p")}</p>${btn("w_go","scan")}</section>
@@ -218,6 +219,11 @@ const SHOW={ // one part of the face each
   skin(){const r=R();return sub(t("s_t",{x:L(UT[r.u])}),t("s_p"))+stats([[t("depth"),r.d+" / 10"],[t("season"),L(SEASON[r.season][0])],[t("conf"),Math.round(r.conf*100)+"%"]])+`<p class="note">${t("conf_n")}</p>`}
 };
 const scarfNow=()=>{const l=SEASON[R().season][1];return l.includes(S.scarf)?S.scarf:l[0]};
+/* hijab looks for her face shape, grouped by fabric; the picture, the how-to and the fabric tip follow the one she taps */
+const wraps=()=>HIJAB_FOR[S.shape]||HIJAB_FOR.oval,wrapNow=()=>HIJAB[S.wrap]?S.wrap:wraps()[0];
+const scarfInfo=()=>{const o=wraps(),now=wrapNow(),f0=HIJAB[now],col=SEASON[R().season][1];
+  return`<h2>${two(t("sf_h"))}</h2><p class="lead">${L(HAIRN[SCARF[S.shape]][1])}</p><b class="lab">${t("hj_lab")}</b><div class="hjs">${[...new Set(o.map(k=>HIJAB[k]))].map(f=>`<div><small>${t("fb_"+f)}</small>${o.filter(k=>HIJAB[k]==f).map(k=>`<button data-wrap="${k}" aria-pressed="${k==now}" aria-label="${t("hj_"+k)}, ${t("fb_"+f)}">${pic("hj_"+k+"_s")}</button>`).join("")}</div>`).join("")}</div>
+  <div class="hjn" role="status"><b>${t("hj_"+now)}, ${t("fb_"+f0).toLowerCase()}</b>${o.indexOf(now)<3?`<em>${t("hj_fit")}</em>`:""}<p>${t("hj_"+now+"p")}</p><p>${t("fb_"+f0+"p")}</p></div><b class="lab">${t("sf_c")}</b>${dots("scarf",col,scarfNow(),k=>C[k][0],cn)}`};
 const cnH=k=>uzfix(HAIRC[k][li()+1]);
 /* finds her hair once, when the report opens */
 async function findHair(){const f=face;if(!f||f.hair!==undefined||f.looking)return;f.looking=true;let h=null;try{h=await Scan.hair(f.cv)}catch{}f.hair=h;if(face==f&&S.v=="result"&&/face|hair/.test(S.tab))upd()}
@@ -230,10 +236,10 @@ const TAB={
 face(){const m=S.scan.m,ft=traits(m),now=hairNow(),g=picks("foundation")[0],col=SEASON[R().season][1],go=(tab,hex,k,v)=>`<li><button data-tab="${tab}"><i style="background:${hex}"></i><span><b>${t(k)}</b>${v}</span></button></li>`;
   return`<section class="top">${face?pair("all"):gone()}<div><h1>${t("rs_h")}</h1><p class="lead">${t("rs_p")}</p><ul class="what">${S.sample?go("hair",HAIRC.cocoa[0],"id_haircolor",cnH("cocoa")+", "+t("hl_on").toLowerCase()):go("hair",HAIRC[now][0],"id_haircolor",cnH(now))}${go("makeup",C[lipNow()][0],"t_makeup",cn(lipNow()))}${g?go("shades",g.p.hex,"found",OPEN_REPORTS?title(g.p):t("sh_two")):""}${go("color",C[col[0]][0],"wear",col.slice(0,3).map(cn).join(", "))}</ul><p class="note" role="status">${t(face&&face.hair===null?"hc_none":"rs_n")}</p></div></section>
   ${PARTS.map(k=>card(k,SHOW[k](m,ft))).join("")}${OPEN_REPORTS?`<section class="txt"><h2>${two(t("sk_h"))}</h2><p class="lead">${t("sk_p")}</p>${tipsOf([1,2,3,4].map(i=>[t("sk_"+i),t("sk_"+i+"p")]))}</section>`:`<section class="txt">${locked()}</section>`}`},
-hair(){const now=hairNow(),h=HAIRC[now],st=SUITS[S.shape],sc=HAIRN[SCARF[S.shape]],col=SEASON[R().season][1],one=k=>`<figure>${pic("h_"+k)}<figcaption><b>${L(HAIRN[k][0])}</b>${L(HAIRN[k][1])}</figcaption></figure>`;
+hair(){const now=hairNow(),h=HAIRC[now],st=SUITS[S.shape],one=k=>`<figure>${pic("h_"+k)}<figcaption><b>${L(HAIRN[k][0])}</b>${L(HAIRN[k][1])}</figcaption></figure>`;
   return`<section class="top">${face?face.hair===null?`<div class="two one">${view("hr0")}</div>`:pair("hr",cnH(now)):gone()}<div><h1>${two(t("hc_h"))}</h1>${S.sample?`<div class="seg">${[0,1].map(k=>`<button data-hl="${k}" aria-pressed="${!!S.hl==!!k}">${t(k?"hl_on":"hl_off")}</button>`).join("")}</div>`:""}${dots("hair",hairList(),now,k=>HAIRC[k][0],cnH)}<p class="lead">${t(S.sample&&S.hl?"hl_p":h[4]?"hc_light":"hc_dark")}</p><p class="note" role="status">${face?t(face.hair===undefined?"hc_wait":face.hair?"hc_note":"hc_none"):""}</p>${OPEN_REPORTS?tipsOf([[t("i_step"),t("i_step1")],[t("i_patch"),t("i_patch1")]]):""}</div></section>
   <section class="txt"><h2>${two(t("h_t"))}</h2><div class="hair">${st.slice(0,OPEN_REPORTS?3:1).map(one).join("")}</div>${OPEN_REPORTS?`<p class="note">${t("less")}: ${L(HAIRN[st[3]][0])}</p>`:""}</section>
-  <section class="card" id="scarf">${scarfView(scarfNow(),S.sample?0:1)}<div><h2>${two(t("sf_h"))}</h2>${tipsOf([[L(sc[0]),L(sc[1])]])}<b class="lab">${t("sf_c")}</b>${dots("scarf",col,scarfNow(),k=>C[k][0],cn)}</div></section>${OPEN_REPORTS?"":`<section class="txt">${locked()}</section>`}`},
+  <section class="card" id="scarf">${scarfView(scarfNow(),wrapNow(),S.sample?0:1)}<div id="hjx">${scarfInfo()}</div></section>${OPEN_REPORTS?"":`<section class="txt">${locked()}</section>`}`},
 makeup(){const s=SEASON[R().season],ft=traits(S.scan.m),f=FACE[S.shape],lips=LIPS[temp()],now=lipNow();
   const row=(k,hex,name,tip,cat)=>{const p=cat&&(near(cat,hex,1)[0]?.p||null);return`<article><i style="background:${hex}"></i><div><b>${t(k)}${name?`, ${name}`:""}</b><p>${tip}</p>${cat?p?`<div class="buy">${prod(p)}</div>`:`<small>${t("noprod")}</small>`:""}</div></article>`};
   return`<section class="top">${face?pair("mk",t(S.look=="day"?"mk_day":"mk_eve")):gone()}<div><h1>${two(t("mk_t"))}</h1><div class="seg">${["day","evening"].map(k=>`<button data-look="${k}" aria-pressed="${S.look==k}">${t(k=="day"?"mk_day":"mk_eve")}</button>`).join("")}</div><p class="lead">${t(S.look=="day"?"mk_day_p":"mk_eve_p")}</p><b class="lab">${t("mk_lip")}</b>${dots("lip",lips,now,k=>C[k][0],cn)}</div></section>
@@ -375,7 +381,8 @@ document.addEventListener("click",e=>{
   else if(d.tab){if(S.tab==d.tab)return;S.tab=d.tab;push();save();panel();scrollTo({top:0,behavior:"instant"})}
   else if(d.hair){S.hair=d.hair;save();upd()}
   else if(d.hl){S.hl=d.hl=="1";save();upd()}
-  else if(d.scarf){S.scarf=d.scarf;save();upd()}
+  else if(d.scarf||d.wrap){if(d.wrap)S.wrap=d.wrap;else S.scarf=d.scarf;save();const c=$("#scarf canvas"),x=$("#hjx");if(!c||!x)return upd(); // same canvas, so the old picture stays until the new one is ready
+    c.dataset.veil=scarfNow();c.dataset.hj=wrapNow();c.setAttribute("aria-label",t("hj_"+wrapNow())+", "+cn(scarfNow()));x.innerHTML=scarfInfo();drawScarf(c);x.querySelector(d.wrap?`[data-wrap="${d.wrap}"]`:`[data-scarf="${d.scarf}"]`)?.focus({preventScroll:true})}
   else if(d.look){S.look=d.look;S.lip=null;save();upd()}
   else if(d.lip){S.lip=d.lip;save();upd()}
   else if(d.out){S.out=d.out;save();upd();scrollTo({top:0,behavior:"smooth"})}

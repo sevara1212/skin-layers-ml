@@ -27,6 +27,9 @@ const traits=m=>({set:m.set<.95?"close":m.set>1.2?"wide":"even",lift:m.lift>5?"u
 /* hairstyles by photo name: the first three suit the shape best, the last one suits it least */
 const SUITS={oval:["layers","lobwave","bun","bangs"],round:["waves","pony","frame","bob"],square:["waves","frame","lobwave","straight"],heart:["lobwave","frame","waves","pony"],oblong:["bangs","lobwave","waves","straight"],diamond:["frame","lobwave","bangs","pony"]};
 const SCARF={oval:"scarf_soft",round:"scarf_high",square:"scarf_soft",heart:"scarf_soft",oblong:"scarf_side",diamond:"scarf_side"};
+/* hijab looks and the fabric each is pictured in; per face shape, best first (the first three get the "suits you" mark) */
+const HIJAB={turk:"satin",flat:"satin",wrap:"jersey",tail:"jersey",loose:"chiffon",cross:"chiffon",knot:"crinkle",fall:"crinkle"};
+const HIJAB_FOR={round:["turk","tail","loose","flat","cross","wrap","fall","knot"],square:["loose","tail","turk","cross","fall","flat","knot","wrap"],oval:["wrap","loose","turk","cross","tail","knot","fall","flat"],heart:["knot","fall","cross","loose","wrap","tail","flat","turk"],oblong:["fall","knot","wrap","cross","flat","loose","turk","tail"],diamond:["fall","loose","knot","cross","wrap","flat","tail","turk"]};
 
 /* outline of each face shape: half widths of forehead, cheeks, jaw, and the length */
 const FORM={oval:[33,37,28,92],round:[34,40,33,82],square:[36,38,35,86],heart:[38,37,23,88],oblong:[32,34,28,104],diamond:[28,39,25,92]};
