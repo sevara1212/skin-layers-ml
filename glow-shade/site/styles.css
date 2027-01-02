@@ -386,3 +386,4 @@ body::before{inset:0;filter:none;background:radial-gradient(60vmax 50vmax at 8% 
 .half.flip,#panel .top>div:last-child,.vs .now,.band,.plans .pick{--ink:#121214;--soft:#62626a;--line:#12121420;--anor:#121214;--blush:#eeeef0}
 .ghost,.pills button,.seg{background:#ffffff99}
 @media(max-width:999px){.tabs{background:#ffffffa6!important}}
+.veils{display:block}.veils figure{margin:0;height:100%}.veils .view{height:100%}
